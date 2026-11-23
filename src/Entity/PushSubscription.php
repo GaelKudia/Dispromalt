@@ -123,19 +123,20 @@ class PushSubscription
     /**
      * Convertit l'entité en objet Subscription du bundle Web Push.
      */
-    public function toWebPushSubscription(): WebPushSubscription
-    {
-        $subscription = WebPushSubscription::create($this->endpoint);
+  public function toWebPushSubscription(): WebPushSubscription
+{
+    $json = [
+        'endpoint' => $this->endpoint,
+        'keys'     => [
+            'p256dh' => $this->publicKey,
+            'auth'   => $this->authToken,
+        ],
+    ];
 
-        if ($this->publicKey !== null && $this->authToken !== null) {
-            $subscription->withPublicKey($this->publicKey);
-            $subscription->withAuthToken($this->authToken);
-        }
-
-        if ($this->contentEncoding !== null) {
-            $subscription->withContentEncoding($this->contentEncoding);
-        }
-
-        return $subscription;
+    if ($this->contentEncoding !== null) {
+        $json['contentEncoding'] = $this->contentEncoding;
     }
+
+    return WebPushSubscription::createFromString(json_encode($json));
+}
 }

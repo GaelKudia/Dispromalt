@@ -10,6 +10,7 @@ use App\Entity\Devis;
 use App\Entity\Machine;
 use App\Entity\User;
 use App\Entity\Service;
+use App\Service\WebPushService;
 
 use App\Entity\MouvementCaisse;
 use App\Repository\MouvementCaisseRepository;
@@ -1023,27 +1024,20 @@ class DashboardController extends AbstractController
             }
 
             // ═══════════════════════════════════════════════════════════
-            // ✅ HISTORIQUE COMPLET DES DÉCAISSEMENTS
-            //    - TOUS les décaissements, tous users, toutes périodes
-            //    - Alimente l'onglet dédié « Décaissements »
+            // ✅ HISTORIQUE DES DÉCAISSEMENTS — UNIQUEMENT COMPTABILITÉ
             // ═══════════════════════════════════════════════════════════
-          // ═══════════════════════════════════════════════════════════
-// ✅ HISTORIQUE DES DÉCAISSEMENTS — UNIQUEMENT CEUX DE LA COMPTABILITÉ
-//    Exclut les décaissements faits par la Caisse.
-//    Inclut ROLE_COMPTA, ROLE_CHEF_COMPTA, ROLE_ADJOINT_CHEF_COMPTA
-// ═══════════════════════════════════════════════════════════
-$tousDecaissements = $em->getRepository(Devis::class)->createQueryBuilder('d')
-    ->leftJoin('d.user', 'u')->addSelect('u')
-    ->leftJoin('d.decaissePar', 'dp')->addSelect('dp')
-    ->where('d.statut = :statut')
-    ->andWhere('dp.roles LIKE :roleCompta OR dp.roles LIKE :roleChef OR dp.roles LIKE :roleAdjoint')
-    ->setParameter('statut', Devis::STATUT_DECAISSE)
-    ->setParameter('roleCompta',  '%ROLE_COMPTA%')
-    ->setParameter('roleChef',    '%ROLE_CHEF_COMPTA%')
-    ->setParameter('roleAdjoint', '%ROLE_ADJOINT_CHEF_COMPTA%')
-    ->orderBy('d.dateDecaissement', 'DESC')
-    ->getQuery()
-    ->getResult();
+            $tousDecaissements = $em->getRepository(Devis::class)->createQueryBuilder('d')
+                ->leftJoin('d.user', 'u')->addSelect('u')
+                ->leftJoin('d.decaissePar', 'dp')->addSelect('dp')
+                ->where('d.statut = :statut')
+                ->andWhere('dp.roles LIKE :roleCompta OR dp.roles LIKE :roleChef OR dp.roles LIKE :roleAdjoint')
+                ->setParameter('statut', Devis::STATUT_DECAISSE)
+                ->setParameter('roleCompta',  '%ROLE_COMPTA%')
+                ->setParameter('roleChef',    '%ROLE_CHEF_COMPTA%')
+                ->setParameter('roleAdjoint', '%ROLE_ADJOINT_CHEF_COMPTA%')
+                ->orderBy('d.dateDecaissement', 'DESC')
+                ->getQuery()
+                ->getResult();
 
             $nbDecaissementsTotal      = count($tousDecaissements);
             $totalTousDecaissementsUSD = 0;
@@ -2032,8 +2026,12 @@ $tousDecaissements = $em->getRepository(Devis::class)->createQueryBuilder('d')
 
     #[Route('/dashboard/devis/decaisser-compta/{id}', name: 'app_devis_compta_decaisser', methods: ['POST'])]
     #[IsGranted('ROLE_COMPTA')]
-    public function decaisserDevisCompta(Devis $devis, EntityManagerInterface $em, MouvementCaisseRepository $mouvementRepo): Response
-    {
+    public function decaisserDevisCompta(
+        Devis $devis,
+        EntityManagerInterface $em,
+        MouvementCaisseRepository $mouvementRepo,
+        WebPushService $webPushService
+    ): Response {
         if ($devis->getStatut() !== Devis::STATUT_ATTENTE_DECAISSEMENT) {
             $this->addFlash('danger', '❌ Ce devis n\'est pas prêt pour le décaissement.');
             return $this->redirectToRoute('app_dashboard');
@@ -2077,14 +2075,24 @@ $tousDecaissements = $em->getRepository(Devis::class)->createQueryBuilder('d')
         $devis->setDateLimite((new \DateTime())->modify('+' . $delai . ' days'));
 
         $em->flush();
-        $this->addFlash('success', '💰 Décaissement effectué — devis #' . $devis->getId() . '.');
+
+        // ✅ Notification push au créateur du devis
+        $sent = $webPushService->notifyDevisDecaisse($devis);
+
+        $this->addFlash('success', '💰 Décaissement effectué — devis #' . $devis->getId() . '.'
+            . ($sent > 0 ? ' Le créateur a été notifié.' : ''));
+
         return $this->redirectToRoute('app_dashboard');
     }
 
     #[Route('/dashboard/devis/decaisser-caisse/{id}', name: 'app_devis_caisse_decaisser', methods: ['POST'])]
     #[IsGranted('ROLE_CAISSIER')]
-    public function decaisserDevisCaisse(Devis $devis, EntityManagerInterface $em, MouvementCaisseRepository $mouvementRepo): Response
-    {
+    public function decaisserDevisCaisse(
+        Devis $devis,
+        EntityManagerInterface $em,
+        MouvementCaisseRepository $mouvementRepo,
+        WebPushService $webPushService
+    ): Response {
         if ($devis->getStatut() !== Devis::STATUT_ATTENTE_CAISSE) {
             $this->addFlash('danger', '❌ Ce devis n\'est pas prêt pour le décaissement Caisse.');
             return $this->redirectToRoute('app_dashboard');
@@ -2129,7 +2137,12 @@ $tousDecaissements = $em->getRepository(Devis::class)->createQueryBuilder('d')
 
         $em->flush();
 
-        $this->addFlash('success', '💰 Décaissement effectué par la Caisse pour le devis #' . $devis->getId() . '.');
+        // ✅ Notification push au créateur du devis
+        $sent = $webPushService->notifyDevisDecaisse($devis);
+
+        $this->addFlash('success', '💰 Décaissement effectué par la Caisse pour le devis #' . $devis->getId() . '.'
+            . ($sent > 0 ? ' Le créateur a été notifié.' : ''));
+
         return $this->redirectToRoute('app_dashboard');
     }
 

@@ -11,19 +11,16 @@ class Devis
     // ============================================================
     // WORKFLOW : ÉTAPES DE VALIDATION
     // ============================================================
-    // ============================================================
-// WORKFLOW : ÉTAPES DE VALIDATION
-// ============================================================
-public const STATUT_ATTENTE_CHEF            = 'ATTENTE_CHEF_COMPTA';
-public const STATUT_VALIDE_CHEF             = 'VALIDÉ_CHEF_SERVICE';
-public const STATUT_VALIDE_COORDON          = 'VALIDÉ_COORDON';
-public const STATUT_ATTENTE_COMPTA          = 'ATTENTE_COMPTA';
-public const STATUT_ATTENTE_CHEF_COMPTABLE  = 'ATTENTE_CHEF_COMPTABLE';
-public const STATUT_ATTENTE_DIR             = 'ATTENTE_DIRECTEUR';
-public const STATUT_ATTENTE_CAISSE          = 'ATTENTE_CAISSE';
-public const STATUT_ATTENTE_DECAISSEMENT    = 'ATTENTE_DECAISSEMENT';   // 🆕 retour DG → Compta
-public const STATUT_DECAISSE                = 'DECAISSE';
-public const STATUT_REJETE                  = 'REJETE';
+    public const STATUT_ATTENTE_CHEF            = 'ATTENTE_CHEF_COMPTA';
+    public const STATUT_VALIDE_CHEF             = 'VALIDÉ_CHEF_SERVICE';
+    public const STATUT_VALIDE_COORDON          = 'VALIDÉ_COORDON';
+    public const STATUT_ATTENTE_COMPTA          = 'ATTENTE_COMPTA';
+    public const STATUT_ATTENTE_CHEF_COMPTABLE  = 'ATTENTE_CHEF_COMPTABLE';
+    public const STATUT_ATTENTE_DIR             = 'ATTENTE_DIRECTEUR';
+    public const STATUT_ATTENTE_CAISSE          = 'ATTENTE_CAISSE';
+    public const STATUT_ATTENTE_DECAISSEMENT    = 'ATTENTE_DECAISSEMENT';   // 🆕 retour DG → Compta
+    public const STATUT_DECAISSE                = 'DECAISSE';
+    public const STATUT_REJETE                  = 'REJETE';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -51,8 +48,12 @@ public const STATUT_REJETE                  = 'REJETE';
     #[ORM\Column(length: 50)]
     private ?string $statut = null;
 
+    /**
+     * ✅ Default 'USD' : garantit que la notification push ne reçoit jamais
+     * un null (sinon "150,00 " avec espace parasite).
+     */
     #[ORM\Column(length: 3)]
-    private ?string $devise = null;
+    private ?string $devise = 'USD';
 
     #[ORM\Column(type: 'datetime', nullable: true)]
     private ?\DateTime $dateDecaissement = null;
@@ -60,10 +61,17 @@ public const STATUT_REJETE                  = 'REJETE';
     #[ORM\Column(type: 'date', nullable: true)]
     private ?\DateTimeInterface $dateLimite = null;
 
+    /**
+     * ✅ Déplacé ici (avec les autres propriétés) au lieu d'être à la fin
+     * de la classe après les getters/setters.
+     */
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $passageDG = false;
+
     // ============================================================
     // RELATION VERS L'UTILISATEUR (créateur)
     // ============================================================
-    #[ORM\ManyToOne(targetEntity: User::class)]
+        #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'devis')]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?User $user = null;
 
@@ -83,7 +91,8 @@ public const STATUT_REJETE                  = 'REJETE';
     public function __construct()
     {
         $this->createdAt = new \DateTime();
-        $this->statut = self::STATUT_ATTENTE_CHEF;
+        $this->statut    = self::STATUT_ATTENTE_CHEF;
+        $this->devise    = 'USD';
     }
 
     // ============================================================
@@ -131,17 +140,19 @@ public const STATUT_REJETE                  = 'REJETE';
     public function getDateDecaissementPar(): ?\DateTimeInterface { return $this->dateDecaissementPar; }
     public function setDateDecaissementPar(?\DateTimeInterface $date): static { $this->dateDecaissementPar = $date; return $this; }
 
-    #[ORM\Column(type: 'boolean', options: ['default' => false])]
-private bool $passageDG = false;
+    public function isPassageDG(): bool { return $this->passageDG; }
+    public function setPassageDG(bool $passageDG): static { $this->passageDG = $passageDG; return $this; }
 
-public function isPassageDG(): bool
-{
-    return $this->passageDG;
-}
-
-public function setPassageDG(bool $passageDG): static
-{
-    $this->passageDG = $passageDG;
-    return $this;
-}
+    // ============================================================
+    // 🆕 HELPER — formatage montant (réutilisable par le WebPushService)
+    // ============================================================
+    /**
+     * Retourne un montant formaté prêt à l'affichage, ex : "150,00 USD".
+     * Ne renvoie jamais "null" ni "150,00 " avec espace parasite.
+     */
+    public function getMontantFormate(): string
+    {
+        return number_format((float) ($this->montant ?? 0), 2, ',', ' ')
+            . ' ' . ($this->devise ?? 'USD');
+    }
 }
