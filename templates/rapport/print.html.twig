@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }} — {{ date_debut }} → {{ date_fin }}</title>
+    <style>
+        @page { size: A4 landscape; margin: 1.5cm; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            font-size: 11px; color: #0f172a; margin: 0; padding: 0;
+        }
+        h1 { font-size: 18px; margin: 0 0 6px; color: #1e1b4b; }
+        .meta { color: #64748b; font-size: 11px; margin-bottom: 18px; }
+        .actions { margin-bottom: 18px; display: flex; gap: 12px; align-items: center; }
+        .actions button, .actions a.btn {
+            padding: 9px 18px; border: none; border-radius: 9px;
+            background: #4f46e5; color: #fff; font-weight: 600; cursor: pointer;
+            font-size: 12px; text-decoration: none; display: inline-flex;
+            align-items: center; gap: 6px; font-family: inherit;
+        }
+        .actions a.btn.alt { background: #059669; }
+        .actions button:hover, .actions a.btn:hover { opacity: .9; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            background: #f1f5f9; text-align: left; padding: 8px 10px;
+            font-weight: 700; font-size: 10px; text-transform: uppercase;
+            letter-spacing: .05em; color: #475569;
+            border-bottom: 1.5px solid #cbd5e1;
+        }
+        tbody td { padding: 7px 10px; border-bottom: 1px solid #e2e8f0; color: #1e293b; }
+        tbody tr:nth-child(even) { background: #fafbfc; }
+        .total { margin-top: 14px; text-align: right; font-weight: 700; color: #0f172a; }
+        .empty { padding: 40px; text-align: center; color: #94a3b8; font-style: italic; }
+        @media print {
+            .actions { display: none !important; }
+            body { font-size: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="actions">
+        <button onclick="window.print()">🖨️ Imprimer / Enregistrer en PDF</button>
+        <a href="{{ path('app_rapport_excel', app.request.query.all) }}" class="btn alt">📥 Télécharger Excel (CSV)</a>
+    </div>
+
+    <h1>{{ title }}</h1>
+    <div class="meta">
+        Période : <strong>{{ date_debut }}</strong> → <strong>{{ date_fin }}</strong>
+        &nbsp;•&nbsp; Généré le {{ 'now'|date('d/m/Y à H:i') }}
+    </div>
+
+    {% if rows is empty %}
+        <div class="empty">Aucune donnée sur cette période.</div>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    {% for label in columns %}<th>{{ label }}</th>{% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        {% for key in columns|keys %}
+                            <td>{{ row[key] ?? '—' }}</td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="total">{{ rows|length }} ligne{{ rows|length > 1 ? 's' : '' }}</div>
+    {% endif %}
+</body>
+</html>

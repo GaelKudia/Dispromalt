@@ -1470,9 +1470,6 @@
 
                 {# ═══════════════════════════════════════════════════════════
                    ONGLET : DÉCAISSEMENTS — FILTRÉ COMPTABILITÉ UNIQUEMENT
-                   N'affiche que les décaissements faits par :
-                   ROLE_COMPTA / ROLE_CHEF_COMPTA / ROLE_ADJOINT_CHEF_COMPTA
-                   Les décaissements de la Caisse sont exclus.
                 ═══════════════════════════════════════════════════════════ #}
                 <div class="tab-pane fade" id="decaissements-pane" role="tabpanel">
                     <div class="section-heading">
@@ -1486,7 +1483,6 @@
                         </a>
                     </div>
 
-                    {# 🔒 Bandeau info : périmètre #}
                     <div class="alert alert-info border-0 rounded-3 small mb-3"
                          style="background: rgba(79, 70, 229, 0.06); color: var(--primary-dark);">
                         <i class="fas fa-circle-info me-1"></i>
@@ -1496,7 +1492,6 @@
                         Les décaissements faits par la <strong>Caisse</strong> ne sont pas visibles ici.
                     </div>
 
-                    {# KPIs filtrés compta #}
                     <div class="row g-3 mb-4">
                         <div class="col-6 col-lg-4">
                             <div class="stat-tile is-accent">
@@ -1530,7 +1525,6 @@
                         </div>
                     </div>
 
-                    {# Tableau historique #}
                     <div class="table-responsive">
                         <table class="table table-pro">
                             <thead>
@@ -1928,7 +1922,86 @@
 
                 {# ONGLET 3 : INVENTAIRE #}
                 <div class="tab-pane fade" id="inventaire-pane" role="tabpanel">
-                    <div class="section-heading">
+                    
+                    {# ═══════════════════════════════════════════════════════ #}
+                    {# ✅ SECTION : FICHE DE STOCK (S.I / S.F)                #}
+                    {# ═══════════════════════════════════════════════════════ #}
+                    <div class="card-pro mb-5" style="border: 2px solid var(--primary-light);">
+                        <div class="card-pro-body">
+                            <div class="section-heading mb-3">
+                                <div>
+                                    <h5><i class="fas fa-file-invoice"></i>Fiche de Stock (Période)</h5>
+                                    <small>Mouvements comptables : Stock Initial + Entrées - Sorties = Stock Final</small>
+                                </div>
+                            </div>
+
+                            {# ✅ FIX : #inventaire-pane pour rester sur l'onglet Stock après génération #}
+                            <form method="GET" action="{{ path('app_dashboard') }}#inventaire-pane" class="row g-2 align-items-end mb-4 p-3" style="background:var(--ink-50); border-radius:12px;">
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-bold text-secondary mb-1">Du</label>
+                                    <input type="date" name="fiche_debut" class="form-pro w-100" value="{{ fiche_debut|default('') }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-bold text-secondary mb-1">Au</label>
+                                    <input type="date" name="fiche_fin" class="form-pro w-100" value="{{ fiche_fin|default('') }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="submit" class="btn-pro btn-pro-primary w-100 justify-content-center">
+                                        <i class="fas fa-search"></i>Générer la fiche
+                                    </button>
+                                </div>
+                            </form>
+
+                            {# Tableau de la fiche de stock #}
+                            <div class="table-responsive">
+                                <table class="table table-pro table-bordered align-middle text-center">
+                                    <thead style="background: var(--ink-100);">
+                                        <tr>
+                                            <th class="text-start">Article</th>
+                                            <th>Grammage</th>
+                                            <th>Dimension</th>
+                                            <th>S.I</th>
+                                            <th class="text-danger">Sorties</th>
+                                            <th class="text-success">Entrées</th>
+                                            <th class="text-primary">S.F</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for ligne in ficheStock|default([]) %}
+                                            <tr>
+                                                <td class="text-start cell-strong">
+                                                    {{ ligne.article.nom }}
+                                                    {% if ligne.attribut and ligne.attribut.couleur %}
+                                                        <br><small class="text-muted">{{ ligne.attribut.couleur }}</small>
+                                                    {% endif %}
+                                                </td>
+                                                <td>{{ ligne.attribut ? ligne.attribut.grammage|default('—') : '—' }}</td>
+                                                <td>{{ ligne.attribut ? ligne.attribut.dimension|default('—') : '—' }}</td>
+                                                <td class="fw-bold">{{ ligne.stockInitial }}</td>
+                                                {# ✅ FIX : affichage conditionnel pour éviter "-0" et "+0" #}
+                                                <td class="text-danger">{{ ligne.sorties > 0 ? '-' ~ ligne.sorties : '0' }}</td>
+                                                <td class="text-success">{{ ligne.entrees > 0 ? '+' ~ ligne.entrees : '0' }}</td>
+                                                <td class="fw-bold text-primary fs-5">{{ ligne.stockFinal }}</td>
+                                            </tr>
+                                        {% else %}
+                                            <tr>
+                                                <td colspan="7">
+                                                    <div class="empty-pro">
+                                                        <i class="fas fa-box-open"></i>
+                                                        <div class="title">Aucun mouvement sur cette période</div>
+                                                        <div class="sub">Modifiez les dates pour voir l'historique.</div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    {# FIN SECTION FICHE DE STOCK #}
+
+                    <div class="section-heading mt-5">
                         <div>
                             <h5><i class="fas fa-warehouse"></i>État du stock</h5>
                             <small>Inventaire temps réel des articles</small>
@@ -2251,9 +2324,23 @@
         });
 
         const urlParams = new URLSearchParams(window.location.search);
+
+        // Si on filtre les devis, on ouvre l'onglet Devis
         if (urlParams.has('date_debut') || urlParams.has('date_fin')) {
             const devisTab = document.querySelector('#devis-tab');
             if (devisTab) bootstrap.Tab.getOrCreateInstance(devisTab).show();
+        }
+
+        // ✅ FIX : si on génère la fiche de stock, on reste sur l'onglet Stock
+        if (urlParams.has('fiche_debut') || urlParams.has('fiche_fin')) {
+            const stockTab = document.querySelector('#inventaire-tab');
+            if (stockTab) bootstrap.Tab.getOrCreateInstance(stockTab).show();
+        }
+
+        // ✅ Filet de sécurité : hash dans l'URL
+        if (window.location.hash === '#inventaire-pane') {
+            const stockTab = document.querySelector('#inventaire-tab');
+            if (stockTab) bootstrap.Tab.getOrCreateInstance(stockTab).show();
         }
 
         const btn = document.getElementById('show-attributs-btn');
