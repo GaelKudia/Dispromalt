@@ -600,9 +600,9 @@
                                                 <td>{{ attr.dimension ?: '-' }}</td>
                                                 <td>{{ attr.article.machine ? attr.article.machine.nom : '-' }}</td>
                                             {% endif %}
-                                            <td><span class="fw-bold">{{ attr.article.quantite }}</span></td>
+                                            <td><span class="fw-bold">{{ attr.quantite }}</span></td>
                                             <td>
-                                                {% if attr.article.quantite <= attr.article.seuilAlerte %}
+                                                {% if attr.quantite <= attr.article.seuilAlerte %}
                                                     <span class="badge bg-warning text-dark">Stock Bas</span>
                                                 {% else %}
                                                     <span class="badge bg-success">Correct</span>

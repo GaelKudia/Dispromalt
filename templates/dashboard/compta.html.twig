@@ -2070,9 +2070,9 @@
                                         <td>{{ attr.dimension ?: '—' }}</td>
                                         <td>{{ attr.article.machine ? attr.article.machine.nom : '—' }}</td>
                                     {% endif %}
-                                    <td class="text-center cell-strong">{{ attr.article.quantite }}</td>
+                                    <td class="text-center cell-strong">{{ attr.quantite }}</td>
                                     <td>
-                                        {% if attr.article.quantite <= attr.article.seuilAlerte %}
+                                        {% if attr.quantite <= attr.article.seuilAlerte %}
                                             <span class="tag tag-danger"><span class="dot" style="background:var(--danger);"></span>Bas</span>
                                         {% else %}
                                             <span class="tag tag-success"><span class="dot" style="background:var(--success);"></span>Correct</span>

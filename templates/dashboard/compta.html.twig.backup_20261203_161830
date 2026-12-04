@@ -1,0 +1,2398 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Espace Comptabilité — Dispromalt</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        :root {
+            --ink-950: #0a0f1c;
+            --ink-900: #0f172a;
+            --ink-800: #1e293b;
+            --ink-700: #334155;
+            --ink-600: #475569;
+            --ink-500: #64748b;
+            --ink-400: #94a3b8;
+            --ink-300: #cbd5e1;
+            --ink-200: #e2e8f0;
+            --ink-100: #f1f5f9;
+            --ink-50:  #f8fafc;
+
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --primary-darker: #3730a3;
+            --primary-light: #818cf8;
+            --primary-soft: rgba(79, 70, 229, 0.10);
+            --primary-softer: rgba(79, 70, 229, 0.05);
+
+            --success: #059669;
+            --success-soft: rgba(5, 150, 105, 0.10);
+
+            --warning: #d97706;
+            --warning-soft: rgba(217, 119, 6, 0.10);
+
+            --danger: #dc2626;
+            --danger-soft: rgba(220, 38, 38, 0.10);
+
+            --bg-main: #f4f6fb;
+
+            --radius: 16px;
+            --radius-sm: 10px;
+            --radius-lg: 22px;
+
+            --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+            --shadow-lg: 0 20px 40px -12px rgba(15, 23, 42, 0.14), 0 8px 16px -8px rgba(15, 23, 42, 0.06);
+            --shadow-glow: 0 0 0 4px rgba(79, 70, 229, 0.10);
+        }
+
+        * { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        html, body { overflow-x: hidden; }
+
+        body {
+            background: var(--bg-main);
+            background-image:
+                radial-gradient(at 8% 0%, rgba(99, 102, 241, 0.06) 0px, transparent 45%),
+                radial-gradient(at 92% 5%, rgba(139, 92, 246, 0.05) 0px, transparent 40%),
+                radial-gradient(at 50% 100%, rgba(59, 130, 246, 0.04) 0px, transparent 50%);
+            background-attachment: fixed;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: var(--ink-700);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            min-height: 100vh;
+            width: 100%;
+            max-width: 100%;
+            margin: 0;
+            padding: 0;
+            letter-spacing: -0.01em;
+        }
+
+        .full-container {
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-left: clamp(1rem, 2.5vw, 3rem);
+            padding-right: clamp(1rem, 2.5vw, 3rem);
+            margin: 0 auto;
+        }
+
+        .navbar-pro {
+            background: linear-gradient(135deg, #0a0f1c 0%, #141b32 45%, #1e1b4b 100%);
+            padding: 0.9rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px -12px rgba(0, 0, 0, 0.4);
+            position: relative;
+            z-index: 100;
+            width: 100%;
+            backdrop-filter: blur(12px);
+        }
+        .navbar-pro::after {
+            content: '';
+            position: absolute;
+            bottom: -1px; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(129, 140, 248, 0.5), transparent);
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 800;
+            font-size: 1.2rem;
+            letter-spacing: -0.5px;
+        }
+        .brand-text-primary { color: #fff; }
+        .brand-text-accent {
+            color: #a5b4fc;
+            font-weight: 800;
+            background: linear-gradient(135deg, #a5b4fc, #c7d2fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .brand-role-badge {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(139, 92, 246, 0.20));
+            border: 1px solid rgba(129, 140, 248, 0.35);
+            color: #c7d2fe;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .btn-ghost-light {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            color: #cbd5e1;
+            padding: 0.5rem 1rem;
+            border-radius: 9px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-ghost-light:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.22);
+            transform: translateY(-1px);
+        }
+
+        .notif-btn {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            color: #cbd5e1;
+            position: relative;
+        }
+        .notif-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            transform: translateY(-1px);
+        }
+        .notif-btn .badge-dot {
+            position: absolute;
+            top: -5px; right: -5px;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: #fff;
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 0.15rem 0.45rem;
+            border-radius: 20px;
+            border: 2px solid #0a0f1c;
+            min-width: 20px;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.20);
+        }
+
+        .nav-pill {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            color: #cbd5e1;
+            padding: 0.5rem 1rem;
+            border-radius: 9px;
+            font-size: 0.82rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-pill .role-indicator {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.20);
+        }
+
+        .btn-logout {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            color: #cbd5e1;
+            padding: 0.5rem 0.85rem;
+            border-radius: 9px;
+            font-size: 0.82rem;
+            width: 40px; height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-logout:hover {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            border-color: transparent;
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px -4px rgba(220, 38, 38, 0.5);
+        }
+
+        .page-header { padding: 2.25rem 0 1.75rem; }
+        .page-header h1 {
+            font-size: clamp(1.6rem, 2.4vw, 2.1rem);
+            font-weight: 800;
+            letter-spacing: -0.7px;
+            margin: 0 0 0.5rem;
+            color: var(--ink-900);
+            background: linear-gradient(135deg, #0f172a 0%, #3730a3 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .page-header p {
+            color: var(--ink-500);
+            font-size: 0.95rem;
+            margin: 0;
+            font-weight: 400;
+            max-width: 640px;
+        }
+        .page-header-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.12), rgba(139, 92, 246, 0.10));
+            color: var(--primary-dark);
+            padding: 5px 14px;
+            border-radius: 50px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 0.85rem;
+            border: 1px solid rgba(99, 102, 241, 0.20);
+        }
+        .page-header-badge i { color: var(--primary); }
+
+        .stat-tile {
+            background: #fff;
+            border: 1px solid var(--ink-200);
+            border-radius: var(--radius-lg);
+            padding: 1.4rem 1.45rem;
+            position: relative;
+            overflow: hidden;
+            height: 100%;
+            box-shadow: var(--shadow-sm);
+        }
+        .stat-tile:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary-light);
+        }
+        .stat-tile::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--ink-300), var(--ink-200));
+        }
+        .stat-tile.is-warning::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .stat-tile.is-accent::before  { background: linear-gradient(90deg, #6366f1, #8b5cf6); }
+        .stat-tile.is-success::before { background: linear-gradient(90deg, #10b981, #34d399); }
+        .stat-tile.is-danger::before  { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+        .stat-tile .stat-icon {
+            position: absolute;
+            top: 1.2rem; right: 1.2rem;
+            width: 44px; height: 44px;
+            border-radius: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.05rem;
+            background: var(--ink-100);
+            color: var(--ink-500);
+            transition: all 0.3s ease;
+        }
+        .stat-tile:hover .stat-icon {
+            transform: scale(1.08) rotate(-4deg);
+        }
+        .stat-tile.is-warning .stat-icon { background: var(--warning-soft); color: var(--warning); }
+        .stat-tile.is-accent  .stat-icon { background: var(--primary-soft); color: var(--primary); }
+        .stat-tile.is-success .stat-icon { background: var(--success-soft); color: var(--success); }
+        .stat-tile.is-danger  .stat-icon { background: var(--danger-soft);  color: var(--danger); }
+
+        .stat-tile .stat-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--ink-500);
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            margin-bottom: 0.6rem;
+            padding-right: 3.2rem;
+        }
+        .stat-tile .stat-value {
+            font-size: 2.1rem;
+            font-weight: 800;
+            color: var(--ink-900);
+            line-height: 1;
+            letter-spacing: -1.2px;
+            font-variant-numeric: tabular-nums;
+        }
+        .stat-tile .stat-hint {
+            font-size: 0.78rem;
+            color: var(--ink-400);
+            margin-top: 0.6rem;
+            font-weight: 500;
+        }
+
+        .alert-banner {
+            background: #fff;
+            border: 1px solid var(--ink-200);
+            border-left: 4px solid transparent;
+            border-image: linear-gradient(180deg, #ef4444, #dc2626) 1;
+            border-image-slice: 1;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin-bottom: 1.85rem;
+            box-shadow: var(--shadow-md);
+        }
+        .alert-banner-header {
+            padding: 1.2rem 1.5rem;
+            border-bottom: 1px solid var(--ink-100);
+            background: linear-gradient(180deg, rgba(220, 38, 38, 0.02), transparent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        .alert-banner-header h6 {
+            font-weight: 700;
+            font-size: 0.98rem;
+            color: var(--ink-900);
+            margin: 0;
+            letter-spacing: -0.2px;
+        }
+        .alert-banner-header h6 i {
+            color: var(--danger);
+            margin-right: 0.5rem;
+        }
+        .alert-banner-header small { color: var(--ink-500); font-size: 0.82rem; }
+        .alert-banner .count-chip {
+            background: linear-gradient(135deg, var(--danger), #b91c1c);
+            color: #fff;
+            padding: 0.4rem 0.95rem;
+            border-radius: 50px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            box-shadow: 0 4px 12px -4px rgba(220, 38, 38, 0.5);
+        }
+
+        .alert-banner.is-retard {
+            border-image: linear-gradient(180deg, #f59e0b, #d97706) 1;
+            animation: pulseRetard 2.5s ease-in-out infinite;
+        }
+        .alert-banner.is-retard .alert-banner-header {
+            background: linear-gradient(180deg, rgba(245, 158, 11, 0.04), transparent);
+        }
+        .alert-banner.is-retard .alert-banner-header h6 i {
+            color: var(--warning);
+        }
+        .alert-banner.is-retard .count-chip {
+            background: linear-gradient(135deg, var(--warning), #b45309);
+            box-shadow: 0 4px 12px -4px rgba(217, 119, 6, 0.5);
+        }
+
+        @keyframes pulseRetard {
+            0%, 100% { box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.08); }
+            50%      { box-shadow: 0 8px 28px -6px rgba(245, 158, 11, 0.35); }
+        }
+
+        .card-pro {
+            background: #fff;
+            border: 1px solid var(--ink-200);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+            width: 100%;
+        }
+        .card-pro-body { padding: 1.6rem clamp(1rem, 2vw, 2rem); }
+
+        .tabs-pro {
+            border-bottom: 1px solid var(--ink-100);
+            padding: 0.75rem 1rem 0;
+            gap: 0.25rem;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+            background: linear-gradient(180deg, #fff, var(--ink-50));
+        }
+        .tabs-pro::-webkit-scrollbar { display: none; }
+        .tabs-pro .nav-link {
+            border: none !important;
+            color: var(--ink-500);
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 0.7rem 1.05rem;
+            margin-bottom: 0.75rem;
+            white-space: nowrap;
+            border-radius: 10px;
+            position: relative;
+            background: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .tabs-pro .nav-link:hover {
+            color: var(--ink-900);
+            background: var(--ink-100);
+        }
+        .tabs-pro .nav-link.active {
+            color: #fff !important;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            font-weight: 700;
+            box-shadow: 0 6px 16px -6px rgba(79, 70, 229, 0.5);
+        }
+        .tabs-pro .nav-link.active::after { display: none; }
+        .tabs-pro .nav-link i { font-size: 0.9rem; }
+        .tabs-pro .nav-link.active i { color: #fff; }
+
+        .table-pro { margin: 0; font-size: 0.87rem; }
+        .table-pro thead th {
+            background: var(--ink-50);
+            color: var(--ink-500);
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            padding: 0.95rem 1rem;
+            border-bottom: 1px solid var(--ink-200);
+            border-top: none;
+            white-space: nowrap;
+        }
+        .table-pro tbody td {
+            padding: 1rem 1rem;
+            vertical-align: middle;
+            border-color: var(--ink-100);
+            color: var(--ink-700);
+        }
+        .table-pro tbody tr { transition: background 0.15s ease; }
+        .table-pro tbody tr:hover {
+            background: linear-gradient(90deg, var(--primary-softer), transparent);
+        }
+        .table-pro .cell-strong { font-weight: 600; color: var(--ink-900); }
+        .table-pro .cell-muted { color: var(--ink-400); font-size: 0.8rem; }
+
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 7px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            line-height: 1;
+            background: var(--ink-100);
+            color: var(--ink-600);
+            letter-spacing: -0.1px;
+        }
+        .tag i { font-size: 0.7rem; }
+        .tag .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+        .tag-success { background: var(--success-soft); color: var(--success); }
+        .tag-warn    { background: var(--warning-soft); color: var(--warning); }
+        .tag-danger  { background: var(--danger-soft); color: var(--danger); }
+        .tag-accent  { background: var(--primary-soft); color: var(--primary-dark); }
+        .tag-neutral { background: var(--ink-100); color: var(--ink-500); }
+
+        .btn-pro {
+            font-weight: 600;
+            font-size: 0.82rem;
+            padding: 0.6rem 1.15rem;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            letter-spacing: -0.1px;
+        }
+        .btn-pro:active { transform: scale(0.98); }
+        .btn-pro-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.5);
+        }
+        .btn-pro-primary:hover {
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary-darker));
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.6);
+        }
+        .btn-pro-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 4px 12px -4px rgba(16, 185, 129, 0.5);
+        }
+        .btn-pro-success:hover {
+            background: linear-gradient(135deg, #059669, #047857);
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px -6px rgba(16, 185, 129, 0.6);
+        }
+        .btn-pro-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 4px 12px -4px rgba(220, 38, 38, 0.5);
+        }
+        .btn-pro-danger:hover {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px -6px rgba(220, 38, 38, 0.6);
+        }
+        .btn-pro-ghost {
+            background: #fff;
+            color: var(--ink-700);
+            border-color: var(--ink-200);
+        }
+        .btn-pro-ghost:hover {
+            background: var(--ink-50);
+            color: var(--ink-900);
+            border-color: var(--ink-300);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-sm);
+        }
+        .btn-pro-sm { padding: 0.45rem 0.9rem; font-size: 0.78rem; border-radius: 8px; }
+
+        .decision-dropdown { position: relative; display: inline-block; }
+        .decision-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.6rem 1.15rem;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.5);
+        }
+        .decision-btn:hover {
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary-darker));
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.6);
+        }
+        .decision-btn .caret { margin-left: 0.25rem; font-size: 0.7rem; opacity: 0.85; }
+
+        .decision-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            min-width: 290px;
+            background: #fff;
+            border: 1px solid var(--ink-200);
+            border-radius: 16px;
+            box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.18), 0 8px 16px -8px rgba(15, 23, 42, 0.10);
+            padding: 0.5rem;
+            z-index: 1050;
+            display: none;
+        }
+        .decision-menu.show { display: block; animation: slideDown 0.18s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .decision-item {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            padding: 0.75rem 0.9rem;
+            border-radius: 10px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            font-size: 0.85rem;
+            color: var(--ink-700);
+            font-weight: 500;
+        }
+        .decision-item:hover {
+            background: var(--ink-50);
+            color: var(--ink-900);
+        }
+
+        .decision-item .icon-wrap {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+            background: var(--ink-100);
+            color: var(--ink-600);
+        }
+        .decision-item .icon-wrap.icon-blue   { background: var(--primary-soft); color: var(--primary); }
+        .decision-item .icon-wrap.icon-green  { background: var(--success-soft); color: var(--success); }
+        .decision-item .icon-wrap.icon-purple { background: rgba(139, 92, 246, 0.12); color: #7c3aed; }
+        .decision-item .icon-wrap.icon-red    { background: var(--danger-soft); color: var(--danger); }
+
+        .decision-item .item-text { display: flex; flex-direction: column; line-height: 1.35; }
+        .decision-item .item-text strong { color: var(--ink-900); font-size: 0.86rem; font-weight: 700; }
+        .decision-item .item-text small { color: var(--ink-400); font-size: 0.73rem; margin-top: 2px; }
+
+        .decision-sep { height: 1px; background: var(--ink-100); margin: 0.35rem 0.5rem; }
+
+        .decision-item.is-danger:hover { background: var(--danger-soft); }
+        .decision-item.is-danger:hover strong { color: var(--danger); }
+
+        .modal-pro .modal-content {
+            border: none;
+            border-radius: 22px;
+            box-shadow: 0 32px 80px -20px rgba(15, 23, 42, 0.35);
+            overflow: hidden;
+        }
+        .modal-pro .modal-header {
+            border: none;
+            padding: 1.6rem 1.85rem 1.1rem;
+            background: linear-gradient(180deg, var(--ink-50), #fff);
+            border-bottom: 1px solid var(--ink-100);
+        }
+        .modal-pro .modal-header .modal-icon {
+            width: 54px; height: 54px;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            box-shadow: 0 8px 20px -6px rgba(220, 38, 38, 0.5);
+        }
+        .modal-pro .modal-title { font-weight: 800; color: var(--ink-900); font-size: 1.15rem; margin: 0; letter-spacing: -0.3px; }
+        .modal-pro .modal-subtitle { color: var(--ink-500); font-size: 0.85rem; margin: 0.3rem 0 0; }
+
+        .modal-pro .modal-body { padding: 1.6rem 1.85rem; }
+        .modal-pro .modal-footer { border: none; padding: 1rem 1.85rem 1.6rem; gap: 0.5rem; }
+
+        .recap-devis {
+            background: linear-gradient(180deg, var(--ink-50), #fff);
+            border: 1px solid var(--ink-200);
+            border-radius: 14px;
+            padding: 1.1rem 1.25rem;
+            margin-bottom: 1.35rem;
+        }
+        .recap-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.6rem 0;
+            font-size: 0.88rem;
+        }
+        .recap-row + .recap-row { border-top: 1px dashed var(--ink-200); }
+        .recap-row .label { color: var(--ink-500); font-weight: 500; }
+        .recap-row .value { color: var(--ink-900); font-weight: 600; }
+
+        .motif-field {
+            border: 1.5px solid var(--ink-200);
+            border-radius: 12px;
+            padding: 0.95rem 1.1rem;
+            font-size: 0.9rem;
+            width: 100%;
+            resize: vertical;
+            font-family: inherit;
+            min-height: 110px;
+            background: #fff;
+        }
+        .motif-field:focus {
+            outline: none;
+            border-color: var(--danger);
+            box-shadow: 0 0 0 4px var(--danger-soft);
+        }
+
+        .form-pro {
+            border: 1.5px solid var(--ink-200);
+            border-radius: 10px;
+            padding: 0.65rem 0.95rem;
+            font-size: 0.87rem;
+            background: #fff;
+            color: var(--ink-800);
+            font-weight: 500;
+            font-family: inherit;
+        }
+        .form-pro:focus {
+            border-color: var(--primary);
+            box-shadow: var(--shadow-glow);
+            outline: none;
+        }
+        .form-select.form-pro { padding-right: 2.25rem; }
+
+        .total-panel {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-radius: var(--radius);
+            padding: 1.2rem 1.45rem;
+            color: #fff;
+            min-width: 220px;
+            box-shadow: var(--shadow-md);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .total-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 4px; height: 100%;
+            background: linear-gradient(180deg, #6366f1, #8b5cf6);
+        }
+        .total-panel .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #94a3b8;
+            margin-bottom: 0.4rem;
+            font-weight: 700;
+        }
+        .total-panel .amount {
+            font-size: 1.55rem;
+            font-weight: 800;
+            letter-spacing: -0.8px;
+            color: #fff;
+            font-variant-numeric: tabular-nums;
+        }
+        .total-panel .amount small {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            font-weight: 500;
+            margin-left: 0.35rem;
+        }
+        .total-panel.alt::before { background: linear-gradient(180deg, #10b981, #34d399); }
+
+        .empty-pro {
+            text-align: center;
+            padding: 3.5rem 1rem;
+            color: var(--ink-400);
+        }
+        .empty-pro i {
+            font-size: 2.5rem;
+            color: var(--ink-200);
+            margin-bottom: 1rem;
+            display: block;
+        }
+        .empty-pro .title { font-weight: 600; color: var(--ink-500); font-size: 0.95rem; }
+        .empty-pro .sub { font-size: 0.83rem; color: var(--ink-400); margin-top: 4px; }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.45rem;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        .section-heading h5 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--ink-900);
+            margin: 0;
+            letter-spacing: -0.3px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-heading h5 i {
+            color: var(--primary);
+            background: var(--primary-soft);
+            width: 34px; height: 34px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.88rem;
+        }
+        .section-heading small {
+            color: var(--ink-500);
+            font-size: 0.82rem;
+            font-weight: 400;
+            display: block;
+            margin-top: 4px;
+            margin-left: 44px;
+        }
+
+        @media (max-width: 1200px) {
+            .card-pro-body { padding: 1.35rem 1.25rem; }
+        }
+        @media (max-width: 992px) {
+            .stat-tile .stat-value { font-size: 1.85rem; }
+        }
+        @media (max-width: 768px) {
+            .page-header h1 { font-size: 1.4rem; }
+            .stat-tile { padding: 1.2rem 1.25rem; }
+            .stat-tile .stat-value { font-size: 1.6rem; }
+            .stat-tile .stat-icon { width: 38px; height: 38px; font-size: 0.95rem; }
+            .total-panel .amount { font-size: 1.25rem; }
+            .card-pro-body { padding: 1.1rem; }
+            .tabs-pro .nav-link { padding: 0.6rem 0.85rem; font-size: 0.8rem; }
+        }
+        @media (max-width: 576px) {
+            .full-container {
+                padding-left: 0.85rem;
+                padding-right: 0.85rem;
+            }
+        }
+
+        @media print {
+            .navbar-pro, .tabs-pro, .btn-pro, .no-print, .decision-dropdown { display: none !important; }
+            .card-pro { box-shadow: none; border-color: #ddd; }
+            .tab-content > .tab-pane { display: block !important; opacity: 1 !important; }
+            body { background: #fff !important; }
+        }
+    </style>
+</head>
+<body>
+
+{# ═══ NAVBAR ═══ #}
+<nav class="navbar-pro">
+    <div class="full-container">
+        <div class="d-flex justify-content-between align-items-center w-100">
+            <a class="navbar-brand text-white d-flex align-items-center text-decoration-none" href="#">
+                <div class="brand-logo">
+                    <img src="{{ asset('images/logo.png') }}" alt="Logo Dispromalt" style="height: 36px; width: auto;">
+                    <span>
+                        <span class="brand-text-primary">Dispro</span><span class="brand-text-accent">malt</span>
+                    </span>
+                    <span class="brand-role-badge ms-2 d-none d-md-inline-block">Comptabilité</span>
+                </div>
+            </a>
+
+            <div class="d-flex align-items-center gap-2">
+                <a href="{{ path('app_historique_reappro') }}" class="btn-ghost-light text-decoration-none d-none d-md-inline-flex">
+                    <i class="fas fa-clock-rotate-left"></i>Historique
+                </a>
+
+                <div class="dropdown">
+                    <button class="notif-btn" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-bell"></i>
+                        {% set totalNotifs = (reunionsDelegation is defined ? reunionsDelegation|length : 0) + (nbAlertesStock|default(0)) + (nbDevisEnRetard|default(0)) %}
+                        {% if totalNotifs > 0 %}
+                            <span class="badge-dot">{{ totalNotifs }}</span>
+                        {% endif %}
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4 p-2 mt-2" style="width: 340px;">
+                        <li class="px-3 py-2 mb-1 border-bottom">
+                            <span class="fw-bold text-dark small">
+                                <i class="fas fa-bell me-2 text-primary"></i>Notifications
+                            </span>
+                        </li>
+                        {% if nbDevisEnRetard|default(0) > 0 %}
+                            <li class="px-3 pt-2 pb-1">
+                                <small class="text-warning fw-bold" style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;">
+                                    <i class="fas fa-hourglass-end me-1"></i>Devis en retard ({{ nbDevisEnRetard }})
+                                </small>
+                            </li>
+                            {% for item in devisEnRetard|slice(0, 3) %}
+                                {% set d = item.devis %}
+                                <li>
+                                    <a class="dropdown-item rounded-3 py-2" href="#retard-devis-{{ d.id }}">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="small fw-medium text-dark">Devis #{{ d.id }}</span>
+                                            <span class="tag tag-warn" style="font-size:0.7rem;">+{{ item.joursRetard }}j</span>
+                                        </div>
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        {% endif %}
+                        {% if nbAlertesStock|default(0) > 0 %}
+                            <li class="px-3 pt-2 pb-1">
+                                <small class="text-danger fw-bold" style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>Alertes stock ({{ nbAlertesStock }})
+                                </small>
+                            </li>
+                            {% for art in articlesEnAlerte|slice(0, 3) %}
+                                <li>
+                                    <a class="dropdown-item rounded-3 py-2" href="#alerte-stock-{{ art.id }}">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="small fw-medium text-dark">{{ art.nom }}</span>
+                                            <span class="tag tag-danger" style="font-size:0.7rem;">{{ art.quantite }}/{{ art.seuilAlerte }}</span>
+                                        </div>
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        {% endif %}
+                        {% if (nbAlertesStock|default(0) == 0) and (nbDevisEnRetard|default(0) == 0) and (reunionsDelegation is not defined or reunionsDelegation is empty) %}
+                            <li class="text-center text-muted py-4 small">
+                                <i class="fas fa-check-circle mb-2 d-block" style="font-size:1.5rem;color:var(--success);"></i>
+                                Aucune notification
+                            </li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <div class="nav-pill d-none d-lg-inline-flex">
+                    <span class="role-indicator"></span>
+                    <span class="text-white-50" style="font-size:0.75rem;">Rôle</span>
+                    <strong class="text-white">{{ userRole }}</strong>
+                </div>
+
+                <a href="/logout" class="btn-logout text-decoration-none">
+                    <i class="fas fa-power-off"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+{# ═══ MAIN ═══ #}
+<div class="full-container py-4">
+
+    <div class="page-header">
+        <div class="page-header-badge">
+            <i class="fas fa-crown"></i>Espace Comptabilité
+        </div>
+        <h1>Espace Financier &amp; Logistique</h1>
+        <p>Gestion des engagements budgétaires, alertes de stock et suivi des consommables.</p>
+    </div>
+
+    {# Flash messages #}
+    {% for label, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ label == 'danger' ? 'danger' : (label == 'warning' ? 'warning' : 'success') }} alert-dismissible fade show shadow-sm mb-4 border-0 rounded-4" role="alert" style="font-size:0.9rem;">
+                <i class="fas {{ label == 'danger' ? 'fa-circle-exclamation' : (label == 'warning' ? 'fa-circle-info' : 'fa-circle-check') }} me-2"></i> {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endfor %}
+
+    {# 🚨 MODAL D'ALERTE AUTOMATIQUE — Devis en retard #}
+    {% if nbDevisEnRetard|default(0) > 0 and is_granted('ROLE_COMPTA') %}
+    <div class="modal fade" id="modalAlerteRetard" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 22px; overflow: hidden;">
+                <div class="modal-header border-0 text-white py-3" style="background: linear-gradient(135deg, #dc2626, #b91c1c);">
+                    <div class="d-flex align-items-center gap-3">
+                        <div style="width: 54px; height: 54px; border-radius: 14px; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
+                            <i class="fas fa-triangle-exclamation"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title mb-0 fw-bold">
+                                ⚠️ {{ nbDevisEnRetard }} devis en retard à traiter
+                            </h5>
+                            <small class="text-white-50">
+                                Des travaux décaissés dépassent le délai prévu
+                            </small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+
+                <div class="modal-body p-4" style="max-height: 420px; overflow-y: auto;">
+                    <div class="alert alert-warning border-0 rounded-3 small mb-3">
+                        <i class="fas fa-circle-info me-1"></i>
+                        Ces devis ont été décaissés mais les travaux n'ont pas été marqués comme terminés à la date limite.
+                        Contactez l'émetteur ou marquez-les comme terminés si les travaux sont achevés.
+                    </div>
+
+                    {% for item in devisEnRetard|slice(0, 5) %}
+                        {% set d = item.devis %}
+                        <div class="d-flex justify-content-between align-items-center py-3 border-bottom flex-wrap gap-2">
+                            <div>
+                                <div class="fw-bold text-dark">Devis #{{ d.id }}</div>
+                                <small class="text-muted d-block">
+                                    <i class="fas fa-user me-1"></i>{{ d.createdBy|split('@')|first }}
+                                </small>
+                                <small class="text-muted d-block">
+                                    <i class="fas fa-coins me-1"></i>{{ d.montant|number_format(2, ',', ' ') }} {{ d.devise }}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                <div class="small text-muted">
+                                    <i class="far fa-calendar me-1"></i>Échéance : <strong>{{ d.dateLimite|date('d/m/Y') }}</strong>
+                                </div>
+                                <span class="badge bg-danger mt-1">+{{ item.joursRetard }} j de retard</span>
+                                {% if is_granted('ROLE_CHEF_COMPTA') or is_granted('ROLE_ADJOINT_CHEF_COMPTA') %}
+                                    <form method="POST" action="{{ path('app_devis_marquer_termine', {'id': d.id}) }}"
+                                          class="d-inline mt-2"
+                                          onsubmit="return confirm('Marquer le devis #{{ d.id }} comme terminé ?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-success">
+                                            <i class="fas fa-check-double"></i> Marquer terminé
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+
+                    {% if nbDevisEnRetard > 5 %}
+                        <div class="text-center mt-3 small text-muted">
+                            <i class="fas fa-ellipsis-h me-1"></i>
+                            ... et {{ nbDevisEnRetard - 5 }} autre(s) devis en retard
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="modal-footer border-0 bg-light">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i> Plus tard
+                    </button>
+                    <a href="#devis-retard-section" class="btn btn-danger" data-bs-dismiss="modal">
+                        <i class="fas fa-list"></i> Voir la liste complète
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {# BANNIÈRE VISUELLE : devis en retard #}
+    {% if nbDevisEnRetard|default(0) > 0 %}
+    <div class="alert-banner is-retard" id="devis-retard-section">
+        <div class="alert-banner-header">
+            <div>
+                <h6><i class="fas fa-hourglass-end"></i>Devis dont le délai de travaux est dépassé</h6>
+                <small>{{ nbDevisEnRetard }} devis décaissé(s) dont les travaux devaient être terminés</small>
+            </div>
+            <span class="count-chip">{{ nbDevisEnRetard }} à traiter</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-pro mb-0">
+                <thead>
+                    <tr>
+                        <th>Devis</th>
+                        <th>Montant</th>
+                        <th>Décaissé le</th>
+                        <th class="text-center">Délai initial</th>
+                        <th>Échéance</th>
+                        <th class="text-center">Retard</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in devisEnRetard %}
+                        {% set d = item.devis %}
+                        <tr id="retard-devis-{{ d.id }}">
+                            <td>
+                                <div class="cell-strong">#{{ d.id }}</div>
+                                <div class="cell-muted">{{ d.createdBy|split('@')|first }}</div>
+                            </td>
+                            <td class="cell-strong">{{ d.montant|number_format(2, ',', ' ') }} {{ d.devise }}</td>
+                            <td class="cell-muted">{{ d.dateDecaissement ? d.dateDecaissement|date('d/m/Y') : '—' }}</td>
+                            <td class="text-center">
+                                <span class="tag tag-neutral">
+                                    <i class="fas fa-clock"></i>{{ item.delaiInitial ?? '—' }} j
+                                </span>
+                            </td>
+                            <td>
+                                <span class="tag tag-warn">{{ d.dateLimite|date('d/m/Y') }}</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="tag tag-danger">
+                                    <i class="fas fa-exclamation-triangle"></i>+{{ item.joursRetard }} j
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                {% if is_granted('ROLE_CHEF_COMPTA') or is_granted('ROLE_ADJOINT_CHEF_COMPTA') %}
+                                    <form method="POST" action="{{ path('app_devis_marquer_termine', {'id': d.id}) }}"
+                                          onsubmit="return confirm('Marquer le devis #{{ d.id }} comme terminé ? L\'alerte sera désactivée.');"
+                                          class="d-inline">
+                                        <button type="submit" class="btn-pro btn-pro-success btn-pro-sm">
+                                            <i class="fas fa-check-double"></i>Marquer terminé
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <span class="cell-muted">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    {# STAT CARDS #}
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="stat-tile is-warning">
+                <div class="stat-icon"><i class="fas fa-hourglass-half"></i></div>
+                <div class="stat-label">Demandes en attente</div>
+                <div class="stat-value">{{ stats.demandes_attente }}</div>
+                <div class="stat-hint">Engagement budgétaire requis</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-tile is-accent">
+                <div class="stat-icon"><i class="fas fa-sync-alt"></i></div>
+                <div class="stat-label">Devis en circulation</div>
+                <div class="stat-value">{{ devisListe|default([])|length }}</div>
+                <div class="stat-hint">Circuit d'approbation</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-tile is-success">
+                <div class="stat-icon"><i class="fas fa-hand-holding-usd"></i></div>
+                <div class="stat-label">Décaissés (USD)</div>
+                <div class="stat-value">{{ totalDevisUSD|default(0)|number_format(0, ',', ' ') }}</div>
+                <div class="stat-hint">Fonds sortis ce cycle</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-tile is-danger">
+                <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                <div class="stat-label">Alertes actives</div>
+                <div class="stat-value">{{ nbAlertesStock|default(0) + nbDevisEnRetard|default(0) }}</div>
+                <div class="stat-hint">{{ nbAlertesStock|default(0) }} stock • {{ nbDevisEnRetard|default(0) }} devis</div>
+            </div>
+        </div>
+    </div>
+
+    {# ALERTES STOCK #}
+    {% if nbAlertesStock|default(0) > 0 %}
+    <div class="alert-banner" id="alerte-stock-section">
+        <div class="alert-banner-header">
+            <div>
+                <h6><i class="fas fa-exclamation-triangle"></i>Alertes de stock — Action requise</h6>
+                <small>{{ nbAlertesStock }} article(s) nécessitent un réapprovisionnement</small>
+            </div>
+            <span class="count-chip">{{ nbAlertesStock }} à traiter</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-pro mb-0">
+                <thead>
+                    <tr>
+                        <th>Article</th>
+                        <th class="text-center">Stock</th>
+                        <th class="text-center">Seuil</th>
+                        <th>Statut réappro</th>
+                        <th style="min-width: 380px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for art in articlesEnAlerte %}
+                        <tr id="alerte-stock-{{ art.id }}">
+                            <td>
+                                <div class="cell-strong">{{ art.nom }}</div>
+                                {% if art.dateSignalementAlerte %}
+                                    <div class="cell-muted mt-1">
+                                        Signalé le {{ art.dateSignalementAlerte|date('d/m/Y à H:i') }}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <span class="tag tag-danger"><span class="dot" style="background:var(--danger);"></span>{{ art.quantite }}</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="tag tag-neutral"><span class="dot" style="background:var(--ink-500);"></span>{{ art.seuilAlerte }}</span>
+                            </td>
+                            <td>
+                                {% if art.reapprovisionnementEnCours %}
+                                    <span class="tag tag-accent"><i class="fas fa-truck-loading"></i>En cours</span>
+                                    {% if art.dateReapprovisionnement %}
+                                        <div class="cell-muted mt-1">
+                                            Prévu : <strong style="color:var(--ink-700);">{{ art.dateReapprovisionnement|date('d/m/Y') }}</strong>
+                                        </div>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="tag tag-neutral"><i class="fas fa-hourglass-start"></i>Non lancé</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form action="{{ path('app_article_reappro', {'id': art.id}) }}" method="POST" class="d-flex gap-2 align-items-center flex-wrap">
+                                    <input type="date" name="date_reapprovisionnement" class="form-pro" style="max-width: 160px;"
+                                           value="{{ art.dateReapprovisionnement ? art.dateReapprovisionnement|date('Y-m-d') : '' }}"
+                                           min="{{ 'now'|date('Y-m-d') }}">
+                                    <select name="reapprovisionnement_en_cours" class="form-pro form-select" style="max-width: 140px;">
+                                        <option value="0" {% if not art.reapprovisionnementEnCours %}selected{% endif %}>Non lancé</option>
+                                        <option value="1" {% if art.reapprovisionnementEnCours %}selected{% endif %}>En cours</option>
+                                    </select>
+                                    <button type="submit" class="btn-pro btn-pro-primary btn-pro-sm">
+                                        <i class="fas fa-check"></i>Enregistrer
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    {# TABS PRINCIPAUX #}
+    <div class="card-pro mb-4">
+        <ul class="nav nav-tabs tabs-pro" id="comptaTab" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active" id="budget-tab" data-bs-toggle="tab" data-bs-target="#budget-pane" type="button">
+                    <i class="fas fa-coins"></i>Engagements
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="devis-tab" data-bs-toggle="tab" data-bs-target="#devis-pane" type="button">
+                    <i class="fas fa-file-invoice-dollar"></i>Workflow devis
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="tresorerie-tab" data-bs-toggle="tab" data-bs-target="#tresorerie-pane" type="button">
+                    <i class="fas fa-vault"></i>Trésorerie
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="decaissements-tab" data-bs-toggle="tab" data-bs-target="#decaissements-pane" type="button">
+                    <i class="fas fa-money-bill-transfer"></i>Décaissements
+                    {% if nbDecaissementsTotal|default(0) > 0 %}
+                        <span class="badge bg-success ms-1" style="font-size:0.65rem;">{{ nbDecaissementsTotal }}</span>
+                    {% endif %}
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="inventaire-tab" data-bs-toggle="tab" data-bs-target="#inventaire-pane" type="button">
+                    <i class="fas fa-warehouse"></i>Stock
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="visite-tab" data-bs-toggle="tab" data-bs-target="#visite-pane" type="button">
+                    <i class="fas fa-calendar-plus"></i>Visite
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="stats-tab" data-bs-toggle="tab" data-bs-target="#stats-pane" type="button">
+                    <i class="fas fa-chart-line"></i>Statistiques
+                </button>
+            </li>
+            <li class="nav-item ms-auto d-flex align-items-center gap-2 pe-2 mb-2 no-print">
+                <a href="{{ path('app_rapport_pdf', {'date_debut': date_debut, 'date_fin': date_fin}) }}" class="btn-pro btn-pro-ghost btn-pro-sm">
+                    <i class="fas fa-file-pdf"></i>PDF
+                </a>
+                <a href="{{ path('app_rapport_excel', {'date_debut': date_debut, 'date_fin': date_fin}) }}" class="btn-pro btn-pro-ghost btn-pro-sm">
+                    <i class="fas fa-file-excel"></i>Excel
+                </a>
+            </li>
+        </ul>
+
+        <div class="card-pro-body">
+            <div class="tab-content">
+
+                {# ONGLET 1 : ENGAGEMENTS #}
+                <div class="tab-pane fade show active" id="budget-pane" role="tabpanel">
+                    <div class="section-heading">
+                        <div>
+                            <h5><i class="fas fa-list-check"></i>Demandes à engager</h5>
+                            <small>Validez budgétairement les demandes logistiques</small>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-pro">
+                            <thead>
+                                <tr>
+                                    <th>Réf.</th>
+                                    <th>Service</th>
+                                    <th>Article</th>
+                                    <th class="text-center">Qté</th>
+                                    <th>Statut</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for d in demandes %}
+                                    <tr>
+                                        <td class="cell-strong">#DEM-{{ d.id }}</td>
+                                        <td><span class="tag tag-neutral">{{ d.departement }}</span></td>
+                                        <td class="cell-strong">{{ d.materiel }}</td>
+                                        <td class="text-center cell-strong">{{ d.quantite|default(1) }}</td>
+                                        <td>
+                                            {% if d.statut == 'En attente' %}
+                                                <span class="tag tag-neutral"><i class="fas fa-clock"></i>En attente</span>
+                                            {% elseif d.statut == 'Validé Chef' %}
+                                                <span class="tag tag-accent"><i class="fas fa-user-check"></i>Validé chef</span>
+                                            {% elseif d.statut == 'Validé Compta' %}
+                                                <span class="tag tag-accent"><i class="fas fa-thumbs-up"></i>Accordé</span>
+                                            {% elseif d.statut == 'Livré par le Stock' %}
+                                                <span class="tag tag-success"><i class="fas fa-truck"></i>Livré</span>
+                                            {% elseif d.statut == 'Reçu / Clôturé' %}
+                                                <span class="tag tag-success"><i class="fas fa-check-double"></i>Clôturé</span>
+                                            {% else %}
+                                                <span class="tag tag-neutral">{{ d.statut }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">
+                                            {% if d.statut == 'En attente' or d.statut == 'Validé Chef' %}
+                                                <form action="{{ path('app_demande_compta_valider', {'id': d.id}) }}" method="POST" class="d-inline">
+                                                    <button class="btn-pro btn-pro-primary btn-pro-sm">
+                                                        <i class="fas fa-check"></i>Accorder
+                                                    </button>
+                                                </form>
+                                            {% else %}
+                                                <span class="cell-muted">—</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr>
+                                        <td colspan="6">
+                                            <div class="empty-pro">
+                                                <i class="fas fa-inbox"></i>
+                                                <div class="title">Aucune demande à traiter</div>
+                                                <div class="sub">Les nouvelles demandes apparaîtront ici</div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                {# ONGLET : TRÉSORERIE #}
+                <div class="tab-pane fade" id="tresorerie-pane" role="tabpanel">
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <div class="stat-tile is-success">
+                                <div class="stat-icon"><i class="fas fa-dollar-sign"></i></div>
+                                <div class="stat-label">Solde USD disponible</div>
+                                <div class="stat-value">
+                                    {{ soldeUSD|default(0)|number_format(2, ',', ' ') }}
+                                    <small style="font-size:1rem;color:var(--ink-400);font-weight:600;">$</small>
+                                </div>
+                                <div class="stat-hint">Total entrées − sorties en USD</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="stat-tile is-accent">
+                                <div class="stat-icon"><i class="fas fa-coins"></i></div>
+                                <div class="stat-label">Solde CDF disponible</div>
+                                <div class="stat-value">
+                                    {{ soldeCDF|default(0)|number_format(0, ',', ' ') }}
+                                    <small style="font-size:1rem;color:var(--ink-400);font-weight:600;">FC</small>
+                                </div>
+                                <div class="stat-hint">Total entrées − sorties en CDF</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-pro mb-4" style="border: 1px solid var(--ink-200); background: linear-gradient(180deg, var(--ink-50), #fff);">
+                        <div class="card-pro-body">
+                            <div class="section-heading">
+                                <div>
+                                    <h5><i class="fas fa-hand-holding-usd"></i>Nouvelle entrée de fonds</h5>
+                                    <small>Enregistrez une entrée (vente, subvention, recouvrement…)</small>
+                                </div>
+                            </div>
+
+                            {{ form_start(formEntree) }}
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        {{ form_label(formEntree.montant, 'Montant', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
+                                        {{ form_widget(formEntree.montant, {'attr': {'class': 'form-pro w-100'}}) }}
+                                        {{ form_errors(formEntree.montant) }}
+                                    </div>
+                                    <div class="col-md-3">
+                                        {{ form_label(formEntree.devise, 'Devise', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
+                                        {{ form_widget(formEntree.devise, {'attr': {'class': 'form-pro form-select w-100'}}) }}
+                                        {{ form_errors(formEntree.devise) }}
+                                    </div>
+                                    <div class="col-md-6">
+                                        {{ form_label(formEntree.provenance, 'Libellé / Provenance', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
+                                        {{ form_widget(formEntree.provenance, {'attr': {'class': 'form-pro w-100'}}) }}
+                                        {{ form_errors(formEntree.provenance) }}
+                                    </div>
+                                    <div class="col-md-4">
+                                        {{ form_label(formEntree.reference, 'Référence', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
+                                        {{ form_widget(formEntree.reference, {'attr': {'class': 'form-pro w-100'}}) }}
+                                        {{ form_errors(formEntree.reference) }}
+                                    </div>
+                                    <div class="col-md-4">
+                                        {{ form_label(formEntree.categorie, 'Catégorie', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
+                                        {{ form_widget(formEntree.categorie, {'attr': {'class': 'form-pro form-select w-100'}}) }}
+                                        {{ form_errors(formEntree.categorie) }}
+                                    </div>
+                                    <div class="col-md-4">
+                                        {{ form_label(formEntree.dateMouvement, 'Date', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
+                                        {{ form_widget(formEntree.dateMouvement, {'attr': {'class': 'form-pro w-100'}}) }}
+                                        {{ form_errors(formEntree.dateMouvement) }}
+                                    </div>
+                                </div>
+                                <div class="mt-4">
+                                    <button type="submit" class="btn-pro btn-pro-success">
+                                        <i class="fas fa-save"></i>Enregistrer l'entrée
+                                    </button>
+                                </div>
+                            {{ form_end(formEntree) }}
+                        </div>
+                    </div>
+
+                    <div class="card-pro">
+                        <div class="card-pro-body">
+                            <div class="section-heading">
+                                <div>
+                                    <h5><i class="fas fa-list"></i>Historique des mouvements</h5>
+                                    <small>Entrées et sorties de la caisse</small>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="table table-pro">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Type</th>
+                                            <th>Montant</th>
+                                            <th>Provenance / Motif</th>
+                                            <th>Catégorie</th>
+                                            <th>Par</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for m in mouvements|default([]) %}
+                                            <tr>
+                                                <td class="cell-muted">{{ m.dateMouvement ? m.dateMouvement|date('d/m/Y') : '—' }}</td>
+                                                <td>
+                                                    {% if m.type == 'ENTREE' %}
+                                                        <span class="tag tag-success"><i class="fas fa-arrow-down"></i>Entrée</span>
+                                                    {% else %}
+                                                        <span class="tag tag-danger"><i class="fas fa-arrow-up"></i>Sortie</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="cell-strong">
+                                                    {{ m.montant|number_format(2, ',', ' ') }}
+                                                    <span class="cell-muted">{{ m.devise }}</span>
+                                                </td>
+                                                <td>{{ m.provenance }}</td>
+                                                <td><span class="tag tag-neutral">{{ m.categorie ?: '—' }}</span></td>
+                                                <td class="cell-muted">
+                                                    {% if m.effectuePar %}
+                                                        {{ m.effectuePar.userIdentifier|split('@')|first }}
+                                                    {% else %}
+                                                        —
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% else %}
+                                            <tr>
+                                                <td colspan="6">
+                                                    <div class="empty-pro">
+                                                        <i class="fas fa-vault"></i>
+                                                        <div class="title">Aucun mouvement enregistré</div>
+                                                        <div class="sub">Commencez par ajouter une entrée de fonds</div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {# ═══════════════════════════════════════════════════════════
+                   ONGLET : DÉCAISSEMENTS — FILTRÉ COMPTABILITÉ UNIQUEMENT
+                ═══════════════════════════════════════════════════════════ #}
+                <div class="tab-pane fade" id="decaissements-pane" role="tabpanel">
+                    <div class="section-heading">
+                        <div>
+                            <h5><i class="fas fa-money-bill-transfer"></i>Historique des décaissements</h5>
+                            <small>Décaissements effectués par l'équipe comptable — toutes périodes confondues</small>
+                        </div>
+                        <a href="{{ path('app_rapport_excel', {'date_debut': date_debut, 'date_fin': date_fin}) }}"
+                           class="btn-pro btn-pro-ghost btn-pro-sm no-print">
+                            <i class="fas fa-file-excel"></i>Exporter
+                        </a>
+                    </div>
+
+                    <div class="alert alert-info border-0 rounded-3 small mb-3"
+                         style="background: rgba(79, 70, 229, 0.06); color: var(--primary-dark);">
+                        <i class="fas fa-circle-info me-1"></i>
+                        Cet historique affiche uniquement les décaissements effectués par la
+                        <strong>comptabilité</strong>
+                        (Comptable, Chef Comptable, Adjoint Chef Comptable).
+                        Les décaissements faits par la <strong>Caisse</strong> ne sont pas visibles ici.
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-lg-4">
+                            <div class="stat-tile is-accent">
+                                <div class="stat-icon"><i class="fas fa-receipt"></i></div>
+                                <div class="stat-label">Décaissements comptabilité</div>
+                                <div class="stat-value">{{ nbDecaissementsTotal|default(0) }}</div>
+                                <div class="stat-hint">Effectués par l'équipe comptable</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-lg-4">
+                            <div class="stat-tile is-success">
+                                <div class="stat-icon"><i class="fas fa-dollar-sign"></i></div>
+                                <div class="stat-label">Total USD décaissé</div>
+                                <div class="stat-value">
+                                    {{ totalTousDecaissementsUSD|default(0)|number_format(2, ',', ' ') }}
+                                    <small style="font-size:1rem;color:var(--ink-400);font-weight:600;">$</small>
+                                </div>
+                                <div class="stat-hint">Cumul historique en USD (compta)</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-4">
+                            <div class="stat-tile is-warning">
+                                <div class="stat-icon"><i class="fas fa-coins"></i></div>
+                                <div class="stat-label">Total CDF décaissé</div>
+                                <div class="stat-value">
+                                    {{ totalTousDecaissementsCDF|default(0)|number_format(0, ',', ' ') }}
+                                    <small style="font-size:1rem;color:var(--ink-400);font-weight:600;">FC</small>
+                                </div>
+                                <div class="stat-hint">Cumul historique en CDF (compta)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-pro">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Date décaissement</th>
+                                    <th>Émetteur</th>
+                                    <th>Montant</th>
+                                    <th>Décaissé par</th>
+                                    <th class="text-center">Délai initial</th>
+                                    <th>Échéance</th>
+                                    <th>État</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for d in tousDecaissements|default([]) %}
+                                    {% set descAffichee = d.description|split('[DELAI:')[0]|split('[VISA|')[0]|split('[REJET|')[0]|split('[TERMINE:')[0]|trim %}
+                                    {% set estTermine = '[TERMINE:' in d.description %}
+                                    {% set enRetard = d.dateLimite and d.dateLimite|date('Y-m-d') < "now"|date('Y-m-d') and not estTermine %}
+                                    {% set delaiInitial = null %}
+                                    {% if '[DELAI:' in d.description %}
+                                        {% set dparts = d.description|split('[DELAI:') %}
+                                        {% if dparts|length >= 2 %}
+                                            {% set delaiInitial = dparts[1]|split(']')|first %}
+                                        {% endif %}
+                                    {% endif %}
+
+                                    <tr>
+                                        <td class="cell-strong">#{{ d.id }}</td>
+                                        <td class="cell-muted">
+                                            {{ d.dateDecaissement ? d.dateDecaissement|date('d/m/Y') : '—' }}
+                                        </td>
+                                        <td>
+                                            <div class="cell-strong">{{ d.createdBy|split('@')|first }}</div>
+                                            {% if d.entete is defined and d.entete %}
+                                                <div class="cell-muted" style="font-size:0.72rem;">{{ d.entete|slice(0, 40) }}{% if d.entete|length > 40 %}…{% endif %}</div>
+                                            {% endif %}
+                                        </td>
+                                        <td class="cell-strong">
+                                            {% if d.devise == 'CDF' %}
+                                                {{ d.montant|number_format(0, ',', ' ') }} <span class="text-muted small">FC</span>
+                                            {% else %}
+                                                {{ d.montant|number_format(2, ',', ' ') }} <span class="text-muted small">$</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="cell-muted">
+                                            {% if d.decaissePar %}
+                                                <i class="fas fa-user-check me-1 text-success"></i>{{ d.decaissePar.userIdentifier|split('@')|first }}
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="tag tag-neutral">
+                                                <i class="fas fa-clock"></i>{{ delaiInitial ?? '—' }} j
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {% if d.dateLimite %}
+                                                <span class="tag {{ enRetard ? 'tag-danger' : (estTermine ? 'tag-success' : 'tag-warn') }}">
+                                                    <i class="far fa-calendar"></i>{{ d.dateLimite|date('d/m/Y') }}
+                                                </span>
+                                            {% else %}
+                                                <span class="cell-muted">—</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if estTermine %}
+                                                <span class="tag tag-success">
+                                                    <i class="fas fa-check-double"></i>Terminé
+                                                </span>
+                                            {% elseif enRetard %}
+                                                <span class="tag tag-danger">
+                                                    <i class="fas fa-exclamation-triangle"></i>En retard
+                                                </span>
+                                            {% else %}
+                                                <span class="tag tag-neutral">
+                                                    <i class="fas fa-hourglass-half"></i>En cours
+                                                </span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr>
+                                        <td colspan="8">
+                                            <div class="empty-pro">
+                                                <i class="fas fa-receipt"></i>
+                                                <div class="title">Aucun décaissement comptable enregistré</div>
+                                                <div class="sub">Les décaissements effectués par l'équipe comptable apparaîtront ici</div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                {# ONGLET 2 : WORKFLOW DEVIS #}
+                <div class="tab-pane fade" id="devis-pane" role="tabpanel">
+                    <div class="section-heading">
+                        <div>
+                            <h5><i class="fas fa-receipt"></i>Circuit d'approbation</h5>
+                            <small>Suivi des devis et validations hiérarchiques</small>
+                        </div>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <div class="total-panel">
+                                <div class="label">Total USD</div>
+                                <div class="amount">{{ totalDevisUSD|default(0)|number_format(2, ',', ' ') }}<small>USD</small></div>
+                            </div>
+                            <div class="total-panel alt">
+                                <div class="label">Total CDF</div>
+                                <div class="amount">{{ totalDevisCDF|default(0)|number_format(0, ',', ' ') }}<small>FC</small></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="GET" action="{{ path('app_dashboard') }}" class="row g-2 align-items-end mb-4 p-3" style="background:linear-gradient(180deg,var(--ink-50),#fff);border:1px solid var(--ink-200);border-radius:14px;">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-secondary mb-1">Du</label>
+                            <input type="date" name="date_debut" class="form-pro w-100" value="{{ date_debut }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-secondary mb-1">Au</label>
+                            <input type="date" name="date_fin" class="form-pro w-100" value="{{ date_fin }}">
+                        </div>
+                        <div class="col-md-4 d-flex gap-2">
+                            <button type="submit" class="btn-pro btn-pro-primary flex-grow-1 justify-content-center">
+                                <i class="fas fa-filter"></i>Filtrer
+                            </button>
+                            <a href="{{ path('app_dashboard') }}" class="btn-pro btn-pro-ghost">
+                                <i class="fas fa-rotate"></i>
+                            </a>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-pro">
+                            <thead>
+                                <tr>
+                                    <th>Émetteur</th>
+                                    <th>Détail</th>
+                                    <th>Montant</th>
+                                    <th>Date</th>
+                                    <th>Étape</th>
+                                    <th class="text-end" style="min-width: 220px;">Décision</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for devis in devisListe %}
+                                    {% set descAffichee = devis.description|split('[DELAI:')[0]|split('[VISA|')[0]|split('[REJET|')[0]|split('[TERMINE:')[0]|trim %}
+                                    {% set estTermine = '[TERMINE:' in devis.description %}
+                                    {% set dateLimiteDepassee = devis.dateLimite is not null and devis.dateLimite|date('Y-m-d') < "now"|date('Y-m-d') %}
+                                    {% set estEnRetard = dateLimiteDepassee and not estTermine and devis.statut == 'DECAISSE' %}
+
+                                    <tr>
+                                        <td class="cell-strong">{{ devis.createdBy }}</td>
+                                        <td>
+                                            {% if devis.entete is defined and devis.entete %}
+                                                <div class="cell-strong">{{ devis.entete }}</div>
+                                            {% endif %}
+                                            <span class="cell-muted">{{ descAffichee|nl2br }}</span>
+                                        </td>
+                                        <td class="cell-strong">
+                                            {% if devis.devise == 'CDF' %}
+                                                {{ devis.montant|number_format(0, ',', ' ') }} <span class="text-muted small">FC</span>
+                                            {% else %}
+                                                {{ devis.montant|number_format(2, ',', ' ') }} <span class="text-muted small">$</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="cell-muted">{{ devis.createdAt|date('d/m/Y') }}</td>
+                                        <td>
+                                            {% if devis.statut == 'ATTENTE_COMPTA' %}
+                                                <span class="tag tag-accent"><i class="fas fa-hand-pointer"></i>À aiguiller</span>
+
+                                            {% elseif devis.statut == 'ATTENTE_CHEF_COMPTABLE' %}
+                                                <span class="tag tag-neutral"><i class="fas fa-user-shield"></i>Chef compta</span>
+
+                                            {% elseif devis.statut == 'ATTENTE_DIR' %}
+                                                {% set viseur = null %}
+                                                {% set dateVisa = null %}
+                                                {% set codeRoleVisa = 'CHEF_COMPTA' %}
+                                                {% if '[VISA|' in devis.description %}
+                                                    {% set vparts = devis.description|split('[VISA|') %}
+                                                    {% if vparts|length >= 2 %}
+                                                        {% set vdetails = vparts[1]|split(']')|first|split('|') %}
+                                                        {% if vdetails|length >= 1 %}{% set dateVisa = vdetails[0] %}{% endif %}
+                                                        {% if vdetails|length >= 2 %}{% set viseur = vdetails[1] %}{% endif %}
+                                                        {% if vdetails|length >= 3 and vdetails[2] is not empty %}{% set codeRoleVisa = vdetails[2] %}{% endif %}
+                                                    {% endif %}
+                                                {% endif %}
+
+                                                <span class="tag tag-accent"><i class="fas fa-gavel"></i>Direction</span>
+
+                                                {% if viseur %}
+                                                    <div class="cell-muted mt-1" style="font-size:0.7rem;">
+                                                        <i class="fas fa-user-check me-1 text-success"></i>Visé par
+                                                        <strong style="color:var(--ink-700);">{{ viseur|split('@')|first }}</strong>
+                                                    </div>
+
+                                                    <div class="mt-1">
+                                                        {% if codeRoleVisa == 'ADJOINT_CHEF_COMPTA' %}
+                                                            <span class="tag" style="background: rgba(139, 92, 246, 0.14); color: #7c3aed; font-size:0.68rem; padding:0.28rem 0.6rem; font-weight:700;">
+                                                                <i class="fas fa-user-tie me-1"></i>Adjoint Chef Comptable
+                                                            </span>
+                                                        {% else %}
+                                                            <span class="tag" style="background: rgba(217, 119, 6, 0.14); color: #b45309; font-size:0.68rem; padding:0.28rem 0.6rem; font-weight:700;">
+                                                                <i class="fas fa-user-shield me-1"></i>Chef Comptable
+                                                            </span>
+                                                        {% endif %}
+                                                    </div>
+
+                                                    {% if dateVisa %}
+                                                        <div class="cell-muted mt-1" style="font-size:0.7rem;">
+                                                            <i class="far fa-clock me-1"></i>{{ dateVisa }}
+                                                        </div>
+                                                    {% endif %}
+                                                {% endif %}
+
+                                            {% elseif devis.statut == 'ATTENTE_DECAISSEMENT' %}
+                                                <span class="tag tag-neutral"><i class="fas fa-hand-holding-usd"></i>À décaisser</span>
+
+                                            {% elseif devis.statut == 'ATTENTE_CAISSE' %}
+                                                <span class="tag tag-accent"><i class="fas fa-money-check-alt"></i>Caisse</span>
+
+                                            {% elseif devis.statut == 'DECAISSE' %}
+                                                {% set delaiInitialDevis = null %}
+                                                {% if '[DELAI:' in devis.description %}
+                                                    {% set dparts = devis.description|split('[DELAI:') %}
+                                                    {% if dparts|length >= 2 %}
+                                                        {% set delaiInitialDevis = dparts[1]|split(']')|first %}
+                                                    {% endif %}
+                                                {% endif %}
+
+                                                <div class="d-flex flex-column align-items-end gap-1">
+                                                    <span class="tag tag-success">
+                                                        <i class="fas fa-check-double"></i>Décaissé
+                                                    </span>
+                                                    {% if devis.decaissePar %}
+                                                        <small class="cell-muted" style="font-size:0.7rem;">
+                                                            par {{ devis.decaissePar.userIdentifier|split('@')|first }}
+                                                        </small>
+                                                    {% endif %}
+                                                    {% if devis.dateLimite %}
+                                                        <small class="cell-muted" style="font-size:0.7rem;">
+                                                            <i class="far fa-calendar me-1"></i>{{ devis.dateLimite|date('d/m/Y') }}
+                                                            {% if delaiInitialDevis %}<span class="text-muted">({{ delaiInitialDevis }} j)</span>{% endif %}
+                                                        </small>
+                                                    {% endif %}
+                                                    {% if estTermine %}
+                                                        <span class="tag" style="background: rgba(5, 150, 105, 0.15); color: #047857; font-size:0.68rem; padding:0.28rem 0.6rem; font-weight:700;">
+                                                            <i class="fas fa-flag-checkered me-1"></i>Travaux terminés
+                                                        </span>
+                                                    {% elseif estEnRetard %}
+                                                        <span class="tag tag-danger" style="font-size:0.68rem;">
+                                                            <i class="fas fa-exclamation-triangle me-1"></i>En retard
+                                                        </span>
+                                                    {% endif %}
+                                                </div>
+
+                                            {% elseif devis.statut == 'REJETE' %}
+                                                <span class="tag tag-danger"><i class="fas fa-ban"></i>Rejeté</span>
+
+                                            {% else %}
+                                                <span class="tag tag-neutral">{{ devis.statut }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">
+                                            {% if devis.statut == 'ATTENTE_COMPTA' and is_granted('ROLE_COMPTA') %}
+                                                <div class="decision-dropdown">
+                                                    <button type="button" class="decision-btn" onclick="toggleDecisionMenu({{ devis.id }}, event)">
+                                                        <i class="fas fa-gavel"></i> Décider
+                                                        <i class="fas fa-chevron-down caret"></i>
+                                                    </button>
+
+                                                    <div class="decision-menu" id="decisionMenu{{ devis.id }}">
+                                                        <form method="POST" action="{{ path('app_devis_aiguiller', {'id': devis.id}) }}">
+                                                            <input type="hidden" name="choix_procedure" value="circuit_complet">
+                                                            <button type="submit" class="decision-item">
+                                                                <div class="icon-wrap icon-blue"><i class="fas fa-route"></i></div>
+                                                                <div class="item-text">
+                                                                    <strong>Circuit complet</strong>
+                                                                    <small>Chef Compta → Direction → Compta</small>
+                                                                </div>
+                                                            </button>
+                                                        </form>
+
+                                                        <form method="POST" action="{{ path('app_devis_aiguiller', {'id': devis.id}) }}">
+                                                            <input type="hidden" name="choix_procedure" value="bon_caisse">
+                                                            <button type="submit" class="decision-item">
+                                                                <div class="icon-wrap icon-purple"><i class="fas fa-money-check-alt"></i></div>
+                                                                <div class="item-text">
+                                                                    <strong>Bon de caisse</strong>
+                                                                    <small>Transmettre au caissier</small>
+                                                                </div>
+                                                            </button>
+                                                        </form>
+
+                                                        <form method="POST" action="{{ path('app_devis_aiguiller', {'id': devis.id}) }}"
+                                                              onsubmit="return confirm('⚠️ Confirmer le décaissement direct ?\n\nVérification du solde en cours...');">
+                                                            <input type="hidden" name="choix_procedure" value="decaisser_direct">
+                                                            <button type="submit" class="decision-item">
+                                                                <div class="icon-wrap icon-green"><i class="fas fa-hand-holding-usd"></i></div>
+                                                                <div class="item-text">
+                                                                    <strong>Décaissement direct</strong>
+                                                                    <small>Payer immédiatement (vérif. solde)</small>
+                                                                </div>
+                                                            </button>
+                                                        </form>
+
+                                                        <div class="decision-sep"></div>
+
+                                                        <button type="button" class="decision-item is-danger"
+                                                                onclick="ouvrirModalRejet({{ devis.id }}, '{{ devis.createdBy|e('js') }}', '{{ devis.montant|number_format(2, ',', ' ') }}', '{{ devis.devise }}', '{{ descAffichee|slice(0, 60)|e('js') }}')">
+                                                            <div class="icon-wrap icon-red"><i class="fas fa-ban"></i></div>
+                                                            <div class="item-text">
+                                                                <strong>Rejeter le devis</strong>
+                                                                <small>Avec motif obligatoire</small>
+                                                            </div>
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                            {% elseif devis.statut == 'ATTENTE_CHEF_COMPTABLE' and (is_granted('ROLE_CHEF_COMPTA') or is_granted('ROLE_ADJOINT_CHEF_COMPTA')) %}
+                                                <form method="POST" action="{{ path('app_devis_valider_chef', {'id': devis.id}) }}" class="d-inline"
+                                                      onsubmit="return confirm('Viser ce devis et l\'envoyer à la Direction ?');">
+                                                    <button type="submit" class="btn-pro btn-pro-primary btn-pro-sm">
+                                                        <i class="fas fa-forward"></i>Transmettre au Dir.
+                                                    </button>
+                                                </form>
+
+                                            {% elseif devis.statut == 'ATTENTE_DIR' and is_granted('ROLE_DG') %}
+                                                <form method="POST" action="{{ path('app_devis_valider_dg', {'id': devis.id}) }}" class="d-flex gap-2 justify-content-end">
+                                                    <input type="number" step="0.01" name="nouveau_montant" class="form-pro"
+                                                           style="max-width:100px;" value="{{ devis.montant }}" required>
+                                                    <button type="submit" class="btn-pro btn-pro-primary btn-pro-sm">
+                                                        <i class="fas fa-check"></i>Fixer
+                                                    </button>
+                                                </form>
+
+                                            {% elseif devis.statut == 'ATTENTE_DECAISSEMENT' and is_granted('ROLE_COMPTA') %}
+                                                <form method="POST" action="{{ path('app_devis_compta_decaisser', {'id': devis.id}) }}" class="d-inline"
+                                                      onsubmit="return confirm('Confirmer le décaissement de ce devis ?');">
+                                                    <button type="submit" class="btn-pro btn-pro-success btn-pro-sm">
+                                                        <i class="fas fa-hand-holding-usd"></i>Décaisser
+                                                    </button>
+                                                </form>
+
+                                            {% elseif devis.statut == 'ATTENTE_CAISSE' %}
+                                                <span class="tag tag-neutral">
+                                                    <i class="fas fa-hourglass-half"></i>En attente Caisse
+                                                </span>
+
+                                            {% elseif devis.statut == 'DECAISSE' %}
+                                                {% if estEnRetard and (is_granted('ROLE_CHEF_COMPTA') or is_granted('ROLE_ADJOINT_CHEF_COMPTA')) %}
+                                                    <form method="POST" action="{{ path('app_devis_marquer_termine', {'id': devis.id}) }}" class="d-inline"
+                                                          onsubmit="return confirm('Marquer le devis #{{ devis.id }} comme terminé ? L\'alerte sera désactivée.');">
+                                                        <button type="submit" class="btn-pro btn-pro-success btn-pro-sm">
+                                                            <i class="fas fa-check-double"></i>Marquer terminé
+                                                        </button>
+                                                    </form>
+                                                {% elseif estTermine %}
+                                                    <span class="cell-muted" style="font-size:0.78rem;">
+                                                        <i class="fas fa-check-circle text-success me-1"></i>Clôturé
+                                                    </span>
+                                                {% else %}
+                                                    <span class="cell-muted">—</span>
+                                                {% endif %}
+
+                                            {% elseif devis.statut == 'REJETE' %}
+                                                <span class="tag tag-danger">
+                                                    <i class="fas fa-ban"></i>Rejeté
+                                                </span>
+
+                                            {% else %}
+                                                <span class="cell-muted">—</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr>
+                                        <td colspan="6">
+                                            <div class="empty-pro">
+                                                <i class="fas fa-file-invoice-dollar"></i>
+                                                <div class="title">Aucun devis sur cette période</div>
+                                                <div class="sub">Modifiez les filtres pour élargir la recherche</div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                {# ONGLET 3 : INVENTAIRE #}
+                <div class="tab-pane fade" id="inventaire-pane" role="tabpanel">
+                    
+                    {# ═══════════════════════════════════════════════════════ #}
+                    {# ✅ SECTION : FICHE DE STOCK (S.I / S.F)                #}
+                    {# ═══════════════════════════════════════════════════════ #}
+                    <div class="card-pro mb-5" style="border: 2px solid var(--primary-light);">
+                        <div class="card-pro-body">
+                            <div class="section-heading mb-3">
+                                <div>
+                                    <h5><i class="fas fa-file-invoice"></i>Fiche de Stock (Période)</h5>
+                                    <small>Mouvements comptables : Stock Initial + Entrées - Sorties = Stock Final</small>
+                                </div>
+                            </div>
+
+                            {# ✅ FIX : #inventaire-pane pour rester sur l'onglet Stock après génération #}
+                            <form method="GET" action="{{ path('app_dashboard') }}#inventaire-pane" class="row g-2 align-items-end mb-4 p-3" style="background:var(--ink-50); border-radius:12px;">
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-bold text-secondary mb-1">Du</label>
+                                    <input type="date" name="fiche_debut" class="form-pro w-100" value="{{ fiche_debut|default('') }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-bold text-secondary mb-1">Au</label>
+                                    <input type="date" name="fiche_fin" class="form-pro w-100" value="{{ fiche_fin|default('') }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="submit" class="btn-pro btn-pro-primary w-100 justify-content-center">
+                                        <i class="fas fa-search"></i>Générer la fiche
+                                    </button>
+                                </div>
+                            </form>
+
+                            {# Tableau de la fiche de stock #}
+                            <div class="table-responsive">
+                                <table class="table table-pro table-bordered align-middle text-center">
+                                    <thead style="background: var(--ink-100);">
+                                        <tr>
+                                            <th class="text-start">Article</th>
+                                            <th>Grammage</th>
+                                            <th>Dimension</th>
+                                            <th>S.I</th>
+                                            <th class="text-danger">Sorties</th>
+                                            <th class="text-success">Entrées</th>
+                                            <th class="text-primary">S.F</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for ligne in ficheStock|default([]) %}
+                                            <tr>
+                                                <td class="text-start cell-strong">
+                                                    {{ ligne.article.nom }}
+                                                    {% if ligne.attribut and ligne.attribut.couleur %}
+                                                        <br><small class="text-muted">{{ ligne.attribut.couleur }}</small>
+                                                    {% endif %}
+                                                </td>
+                                                <td>{{ ligne.attribut ? ligne.attribut.grammage|default('—') : '—' }}</td>
+                                                <td>{{ ligne.attribut ? ligne.attribut.dimension|default('—') : '—' }}</td>
+                                                <td class="fw-bold">{{ ligne.stockInitial }}</td>
+                                                {# ✅ FIX : affichage conditionnel pour éviter "-0" et "+0" #}
+                                                <td class="text-danger">{{ ligne.sorties > 0 ? '-' ~ ligne.sorties : '0' }}</td>
+                                                <td class="text-success">{{ ligne.entrees > 0 ? '+' ~ ligne.entrees : '0' }}</td>
+                                                <td class="fw-bold text-primary fs-5">{{ ligne.stockFinal }}</td>
+                                            </tr>
+                                        {% else %}
+                                            <tr>
+                                                <td colspan="7">
+                                                    <div class="empty-pro">
+                                                        <i class="fas fa-box-open"></i>
+                                                        <div class="title">Aucun mouvement sur cette période</div>
+                                                        <div class="sub">Modifiez les dates pour voir l'historique.</div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    {# FIN SECTION FICHE DE STOCK #}
+
+                    <div class="section-heading mt-5">
+                        <div>
+                            <h5><i class="fas fa-warehouse"></i>État du stock</h5>
+                            <small>Inventaire temps réel des articles</small>
+                        </div>
+                        <div class="d-flex gap-2 no-print">
+                            <button onclick="window.print()" class="btn-pro btn-pro-ghost btn-pro-sm">
+                                <i class="fas fa-print"></i>Imprimer
+                            </button>
+                            <button onclick="exportToExcel()" class="btn-pro btn-pro-ghost btn-pro-sm">
+                                <i class="fas fa-file-excel"></i>Exporter
+                            </button>
+                        </div>
+                    </div>
+
+                    <form method="GET" class="mb-3 d-flex flex-wrap gap-2">
+                        <select name="category" class="form-pro form-select" style="max-width:220px;" onchange="this.form.submit()">
+                            <option value="">Toutes les catégories</option>
+                            {% for cat in categories %}
+                                <option value="{{ cat.id }}" {% if app.request.get('category') == cat.id %}selected{% endif %}>{{ cat.nom }}</option>
+                            {% endfor %}
+                        </select>
+                        {% if subCategories is not empty %}
+                            <select name="subCategory" class="form-pro form-select" style="max-width:220px;" onchange="this.form.submit()">
+                                <option value="">Toutes sous-catégories</option>
+                                {% for subCat in subCategories %}
+                                    <option value="{{ subCat.id }}" {% if app.request.get('subCategory') == subCat.id %}selected{% endif %}>{{ subCat.nom }}</option>
+                                {% endfor %}
+                            </select>
+                        {% endif %}
+                    </form>
+
+                    {% set activeSubCatName = selectedSubCategory ? selectedSubCategory.nom|lower : '' %}
+                    <div class="table-responsive">
+                        <table class="table table-pro">
+                            <thead>
+                                <tr>
+                                    <th>Article</th>
+                                    <th>Couleur</th>
+                                    {% if 'encre' in activeSubCatName or 'solvant' in activeSubCatName %}
+                                        <th>Litrage</th><th>Grammage</th><th>Machine</th>
+                                    {% elseif 'media' in activeSubCatName or 'bache' in activeSubCatName %}
+                                        <th>Laize</th><th>Longueur</th><th>Grammage</th>
+                                    {% else %}
+                                        <th>Grammage</th><th>Longueur</th><th>Dims.</th><th>Machine</th>
+                                    {% endif %}
+                                    <th class="text-center">Qté</th>
+                                    <th>Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for attr in attributs %}
+                                <tr>
+                                    <td class="cell-strong">{{ attr.article.nom }}</td>
+                                    <td>{% if attr.couleur %}<span class="tag tag-neutral">{{ attr.couleur }}</span>{% else %}<span class="cell-muted">—</span>{% endif %}</td>
+                                    {% if 'encre' in activeSubCatName or 'solvant' in activeSubCatName %}
+                                        <td>{{ attr.longueur ?: '—' }}</td>
+                                        <td>{{ attr.grammage ?: '—' }}</td>
+                                        <td>{{ attr.article.machine ? attr.article.machine.nom : '—' }}</td>
+                                    {% elseif 'media' in activeSubCatName or 'bache' in activeSubCatName %}
+                                        <td>{{ attr.dimension ?: '—' }}</td>
+                                        <td>{{ attr.longueur ?: '—' }}</td>
+                                        <td>{{ attr.grammage ?: '—' }}</td>
+                                    {% else %}
+                                        <td>{{ attr.grammage ?: '—' }}</td>
+                                        <td>{{ attr.longueur ?: '—' }}</td>
+                                        <td>{{ attr.dimension ?: '—' }}</td>
+                                        <td>{{ attr.article.machine ? attr.article.machine.nom : '—' }}</td>
+                                    {% endif %}
+                                    <td class="text-center cell-strong">{{ attr.quantite }}</td>
+                                    <td>
+                                        {% if attr.quantite <= attr.article.seuilAlerte %}
+                                            <span class="tag tag-danger"><span class="dot" style="background:var(--danger);"></span>Bas</span>
+                                        {% else %}
+                                            <span class="tag tag-success"><span class="dot" style="background:var(--success);"></span>Correct</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="10">
+                                        <div class="empty-pro">
+                                            <i class="fas fa-box-open"></i>
+                                            <div class="title">Aucun article trouvé</div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if formStock is defined and formStock is not null %}
+                        <div class="mt-4 p-4" style="background:linear-gradient(180deg,var(--ink-50),#fff);border:1px solid var(--ink-200);border-radius:var(--radius-lg);">
+                            <h6 class="fw-bold mb-3" style="font-size:0.95rem;color:var(--ink-900);">
+                                <i class="fas fa-plus-circle me-2" style="color:var(--primary);"></i>Ajouter un article
+                            </h6>
+                            {{ form_start(formStock) }}
+                                {{ form_widget(formStock) }}
+                                <div class="text-center my-3">
+                                    <button type="button" class="btn-pro btn-pro-ghost" id="show-attributs-btn">
+                                        <i class="fas fa-cog"></i>Caractéristiques techniques
+                                    </button>
+                                </div>
+                                <button type="submit" class="btn-pro btn-pro-primary w-100 justify-content-center py-2">
+                                    <i class="fas fa-save"></i>Enregistrer
+                                </button>
+                            {{ form_end(formStock) }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                {# ONGLET 4 : VISITE #}
+                <div class="tab-pane fade" id="visite-pane" role="tabpanel">
+                    <div class="section-heading">
+                        <div>
+                            <h5><i class="fas fa-calendar-plus"></i>Enregistrer une visite</h5>
+                            <small>Planification d'accès pour visiteurs et partenaires</small>
+                        </div>
+                    </div>
+
+                    {% if formVisite is not null %}
+                        <div class="row justify-content-center">
+                            <div class="col-lg-8">
+                                {{ form_start(formVisite, {'attr': {'class': 'needs-validation', 'novalidate': 'novalidate'}}) }}
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            {{ form_label(formVisite.nomVisiteur, 'Nom & prénom', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
+                                            {{ form_widget(formVisite.nomVisiteur, {'attr': {'class': 'form-pro w-100', 'placeholder': 'Ex: Jean Dupont'}}) }}
+                                            {{ form_errors(formVisite.nomVisiteur) }}
+                                        </div>
+                                        <div class="col-md-6">
+                                            {{ form_label(formVisite.departement, 'Département', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
+                                            {{ form_widget(formVisite.departement, {'attr': {'class': 'form-pro w-100', 'placeholder': 'Ex: Production'}}) }}
+                                            {{ form_errors(formVisite.departement) }}
+                                        </div>
+                                        <div class="col-12">
+                                            {{ form_label(formVisite.motif, 'Motif', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
+                                            {{ form_widget(formVisite.motif, {'attr': {'class': 'form-pro w-100', 'rows': 3, 'placeholder': 'Raison de la visite'}}) }}
+                                            {{ form_errors(formVisite.motif) }}
+                                        </div>
+                                        {% if formVisite.telephone is defined %}
+                                            <div class="col-md-6">
+                                                {{ form_label(formVisite.telephone, 'Téléphone', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
+                                                {{ form_widget(formVisite.telephone, {'attr': {'class': 'form-pro w-100'}}) }}
+                                            </div>
+                                        {% endif %}
+                                        {% if formVisite.email is defined %}
+                                            <div class="col-md-6">
+                                                {{ form_label(formVisite.email, 'Email', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
+                                                {{ form_widget(formVisite.email, {'attr': {'class': 'form-pro w-100'}}) }}
+                                            </div>
+                                        {% endif %}
+                                        {% if formVisite.pieceIdentite is defined %}
+                                            <div class="col-12">
+                                                {{ form_label(formVisite.pieceIdentite, 'Pièce d\'identité', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
+                                                {{ form_widget(formVisite.pieceIdentite, {'attr': {'class': 'form-pro w-100'}}) }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    <button type="submit" class="btn-pro btn-pro-primary w-100 justify-content-center py-2 mt-4">
+                                        <i class="fas fa-calendar-check"></i>Confirmer la réservation
+                                    </button>
+                                {{ form_end(formVisite) }}
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="empty-pro">
+                            <i class="fas fa-calendar-times"></i>
+                            <div class="title">Formulaire indisponible</div>
+                            <div class="sub">Le formulaire de visite n'est pas accessible</div>
+                        </div>
+                    {% endif %}
+                </div>
+
+                {# ONGLET 5 : STATISTIQUES #}
+                <div class="tab-pane fade" id="stats-pane" role="tabpanel">
+                    <div class="section-heading">
+                        <div>
+                            <h5><i class="fas fa-chart-line"></i>Analyse de consommation</h5>
+                            <small>Articles les plus sollicités par les services</small>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-md-7">
+                            <div class="table-responsive">
+                                <table class="table table-pro">
+                                    <thead>
+                                        <tr>
+                                            <th style="width:60px;">Rang</th>
+                                            <th>Article</th>
+                                            <th class="text-center" style="width:120px;">Occurrences</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% set counts = {} %}
+                                        {% for d in demandes %}
+                                            {% set counts = counts|merge({ (d.materiel): (counts[d.materiel]|default(0) + 1) }) %}
+                                        {% endfor %}
+                                        {% set rank = 1 %}
+                                        {% for mat, count in counts|sort|reverse %}
+                                            {% if rank <= 5 %}
+                                                <tr>
+                                                    <td class="cell-strong text-muted">#{{ rank }}</td>
+                                                    <td class="cell-strong">{{ mat }}</td>
+                                                    <td class="text-center">
+                                                        <span class="tag tag-accent">{{ count }}</span>
+                                                    </td>
+                                                </tr>
+                                            {% endif %}
+                                            {% set rank = rank + 1 %}
+                                        {% else %}
+                                            <tr>
+                                                <td colspan="3">
+                                                    <div class="empty-pro">
+                                                        <i class="fas fa-chart-simple"></i>
+                                                        <div class="title">Données insuffisantes</div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="p-4 h-100 d-flex flex-column justify-content-center" style="background:linear-gradient(135deg, rgba(99,102,241,0.06), rgba(139,92,246,0.04));border:1px solid rgba(99,102,241,0.15);border-radius:var(--radius-lg);">
+                                <i class="fas fa-lightbulb mb-3" style="font-size:1.75rem;color:var(--primary);"></i>
+                                <h6 class="fw-bold mb-2" style="font-size:0.95rem;color:var(--ink-900);">Indicateur de flux</h6>
+                                <p class="text-muted small mb-0" style="line-height:1.7;">
+                                    Ces statistiques permettent de prévoir les futures lignes budgétaires à accorder en priorité, afin d'éviter les ruptures critiques de stock au dépôt.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center py-4" style="color:var(--ink-400);font-size:0.8rem;font-weight:500;">
+        Dispromalt — Espace Comptabilité &copy; {{ 'now'|date('Y') }}
+    </div>
+</div>
+
+{# MODAL DE REJET DE DEVIS #}
+<div class="modal fade modal-pro" id="modalRejetDevis" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="d-flex align-items-start gap-3">
+                    <div class="modal-icon">
+                        <i class="fas fa-ban"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title">Rejeter le devis</h5>
+                        <p class="modal-subtitle">Cette action est irréversible. Veuillez indiquer un motif.</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+
+            <form method="POST" id="formRejetDevis">
+                <input type="hidden" name="choix_procedure" value="rejeter_devis">
+
+                <div class="modal-body">
+                    <div class="recap-devis">
+                        <div class="recap-row">
+                            <span class="label"><i class="fas fa-hashtag me-1"></i>Devis</span>
+                            <span class="value" id="rejetRecapId">#—</span>
+                        </div>
+                        <div class="recap-row">
+                            <span class="label"><i class="fas fa-user me-1"></i>Émetteur</span>
+                            <span class="value" id="rejetRecapEmetteur">—</span>
+                        </div>
+                        <div class="recap-row">
+                            <span class="label"><i class="fas fa-coins me-1"></i>Montant</span>
+                            <span class="value" id="rejetRecapMontant">—</span>
+                        </div>
+                        <div class="recap-row">
+                            <span class="label"><i class="fas fa-align-left me-1"></i>Description</span>
+                            <span class="value text-end" id="rejetRecapDesc" style="max-width: 60%;">—</span>
+                        </div>
+                    </div>
+
+                    <label class="form-label small fw-bold text-secondary mb-2">
+                        <i class="fas fa-pen me-1"></i>Motif du rejet <span class="text-danger">*</span>
+                    </label>
+                    <textarea name="motif_rejet" id="motifRejet" class="motif-field" required
+                              placeholder="Expliquez pourquoi ce devis est rejeté (ex: Montant trop élevé, informations incomplètes, doublon…)"></textarea>
+                    <small class="text-muted d-block mt-2">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Le motif sera enregistré et consultable par l'équipe comptable.
+                    </small>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-pro btn-pro-ghost" data-bs-dismiss="modal">
+                        <i class="fas fa-times"></i>Annuler
+                    </button>
+                    <button type="submit" class="btn-pro btn-pro-danger">
+                        <i class="fas fa-ban"></i>Confirmer le rejet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        document.querySelectorAll('.alert-dismissible').forEach(alert => {
+            if (alert.classList.contains('alert-danger')) return;
+            setTimeout(() => {
+                alert.style.opacity = '0';
+                setTimeout(() => alert.remove(), 400);
+            }, 5000);
+        });
+
+        const urlParams = new URLSearchParams(window.location.search);
+
+        // Si on filtre les devis, on ouvre l'onglet Devis
+        if (urlParams.has('date_debut') || urlParams.has('date_fin')) {
+            const devisTab = document.querySelector('#devis-tab');
+            if (devisTab) bootstrap.Tab.getOrCreateInstance(devisTab).show();
+        }
+
+        // ✅ FIX : si on génère la fiche de stock, on reste sur l'onglet Stock
+        if (urlParams.has('fiche_debut') || urlParams.has('fiche_fin')) {
+            const stockTab = document.querySelector('#inventaire-tab');
+            if (stockTab) bootstrap.Tab.getOrCreateInstance(stockTab).show();
+        }
+
+        // ✅ Filet de sécurité : hash dans l'URL
+        if (window.location.hash === '#inventaire-pane') {
+            const stockTab = document.querySelector('#inventaire-tab');
+            if (stockTab) bootstrap.Tab.getOrCreateInstance(stockTab).show();
+        }
+
+        const btn = document.getElementById('show-attributs-btn');
+        if (btn) {
+            btn.addEventListener('click', function () {
+                const row = document.querySelector('.attributs-row');
+                if (row) row.style.display = row.style.display === 'none' ? 'block' : 'none';
+            });
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.decision-dropdown')) {
+                document.querySelectorAll('.decision-menu.show').forEach(m => m.classList.remove('show'));
+            }
+        });
+
+        // Alerte automatique — devis en retard
+        const modalAlerteRetard = document.getElementById('modalAlerteRetard');
+        if (modalAlerteRetard) {
+            const key = 'alerte_retard_seen_' + new Date().toISOString().slice(0, 10);
+            if (!sessionStorage.getItem(key)) {
+                setTimeout(function () {
+                    const modal = new bootstrap.Modal(modalAlerteRetard);
+                    modal.show();
+                    sessionStorage.setItem(key, '1');
+                }, 700);
+            }
+        }
+    });
+
+    function toggleDecisionMenu(devisId, event) {
+        event.stopPropagation();
+        const menu = document.getElementById('decisionMenu' + devisId);
+        const isOpen = menu.classList.contains('show');
+        document.querySelectorAll('.decision-menu.show').forEach(m => m.classList.remove('show'));
+        if (!isOpen) menu.classList.add('show');
+    }
+
+    function ouvrirModalRejet(devisId, emetteur, montant, devise, description) {
+        document.querySelectorAll('.decision-menu.show').forEach(m => m.classList.remove('show'));
+        document.getElementById('rejetRecapId').textContent = '#' + devisId;
+        document.getElementById('rejetRecapEmetteur').textContent = emetteur || '—';
+        document.getElementById('rejetRecapMontant').textContent = montant + ' ' + devise;
+        document.getElementById('rejetRecapDesc').textContent = description || '—';
+        document.getElementById('formRejetDevis').action = '/dashboard/compta/devis/aiguiller/' + devisId;
+        document.getElementById('motifRejet').value = '';
+        const modal = new bootstrap.Modal(document.getElementById('modalRejetDevis'));
+        modal.show();
+        document.getElementById('modalRejetDevis').addEventListener('shown.bs.modal', function() {
+            document.getElementById('motifRejet').focus();
+        }, { once: true });
+    }
+</script>
+</body>
+</html>
