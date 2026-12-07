@@ -21,6 +21,9 @@ on:
     branches:
       - staging   # audit sécurité des branches de travail
       - main      # re-vérification lors du merge staging -> main
+  push:
+    branches:
+      - staging   # après merge dans staging : audit + PR auto vers main
   workflow_dispatch:
 
 permissions: {}
@@ -335,3 +338,48 @@ jobs:
             fi
           done
           echo "✅ PR Gate OK"
+
+  # ==========================================================
+  # 6. PROMOTION : staging vert -> PR automatique vers main
+  #
+  # Ne merge JAMAIS : ouvre (ou met à jour) la PR staging -> main.
+  # Le merge vers la production reste manuel.
+  # ==========================================================
+  promote-to-main:
+    name: Ouvrir la PR staging -> main
+    runs-on: ubuntu-24.04
+    needs: pr-gate
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/staging' &&
+      needs.pr-gate.result == 'success'
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Créer ou mettre à jour la PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+
+          BODY="Promotion automatique de \`staging\` vers \`main\` (production).
+
+          ✅ SAST, SCA, Build et DAST sont passés sur \`${SHA}\`.
+          Rapport : ${RUN_URL}
+
+          ⚠️ Merge manuel uniquement, après revue."
+
+          EXISTING="$(gh pr list --base main --head staging --state open --json number --jq '.[0].number // empty')"
+
+          if [ -n "$EXISTING" ]; then
+            gh pr comment "$EXISTING" --body "🔄 staging mis à jour (\`${SHA}\`), pipeline vert : ${RUN_URL}"
+            echo "PR #$EXISTING mise à jour."
+          else
+            gh pr create --base main --head staging \
+              --title "Release : staging -> main" \
+              --body "$BODY"
+          fi
