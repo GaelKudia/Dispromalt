@@ -46,3 +46,19 @@ base_propre_prod.sql
 imprimerie_db_production.sql
 # VAPID private key
 vapid_private.pem
+
+###> sécurité : ne jamais versionner clés, dumps, sauvegardes ###
+*.pem
+*.der
+*.raw
+*.key
+private_key*
+public_key*
+*.sql
+*.zip
+*.backup
+*.backup_*
+*backup*
+.env.backup
+Get-Content*
+###< sécurité ###
