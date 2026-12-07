@@ -1,0 +1,28 @@
+{#
+  Badge de statut d'un devis, conforme au circuit réel de l'application :
+
+    Émetteur → Chef de service → Coordonnateur → Comptabilité
+      → (Chef comptable → Directeur → Comptabilité)  ou  Caisse  ou  décaissement direct
+      → Décaissé / Rejeté
+
+  Usage : {% import '_macros/devis.html.twig' as devisUi %}
+          {{ devisUi.statut(devis.statut) }}
+#}
+{% macro statut(code) %}
+    {% set map = {
+        'ATTENTE_CHEF_COMPTA':    ['warning',   'fa-user-tie',        'Chez le chef de service'],
+        'ATTENTE_TRAITEMENT':     ['warning',   'fa-user-tie',        'Chez le chef de service'],
+        'VALIDÉ_CHEF_SERVICE':    ['info',      'fa-share',           'Transmis au coordonnateur'],
+        'VALIDÉ_COORDON':         ['primary',   'fa-calculator',      'Transmis à la comptabilité'],
+        'ATTENTE_COMPTA':         ['primary',   'fa-calculator',      'Transmis à la comptabilité'],
+        'ATTENTE_CHEF_COMPTABLE': ['primary',   'fa-user-shield',     'Chez le chef comptable'],
+        'ATTENTE_DIRECTEUR':      ['primary',   'fa-gavel',           'Chez le directeur'],
+        'ATTENTE_DIRECTION':      ['primary',   'fa-gavel',           'Chez le directeur'],
+        'ATTENTE_CAISSE':         ['info',      'fa-cash-register',   'Transmis à la caisse'],
+        'ATTENTE_DECAISSEMENT':   ['warning',   'fa-hand-holding-usd','Approuvé — en attente de décaissement'],
+        'DECAISSE':               ['success',   'fa-check-double',    'Décaissé'],
+        'REJETE':                 ['danger',    'fa-ban',             'Rejeté'],
+    } %}
+    {% set s = map[code] ?? ['secondary', 'fa-clock', code] %}
+    <span class="badge badge-soft badge-soft-{{ s[0] }}"><i class="fas {{ s[1] }} me-1"></i>{{ s[2] }}</span>
+{% endmacro %}

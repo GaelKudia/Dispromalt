@@ -10,7 +10,6 @@ use App\Entity\Devis;
 use App\Entity\Machine;
 use App\Entity\User;
 use App\Entity\Service;
-use App\Service\WebPushService;
 
 use App\Entity\MouvementCaisse;
 use App\Repository\MouvementCaisseRepository;
@@ -1721,16 +1720,7 @@ class DashboardController extends AbstractController
                 $devise  = $devis->getDevise();
                 $montant = (float) $devis->getMontant();
 
-                if (!$mouvementRepo->peutDecaisser($devise, $montant)) {
-                    $solde = $mouvementRepo->getSolde($devise);
-                    $this->addFlash('danger', sprintf(
-                        '🛑 Décaissement refusé. Solde %s insuffisant : disponible %s, demandé %s.',
-                        $devise,
-                        number_format($solde, 2, ',', ' '),
-                        number_format($montant, 2, ',', ' ')
-                    ));
-                    return $this->redirectToRoute('app_dashboard');
-                }
+                // Décaissement autorisé sans contrainte de solde (les sources d'entrée ne bloquent plus).
 
                 $mouvement = new MouvementCaisse();
                 $mouvement->setType(MouvementCaisse::TYPE_SORTIE);
@@ -2245,8 +2235,7 @@ class DashboardController extends AbstractController
     public function decaisserDevisCompta(
         Devis $devis,
         EntityManagerInterface $em,
-        MouvementCaisseRepository $mouvementRepo,
-        WebPushService $webPushService
+        MouvementCaisseRepository $mouvementRepo
     ): Response {
         if ($devis->getStatut() !== Devis::STATUT_ATTENTE_DECAISSEMENT) {
             $this->addFlash('danger', '❌ Ce devis n\'est pas prêt pour le décaissement.');
@@ -2256,16 +2245,7 @@ class DashboardController extends AbstractController
         $devise  = $devis->getDevise();
         $montant = (float) $devis->getMontant();
 
-        if (!$mouvementRepo->peutDecaisser($devise, $montant)) {
-            $solde = $mouvementRepo->getSolde($devise);
-            $this->addFlash('danger', sprintf(
-                '🛑 Décaissement refusé. Solde %s insuffisant : disponible %s, demandé %s.',
-                $devise,
-                number_format($solde, 2, ',', ' '),
-                number_format($montant, 2, ',', ' ')
-            ));
-            return $this->redirectToRoute('app_dashboard');
-        }
+        // Décaissement autorisé sans contrainte de solde (les sources d'entrée ne bloquent plus).
 
         $mouvement = new MouvementCaisse();
         $mouvement->setType(MouvementCaisse::TYPE_SORTIE);
@@ -2292,10 +2272,9 @@ class DashboardController extends AbstractController
 
         $em->flush();
 
-        $sent = $webPushService->notifyDevisDecaisse($devis);
-
+        // Le créateur est notifié automatiquement (WorkflowNotificationListener).
         $this->addFlash('success', '💰 Décaissement effectué — devis #' . $devis->getId() . '.'
-            . ($sent > 0 ? ' Le créateur a été notifié.' : ''));
+            . ($devis->getUser() ? ' Le créateur a été notifié.' : ''));
 
         return $this->redirectToRoute('app_dashboard');
     }
@@ -2305,8 +2284,7 @@ class DashboardController extends AbstractController
     public function decaisserDevisCaisse(
         Devis $devis,
         EntityManagerInterface $em,
-        MouvementCaisseRepository $mouvementRepo,
-        WebPushService $webPushService
+        MouvementCaisseRepository $mouvementRepo
     ): Response {
         if ($devis->getStatut() !== Devis::STATUT_ATTENTE_CAISSE) {
             $this->addFlash('danger', '❌ Ce devis n\'est pas prêt pour le décaissement Caisse.');
@@ -2316,16 +2294,7 @@ class DashboardController extends AbstractController
         $devise  = $devis->getDevise();
         $montant = (float) $devis->getMontant();
 
-        if (!$mouvementRepo->peutDecaisser($devise, $montant)) {
-            $solde = $mouvementRepo->getSolde($devise);
-            $this->addFlash('danger', sprintf(
-                '🛑 Décaissement refusé. Solde %s insuffisant : disponible %s, demandé %s.',
-                $devise,
-                number_format($solde, 2, ',', ' '),
-                number_format($montant, 2, ',', ' ')
-            ));
-            return $this->redirectToRoute('app_dashboard');
-        }
+        // Décaissement autorisé sans contrainte de solde (les sources d'entrée ne bloquent plus).
 
         $mouvement = new MouvementCaisse();
         $mouvement->setType(MouvementCaisse::TYPE_SORTIE);
@@ -2352,27 +2321,11 @@ class DashboardController extends AbstractController
 
         $em->flush();
 
-        $sent = $webPushService->notifyDevisDecaisse($devis);
-
+        // Le créateur est notifié automatiquement (WorkflowNotificationListener).
         $this->addFlash('success', '💰 Décaissement effectué par la Caisse pour le devis #' . $devis->getId() . '.'
-            . ($sent > 0 ? ' Le créateur a été notifié.' : ''));
+            . ($devis->getUser() ? ' Le créateur a été notifié.' : ''));
 
         return $this->redirectToRoute('app_dashboard');
-    }
-
-    private function verifierSoldeOuRefuser(MouvementCaisseRepository $repo, string $devise, float $montant): ?Response
-    {
-        if (!$repo->peutDecaisser($devise, $montant)) {
-            $solde = $repo->getSolde($devise);
-            $this->addFlash('danger', sprintf(
-                '🛑 Solde %s insuffisant. Disponible : %s | Demandé : %s.',
-                $devise,
-                number_format($solde, 2, ',', ' '),
-                number_format($montant, 2, ',', ' ')
-            ));
-            return $this->redirectToRoute('app_dashboard');
-        }
-        return null;
     }
 
     #[Route('/dashboard/bon/rejeter/{id}', name: 'app_bon_rejeter', methods: ['POST'])]
@@ -2436,6 +2389,162 @@ class DashboardController extends AbstractController
         $this->addFlash('success', '✅ Devis validé et transmis au Coordonnateur.');
         return $this->redirectToRoute('app_dashboard');
     }
+
+    // ═══════════════════════════════════════════════════════════════
+// INITIALISATION DU STOCK
+// ═══════════════════════════════════════════════════════════════
+
+#[Route('/dashboard/stock/initialisation', name: 'app_stock_initialisation', methods: ['GET'])]
+#[IsGranted('ROLE_COMPTA')]
+public function stockInitialisation(EntityManagerInterface $em): Response
+{
+    // Attributs avec quantité physique > 0 MAIS aucun mouvement comptable
+    $orphanStocks = $em->createQueryBuilder()
+        ->select('attr', 'art')
+        ->from(\App\Entity\ArticleAttribut::class, 'attr')
+        ->join('attr.article', 'art')
+        ->where('attr.quantite > 0')
+        ->andWhere('NOT EXISTS (
+            SELECT m.id FROM App\Entity\MouvementStock m WHERE m.attribut = attr
+        )')
+        ->orderBy('art.nom', 'ASC')
+        ->addOrderBy('attr.id', 'ASC')
+        ->getQuery()
+        ->getResult();
+
+    // Total à initialiser
+    $totalUnites = 0;
+    foreach ($orphanStocks as $attr) {
+        $totalUnites += (int) $attr->getQuantite();
+    }
+
+    return $this->render('dashboard/stock_initialisation.html.twig', [
+        'orphanStocks' => $orphanStocks,
+        'totalUnites'  => $totalUnites,
+        'userRole'     => 'Comptable',
+    ]);
+}
+
+#[Route('/dashboard/stock/initialisation/{id}', name: 'app_stock_initialiser', methods: ['POST'])]
+#[IsGranted('ROLE_COMPTA')]
+public function stockInitialiser(
+    \App\Entity\ArticleAttribut $attribut,
+    Request $request,
+    EntityManagerInterface $em
+): Response {
+    // Sécurité : re-vérifier qu'il n'y a aucun mouvement
+    $hasMvt = (int) $em->createQueryBuilder()
+        ->select('COUNT(m.id)')
+        ->from(\App\Entity\MouvementStock::class, 'm')
+        ->where('m.attribut = :attr')
+        ->setParameter('attr', $attribut)
+        ->getQuery()
+        ->getSingleScalarResult();
+
+    if ($hasMvt > 0) {
+        $this->addFlash('warning', '⚠️ Cet attribut a déjà un historique comptable.');
+        return $this->redirectToRoute('app_stock_initialisation');
+    }
+
+    $qte = (int) ($attribut->getQuantite() ?? 0);
+    if ($qte <= 0) {
+        $this->addFlash('warning', '⚠️ Quantité nulle : rien à initialiser.');
+        return $this->redirectToRoute('app_stock_initialisation');
+    }
+
+    $dateInitStr = $request->request->get('date_init', (new \DateTime('today'))->format('Y-m-d'));
+    $motif       = trim((string) $request->request->get('motif', 'Stock initial — reprise de données'));
+
+    try {
+        $dateInit = new \DateTime($dateInitStr . ' 00:00:00');
+    } catch (\Exception $e) {
+        $this->addFlash('danger', '❌ Date invalide.');
+        return $this->redirectToRoute('app_stock_initialisation');
+    }
+
+    // ⚠️ IMPORTANT : on crée le mouvement DIRECTEMENT (pas via StockMovementService::record())
+    // car attr.quantite est DÉJÀ à la bonne valeur — record() l'incrémenterait une 2e fois.
+    $movement = new \App\Entity\MouvementStock();
+    $movement->setArticle($attribut->getArticle());
+    $movement->setAttribut($attribut);
+    $movement->setType(\App\Entity\MouvementStock::TYPE_ENTREE);
+    $movement->setMotif(\App\Entity\MouvementStock::MOTIF_SAISIE_INITIALE);
+    $movement->setQuantite($qte);
+    $movement->setDateMouvement($dateInit);
+    $movement->setEffectuePar($this->getUser());
+    $movement->setReference('Initialisation stock #' . $attribut->getId());
+    $movement->setCommentaire($motif);
+    $em->persist($movement);
+    $em->flush();
+
+    $this->addFlash('success', sprintf(
+        '✅ Stock initial enregistré : %s [%s] — %d unités au %s.',
+        $attribut->getArticle()->getNom(),
+        $attribut->getValeur(),
+        $qte,
+        $dateInit->format('d/m/Y')
+    ));
+
+    return $this->redirectToRoute('app_stock_initialisation');
+}
+
+#[Route('/dashboard/stock/initialisation/batch', name: 'app_stock_initialiser_batch', methods: ['POST'])]
+#[IsGranted('ROLE_COMPTA')]
+public function stockInitialiserBatch(
+    Request $request,
+    EntityManagerInterface $em
+): Response {
+    $dateInitStr = $request->request->get('date_init', (new \DateTime('today'))->format('Y-m-d'));
+    $motif       = trim((string) $request->request->get('motif', 'Stock initial — reprise de données (batch)'));
+
+    try {
+        $dateInit = new \DateTime($dateInitStr . ' 00:00:00');
+    } catch (\Exception $e) {
+        $this->addFlash('danger', '❌ Date invalide.');
+        return $this->redirectToRoute('app_stock_initialisation');
+    }
+
+    $orphanStocks = $em->createQueryBuilder()
+        ->select('attr')
+        ->from(\App\Entity\ArticleAttribut::class, 'attr')
+        ->where('attr.quantite > 0')
+        ->andWhere('NOT EXISTS (
+            SELECT m.id FROM App\Entity\MouvementStock m WHERE m.attribut = attr
+        )')
+        ->getQuery()
+        ->getResult();
+
+    $count = 0;
+    foreach ($orphanStocks as $attr) {
+        $qte = (int) ($attr->getQuantite() ?? 0);
+        if ($qte <= 0) {
+            continue;
+        }
+
+        $movement = new \App\Entity\MouvementStock();
+        $movement->setArticle($attr->getArticle());
+        $movement->setAttribut($attr);
+        $movement->setType(\App\Entity\MouvementStock::TYPE_ENTREE);
+        $movement->setMotif(\App\Entity\MouvementStock::MOTIF_SAISIE_INITIALE);
+        $movement->setQuantite($qte);
+        $movement->setDateMouvement($dateInit);
+        $movement->setEffectuePar($this->getUser());
+        $movement->setReference('Initialisation stock batch');
+        $movement->setCommentaire($motif);
+        $em->persist($movement);
+        $count++;
+    }
+
+    $em->flush();
+
+    $this->addFlash('success', sprintf(
+        '✅ %d attribut(s) initialisé(s) au %s.',
+        $count,
+        $dateInit->format('d/m/Y')
+    ));
+
+    return $this->redirectToRoute('app_stock_initialisation');
+}
 
     #[Route('/dashboard/chef-service/bon/valider/{id}', name: 'app_chef_service_bon_valider', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]

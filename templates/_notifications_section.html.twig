@@ -1,0 +1,18 @@
+{#
+  Liste des notifications enregistrées, à placer dans le menu d'une cloche.
+  as_list_item (défaut true) : enveloppe dans un <li> (menu déroulant Bootstrap <ul>).
+  Le contenu est rempli par public/js/notifications.js.
+#}
+{% set as_list_item = as_list_item ?? true %}
+{% if as_list_item %}<li class="central-notif-section" style="list-style:none;">{% endif %}
+    <div class="central-notif-header">
+        <strong><i class="fas fa-inbox me-1 text-primary"></i>Mes notifications</strong>
+        <span class="d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-light" data-notif-sound-toggle title="Son"><i class="fas fa-volume-up"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-notif-read-all>Tout lire</button>
+        </span>
+    </div>
+    <div class="central-notif-list" data-notif-list>
+        <p class="central-notif-empty">Chargement…</p>
+    </div>
+{% if as_list_item %}</li>{% endif %}

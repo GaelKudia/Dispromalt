@@ -333,14 +333,13 @@
         </a>
         <div class="d-flex align-items-center gap-3">
             <div class="dropdown">
-                <button class="notification-bell" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <button class="notification-bell" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-notif-open aria-expanded="false" aria-label="Notifications">
                     <i class="fas fa-bell"></i>
-                    {% if totalMessages > 0 %}
-                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.7rem;">{{ totalMessages }}</span>
-                    {% endif %}
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.7rem;" data-notif-badge data-base="{{ totalMessages }}" {% if totalMessages == 0 %}hidden{% endif %}>{{ totalMessages }}</span>
                 </button>
                 {# Ajout de la classe notification-dropdown ici #}
                 <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-3 p-2 mt-3 notification-dropdown">
+                    {% include '_notifications_section.html.twig' %}
                     {% if msgsDevisAttente > 0 %}
                         <li class="dropdown-header text-danger fw-bold small"><i class="fas fa-gavel me-1"></i>Devis à arbitrer ({{ msgsDevisAttente }})</li>
                         {% for devis in devisListe|default([])|filter(d => d.statut == 'ATTENTE_DIRECTEUR')|slice(0, 3) %}
@@ -1592,5 +1591,6 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 });
 </script>   
+{% include '_notifications.html.twig' with { floating_bell: false } %}
 </body>
 </html>

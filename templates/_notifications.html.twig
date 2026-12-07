@@ -1,0 +1,163 @@
+{#
+  Notifications : une seule cloche par page + bouton d'activation Web Push.
+  À inclure juste avant </body> de chaque page connectée :
+
+      {% include '_notifications.html.twig' %}
+
+  Variables optionnelles :
+    - floating_bell (défaut true) : false si la page a déjà une cloche dans sa barre
+      du haut. Dans ce cas, mettre dans le menu de cette cloche :
+          {% include '_notifications_section.html.twig' %}
+      et sur son compteur l'attribut data-notif-badge data-base="<alertes déjà comptées>".
+    - push_button (défaut true) : false si la page a son propre interrupteur Web Push.
+#}
+{% if app.user %}
+{% set floating_bell = floating_bell ?? true %}
+
+<div id="central-notifications"
+     data-csrf="{{ csrf_token('notifications') }}"
+     data-floating="{{ floating_bell ? '1' : '0' }}"
+     {% if floating_bell %}style="position:fixed;bottom:90px;right:20px;z-index:10000;"{% else %}hidden{% endif %}>
+
+    {% if floating_bell %}
+    <button type="button"
+            id="central-notifications-button"
+            class="btn btn-dark shadow"
+            aria-expanded="false"
+            aria-label="Notifications"
+            data-notif-open
+            style="position:relative;width:52px;height:52px;border-radius:50%;">
+        <i class="fas fa-bell"></i>
+        <span data-notif-badge data-base="0"
+              class="badge bg-danger"
+              hidden
+              style="position:absolute;top:-5px;right:-5px;">0</span>
+    </button>
+
+    <div id="central-notifications-panel"
+         hidden
+         style="position:absolute;right:0;bottom:62px;width:min(360px, calc(100vw - 30px));max-height:65vh;overflow:auto;background:#fff;border:1px solid #dee2e6;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.2);padding:12px;">
+        {% include '_notifications_section.html.twig' with { as_list_item: false } %}
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.central-notif-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px 8px;
+    border-bottom: 1px solid #eee;
+    margin-bottom: 4px;
+}
+.central-notif-header strong { color: #212529; font-size: .92rem; }
+.central-notif-list { max-height: 50vh; overflow-y: auto; }
+.central-notif-item {
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    text-align: left;
+}
+.central-notif-item.unread {
+    background: #eef5ff;
+    border-left: 3px solid #0d6efd;
+}
+.central-notif-title {
+    display: block;
+    color: #212529;
+    margin-bottom: 5px;
+    font-size: .88rem;
+}
+.central-notif-message {
+    margin: 4px 0;
+    font-size: .85rem;
+    color: #495057;
+}
+.central-notif-date { color: #6c757d; font-size: .75rem; }
+.central-notif-actions {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 7px;
+}
+.central-notif-empty,
+.central-notif-error {
+    text-align: center;
+    color: #6c757d;
+    padding: 18px 5px;
+    margin: 0;
+    font-size: .85rem;
+}
+
+/* Bandeau « nouveau message » */
+#notif-toast-host {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    left: auto;
+    z-index: 11000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(380px, calc(100vw - 32px));
+    pointer-events: none;
+}
+.notif-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.22);
+    padding: 12px 14px;
+    cursor: pointer;
+    border-left: 4px solid #0d6efd;
+    animation: notifToastIn .28s cubic-bezier(.2,.9,.3,1.2);
+}
+.notif-toast-success { border-left-color: #198754; }
+.notif-toast-warning { border-left-color: #fd7e14; }
+.notif-toast-danger  { border-left-color: #dc3545; }
+.notif-toast-icon {
+    flex: 0 0 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #25d366;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.notif-toast-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.notif-toast-body strong { color: #111; font-size: .92rem; }
+.notif-toast-body span { color: #555; font-size: .85rem; overflow-wrap: anywhere; }
+.notif-toast-close {
+    border: 0;
+    background: transparent;
+    color: #999;
+    font-size: 1.3rem;
+    line-height: 1;
+    padding: 0 2px;
+}
+@keyframes notifToastIn {
+    from { transform: translateY(-20px); opacity: 0; }
+    to   { transform: translateY(0);     opacity: 1; }
+}
+@media (max-width: 576px) {
+    #notif-toast-host { left: 16px; right: 16px; width: auto; }
+}
+</style>
+
+<script src="{{ asset_v('js/notifications.js') }}" defer></script>
+
+{% if push_button ?? true %}
+<button id="enable-notifications" class="btn btn-primary btn-sm" style="position:fixed; bottom:20px; right:20px; z-index:9999; border-radius: 50px; padding: 12px 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+    <i class="fas fa-bell"></i> Activer les notifications
+</button>
+
+<script src="{{ asset_v('js/push.js') }}"></script>
+{% endif %}
+{% endif %}

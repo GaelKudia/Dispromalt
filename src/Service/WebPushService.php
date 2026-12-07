@@ -26,7 +26,13 @@ class WebPushService
         }
 
         $payload = array_merge(['title' => $title, 'body' => $body], $options);
-        $notification = Notification::create()->withPayload(json_encode($payload));
+        // TTL 24 h : un téléphone en veille ou hors ligne reçoit le message à son réveil
+        // (avec le TTL 0 par défaut, le message était perdu si l'appareil n'était pas joignable).
+        // Urgence haute : livraison immédiate même en mode économie d'énergie (Android Doze).
+        $notification = Notification::create()
+            ->withPayload(json_encode($payload))
+            ->withTTL(86400)
+            ->highUrgency();
 
         $sentCount = 0;
         foreach ($subscriptions as $entity) {

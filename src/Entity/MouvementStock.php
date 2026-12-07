@@ -9,6 +9,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'mouvement_stock')]
 #[ORM\Index(columns: ['date_mouvement'], name: 'idx_mvt_stock_date')]
 #[ORM\Index(columns: ['type'], name: 'idx_mvt_stock_type')]
+#[ORM\Index(columns: ['article_id'], name: 'idx_mvt_stock_article')]
+#[ORM\Index(columns: ['attribut_id'], name: 'idx_mvt_stock_attribut')]
+#[ORM\Index(columns: ['effectue_par_id'], name: 'idx_mvt_stock_user')]
 class MouvementStock
 {
     public const TYPE_ENTREE     = 'ENTREE';

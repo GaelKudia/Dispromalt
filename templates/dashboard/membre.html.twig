@@ -779,6 +779,7 @@
     </style>
 </head>
 <body>
+{% import '_macros/devis.html.twig' as devisUi %}
 
 {# Compteur global de notifications #}
 {% set totalNotifs = (reunionsDelegation is defined ? reunionsDelegation|length : 0) + (bonsChefService|default([])|length) %}
@@ -796,14 +797,13 @@
             <div class="dropdown">
                 <button class="notification-bell {% if totalNotifs > 0 %}has-notif{% endif %}"
                         type="button" id="notificationsMenu"
-                        data-bs-toggle="dropdown" aria-expanded="false"
+                        data-bs-toggle="dropdown" data-bs-auto-close="outside" data-notif-open aria-expanded="false"
                         aria-label="Notifications{% if totalNotifs > 0 %} ({{ totalNotifs }} non lues){% endif %}">
                     <i class="fas fa-bell"></i>
-                    {% if totalNotifs > 0 %}
-                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ totalNotifs }}</span>
-                    {% endif %}
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" data-notif-badge data-base="{{ totalNotifs }}" {% if totalNotifs == 0 %}hidden{% endif %}>{{ totalNotifs }}</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-3 p-2 mt-3 notification-dropdown" style="width: 360px;">
+                    {% include '_notifications_section.html.twig' %}
                     {% if bonsChefService|default([])|length > 0 %}
                         <li class="dropdown-header fw-bold text-warning border-bottom pb-2 mb-2">
                             <i class="fas fa-hourglass-half me-2"></i>Bons à valider ({{ bonsChefService|length }})
@@ -1136,17 +1136,7 @@
                                         </td>
                                         <td data-label="Description" class="fw-semibold text-dark">{{ devis.description }}</td>
                                         <td data-label="Statut">
-                                            {% if devis.statut == 'DECAISSE' %}
-                                                <span class="badge badge-soft badge-soft-success"><i class="fas fa-check-double me-1"></i>Décaissé</span>
-                                            {% elseif devis.statut == 'REJETE' %}
-                                                <span class="badge badge-soft badge-soft-danger"><i class="fas fa-ban me-1"></i>Rejeté</span>
-                                            {% elseif devis.statut == 'VALIDÉ_CHEF_SERVICE' %}
-                                                <span class="badge badge-soft badge-soft-info"><i class="fas fa-check-circle me-1"></i>Transmis au DG</span>
-                                            {% elseif devis.statut == 'ATTENTE_DIRECTION' %}
-                                                <span class="badge badge-soft badge-soft-primary"><i class="fas fa-hourglass-half me-1"></i>Chez le DG</span>
-                                            {% else %}
-                                                <span class="badge badge-soft badge-soft-warning"><i class="fas fa-clock me-1"></i>En attente validation</span>
-                                            {% endif %}
+                                            {{ devisUi.statut(devis.statut) }}
                                         </td>
                                         <td data-label="Montant" class="text-end font-monospace fw-bold text-dark">
                                             {{ devis.montant|number_format(2, ',', ' ') }}
@@ -1163,10 +1153,6 @@
                                                         <i class="fas fa-check me-1"></i> Transmettre
                                                     </button>
                                                 </form>
-                                            {% elseif devis.statut == 'VALIDÉ_CHEF_SERVICE' %}
-                                                <span class="badge badge-soft badge-soft-info">
-                                                    <i class="fas fa-check-circle me-1"></i> Transmis au DG
-                                                </span>
                                             {% else %}
                                                 <span class="text-muted small">Non modifiable</span>
                                             {% endif %}
@@ -1725,15 +1711,7 @@
                                                     <td data-label="Date" class="text-muted small">{{ devis.createdAt|date('d/m/Y') }}</td>
                                                     <td data-label="Description" class="fw-semibold text-dark">{{ devis.description }}</td>
                                                     <td data-label="Statut">
-                                                        {% if devis.statut == 'DECAISSE' %}
-                                                            <span class="badge badge-soft badge-soft-success"><i class="fas fa-check-double me-1"></i>Décaissé</span>
-                                                        {% elseif devis.statut == 'REJETE' %}
-                                                            <span class="badge badge-soft badge-soft-danger"><i class="fas fa-ban me-1"></i>Rejeté</span>
-                                                        {% elseif devis.statut == 'VALIDÉ_CHEF_SERVICE' %}
-                                                            <span class="badge badge-soft badge-soft-info"><i class="fas fa-check-circle me-1"></i>Validé par le chef</span>
-                                                        {% else %}
-                                                            <span class="badge badge-soft badge-soft-warning"><i class="fas fa-clock me-1"></i>En attente</span>
-                                                        {% endif %}
+                                                        {{ devisUi.statut(devis.statut) }}
                                                     </td>
                                                     <td data-label="Montant" class="font-monospace fw-bold text-dark">
                                                         {{ devis.montant|number_format(2, ',', ' ') }}
@@ -2471,5 +2449,6 @@
 </script>
 {# ═══ FIN AJOUT WEB PUSH ═══ #}
 
+{% include '_notifications.html.twig' with { floating_bell: false, push_button: false } %}
 </body>
 </html>

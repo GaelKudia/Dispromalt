@@ -268,14 +268,13 @@
         </a>
         <div class="d-flex align-items-center gap-3">
             <div class="dropdown">
-                <button class="notification-bell" type="button" id="notificationsMenu" data-bs-toggle="dropdown" aria-expanded="false">
+                <button class="notification-bell" type="button" id="notificationsMenu" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-notif-open aria-expanded="false" aria-label="Notifications">
                     <i class="fas fa-bell"></i>
                     {% set totalNotifsCoordon = (reunionsDelegation is defined ? reunionsDelegation|length : 0) + (nbAlertesStock|default(0)) %}
-                    {% if totalNotifsCoordon > 0 %}
-                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.7rem;">{{ totalNotifsCoordon }}</span>
-                    {% endif %}
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.7rem;" data-notif-badge data-base="{{ totalNotifsCoordon }}" {% if totalNotifsCoordon == 0 %}hidden{% endif %}>{{ totalNotifsCoordon }}</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-3 p-2 mt-3 notification-dropdown">
+                    {% include '_notifications_section.html.twig' %}
                     {% if nbAlertesStock|default(0) > 0 %}
                         <li class="dropdown-header text-danger fw-bold small"><i class="fas fa-exclamation-triangle me-1"></i>Alertes Stock ({{ nbAlertesStock }})</li>
                         {% for art in articlesEnAlerte|slice(0, 5) %}
@@ -546,8 +545,8 @@
                                         <td data-label="Statut">
                                             {% if devis.statut == 'VALIDÉ_CHEF_SERVICE' %}<span class="badge badge-soft badge-soft-danger"><i class="fas fa-hourglass-half me-1"></i>À arbitrer</span>
                                             {% elseif devis.statut == 'ATTENTE_COMPTA' %}<span class="badge badge-soft badge-soft-primary"><i class="fas fa-arrow-right me-1"></i>Chez le Comptable</span>
-                                            {% elseif devis.statut == 'ATTENTE_CHEF_SERVICE' %}<span class="badge badge-soft badge-soft-warning"><i class="fas fa-user-tie me-1"></i>Chez le Chef Compta</span>
-                                            {% elseif devis.statut == 'ATTENTE_DIR' %}<span class="badge badge-soft badge-soft-primary"><i class="fas fa-gavel me-1"></i>Chez le DG</span>
+                                            {% elseif devis.statut == 'ATTENTE_CHEF_COMPTABLE' %}<span class="badge badge-soft badge-soft-warning"><i class="fas fa-user-tie me-1"></i>Chez le Chef Compta</span>
+                                            {% elseif devis.statut == 'ATTENTE_DIRECTEUR' %}<span class="badge badge-soft badge-soft-primary"><i class="fas fa-gavel me-1"></i>Chez le DG</span>
                                             {% elseif devis.statut == 'ATTENTE_CAISSE' %}<span class="badge badge-soft badge-soft-info"><i class="fas fa-cash-register me-1"></i>Chez la Caisse</span>
                                             {% elseif devis.statut == 'ATTENTE_DECAISSEMENT' %}<span class="badge badge-soft badge-soft-warning"><i class="fas fa-hand-holding-usd me-1"></i>À décaisser</span>
                                             {% elseif devis.statut == 'DECAISSE' %}<span class="badge badge-soft badge-soft-success"><i class="fas fa-check-double me-1"></i>Décaissé</span>
@@ -960,5 +959,6 @@
         });
     });
 </script>
+{% include '_notifications.html.twig' with { floating_bell: false } %}
 </body>
 </html>
