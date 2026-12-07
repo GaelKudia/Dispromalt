@@ -19,7 +19,8 @@ name: PR Security Pipeline
 on:
   pull_request:
     branches:
-      - main
+      - staging   # audit sécurité des branches de travail
+      - main      # re-vérification lors du merge staging -> main
   workflow_dispatch:
 
 permissions: {}
