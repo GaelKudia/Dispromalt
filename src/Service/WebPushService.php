@@ -61,6 +61,15 @@ class WebPushService
                     $this->logger->info('Abonnement push expiré supprimé', [
                         'endpoint' => substr((string) $endpoint, 0, 80),
                     ]);
+                } elseif ($report->getStatusCode() === 403) {
+                    // RFC 8292 §4.2 : 403 = la clé VAPID du serveur ne correspond pas à celle de
+                    // l'abonnement (clés changées). Cet abonnement ne recevra plus jamais rien :
+                    // on le supprime, le navigateur se réabonne avec la nouvelle clé.
+                    $this->repository->remove($entity);
+                    $this->logger->warning('Abonnement push créé avec une ancienne clé VAPID supprimé', [
+                        'subscription_id' => $entity->getId(),
+                        'endpoint'        => substr((string) $endpoint, 0, 80),
+                    ]);
                 } else {
                     $this->logger->error('Échec envoi push (rapport)', [
                         'subscription_id' => $entity->getId(),
