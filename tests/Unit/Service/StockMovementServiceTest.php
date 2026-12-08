@@ -290,13 +290,31 @@ class StockMovementServiceTest extends TestCase
     // Quantités disponibles
     // ------------------------------------------------------------------
 
-    public function testExigeVarianteSeulementAuDelaDUneVariante(): void
+    public function testUneDemandeSansVarianteNEstPossibleQuePourUnArticleSansAttribut(): void
     {
         $service = $this->service();
 
-        self::assertTrue($service->exigeVariante($this->article('Papier', 10, 3)));
-        self::assertFalse($service->exigeVariante($this->article('Toner', 8)));
+        // Enregistré sans attribut : aucune variante, ou la seule variante « Standard » automatique
         self::assertFalse($service->exigeVariante((new Article())->setNom('Colle')->setQuantite(1)));
+        $standard = (new Article())->setNom('Agrafes')->setQuantite(4);
+        $standard->addAttribut((new ArticleAttribut())->setCouleur('Standard')->setQuantite(4));
+        self::assertFalse($service->exigeVariante($standard));
+
+        // Enregistré avec des attributs : la variante est obligatoire, même s'il n'y en a qu'une
+        self::assertTrue($service->exigeVariante($this->article('Toner', 8)));
+        $dimension = (new Article())->setNom('Bâche')->setQuantite(2);
+        $dimension->addAttribut((new ArticleAttribut())->setDimension('3x4')->setQuantite(2));
+        self::assertTrue($service->exigeVariante($dimension));
+        self::assertTrue($service->exigeVariante($this->article('Papier', 10, 3)));
+    }
+
+    public function testLaVarianteStandardEstReconnue(): void
+    {
+        self::assertTrue((new ArticleAttribut())->estStandard());
+        self::assertTrue((new ArticleAttribut())->setCouleur('Standard')->estStandard());
+        self::assertTrue((new ArticleAttribut())->setCouleur('  ')->estStandard());
+        self::assertFalse((new ArticleAttribut())->setCouleur('Bleu')->estStandard());
+        self::assertFalse((new ArticleAttribut())->setCouleur('Standard')->setGrammage('80g')->estStandard());
     }
 
     public function testLaQuantiteArticleEstLaSommeDesVariantes(): void

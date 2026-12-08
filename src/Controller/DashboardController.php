@@ -557,7 +557,7 @@ class DashboardController extends AbstractController
                 } else {
                     if ($article) {
                         if ($stockService->exigeVariante($article)) {
-                            $this->addFlash('danger', sprintf('L\'article « %s » existe en plusieurs variantes : précisez laquelle.', $article->getNom()));
+                            $this->addFlash('danger', sprintf('L\'article « %s » est enregistré avec des attributs (couleur, dimension…) : choisissez la variante demandée.', $article->getNom()));
                             return $this->redirectToRoute('app_dashboard');
                         }
                         if ($stockService->quantiteArticle($article) < $quantiteDemandee) {
@@ -683,7 +683,7 @@ class DashboardController extends AbstractController
                     } else {
                         if ($article) {
                             if ($stockService->exigeVariante($article)) {
-                                $this->addFlash('danger', sprintf('L\'article « %s » existe en plusieurs variantes : précisez laquelle.', $article->getNom()));
+                                $this->addFlash('danger', sprintf('L\'article « %s » est enregistré avec des attributs (couleur, dimension…) : choisissez la variante demandée.', $article->getNom()));
                                 return $this->redirectToRoute('app_dashboard');
                             }
                             if ($stockService->quantiteArticle($article) < $quantiteDemandee) {
@@ -1759,12 +1759,13 @@ class DashboardController extends AbstractController
             return $this->redirectToRoute('app_dashboard');
         }
 
-        // Une demande sans variante sur un article à plusieurs variantes ne pourrait jamais
-        // être livrée : on la bloque ici plutôt que de la laisser coincée en « Validé Compta ».
+        // Une demande sans variante n'est acceptée que pour un article enregistré sans attribut
+        // (voir StockMovementService::exigeVariante) : on la bloque ici plutôt que de la laisser
+        // coincée en « Validé Compta ».
         [$articleCible, $attributCible] = $this->resoudreCibleDemande($demande, $em);
         if ($articleCible !== null && $attributCible === null && $stockService->exigeVariante($articleCible)) {
             $this->addFlash('danger', sprintf(
-                '🛑 Impossible de valider : la demande ne précise pas la variante de « %s », qui en a plusieurs. Le demandeur doit refaire sa demande en choisissant la variante.',
+                '🛑 Impossible de valider : « %s » est enregistré avec des attributs mais la demande ne précise pas la variante. Le demandeur doit refaire sa demande en choisissant la variante.',
                 $articleCible->getNom()
             ));
             return $this->redirectToRoute('app_dashboard');

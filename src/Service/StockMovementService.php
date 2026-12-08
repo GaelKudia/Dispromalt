@@ -176,12 +176,25 @@ class StockMovementService
     }
 
     /**
-     * Un article à plusieurs variantes ne peut pas être sorti sans préciser laquelle
-     * (record() la refuserait) : toute demande sur cet article doit porter sa variante.
+     * Une demande peut se faire SANS variante si et seulement si l'article a été
+     * enregistré sans attribut : aucune variante, ou uniquement la variante « Standard »
+     * créée automatiquement. Dès que l'article a une vraie variante (couleur, dimension…),
+     * même une seule, la demande doit préciser laquelle.
      */
     public function exigeVariante(Article $article): bool
     {
-        return $article->getAttributs()->count() > 1;
+        $variantes = $article->getAttributs();
+        if ($variantes->count() > 1) {
+            return true;
+        }
+
+        foreach ($variantes as $variante) {
+            if (!$variante->estStandard()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Quantité totale réelle d'un article = somme de ses variantes. */
