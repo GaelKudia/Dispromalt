@@ -16,6 +16,25 @@ final class Version20261204153000 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        // La table a d'abord été créée sans clés étrangères : des articles,
+        // variantes ou utilisateurs ont pu être supprimés depuis. On nettoie
+        // ces lignes orphelines, sinon l'ajout des contraintes échoue.
+        // Même effet que les règles ON DELETE ci-dessous (CASCADE / SET NULL).
+        $this->addSql(
+            'DELETE FROM mouvement_stock
+             WHERE article_id NOT IN (SELECT id FROM article)'
+        );
+        $this->addSql(
+            'UPDATE mouvement_stock SET attribut_id = NULL
+             WHERE attribut_id IS NOT NULL
+               AND attribut_id NOT IN (SELECT id FROM article_attribut)'
+        );
+        $this->addSql(
+            'UPDATE mouvement_stock SET effectue_par_id = NULL
+             WHERE effectue_par_id IS NOT NULL
+               AND effectue_par_id NOT IN (SELECT id FROM `user`)'
+        );
+
         $this->addSql(
             'ALTER TABLE mouvement_stock
              ADD CONSTRAINT FK_61E2C8EB7294869C

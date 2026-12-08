@@ -27,25 +27,22 @@ class InitStockJournalCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
 
-        $count = $this->em->getRepository(MouvementStock::class)->count([
-            'motif' => MouvementStock::MOTIF_SAISIE_INITIALE,
-        ]);
-
-        if ($count > 0) {
-            $io->warning(sprintf(
-                'Le journal contient déjà %d mouvement(s) de saisie initiale. Aucune action effectuée.',
-                $count
-            ));
-            return Command::SUCCESS;
-        }
-
+        $mvtRepo  = $this->em->getRepository(MouvementStock::class);
         $articles = $this->em->getRepository(Article::class)->findAll();
-        $nbMvts = 0;
+        $nbMvts   = 0;
+        $nbIgnores = 0;
 
+        // La saisie initiale ne concerne que ce qui n'a encore AUCUN mouvement :
+        // une variante déjà présente dans le journal (réappro, livraison, saisie…)
+        // a déjà son stock expliqué, l'ajouter à nouveau le compterait deux fois.
         foreach ($articles as $article) {
             $attributs = $article->getAttributs();
 
             if ($attributs->isEmpty()) {
+                if ($mvtRepo->count(['article' => $article]) > 0) {
+                    $nbIgnores++;
+                    continue;
+                }
                 $qte = (int) ($article->getQuantite() ?? 0);
                 if ($qte > 0) {
                     $mvt = new MouvementStock();
@@ -63,6 +60,10 @@ class InitStockJournalCommand extends Command
             } else {
                 foreach ($attributs as $attr) {
                     /** @var ArticleAttribut $attr */
+                    if ($mvtRepo->count(['attribut' => $attr]) > 0) {
+                        $nbIgnores++;
+                        continue;
+                    }
                     $qte = (int) ($attr->getQuantite() ?? 0);
                     if ($qte > 0) {
                         $mvt = new MouvementStock();
@@ -85,9 +86,10 @@ class InitStockJournalCommand extends Command
         $this->em->flush();
 
         $io->success(sprintf(
-            '%d mouvement(s) de saisie initiale créé(s) pour %d article(s).',
+            '%d mouvement(s) de saisie initiale créé(s) pour %d article(s) ; %d ignoré(s) car déjà présents dans le journal.',
             $nbMvts,
-            count($articles)
+            count($articles),
+            $nbIgnores
         ));
         return Command::SUCCESS;
     }
