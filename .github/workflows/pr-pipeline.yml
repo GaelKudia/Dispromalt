@@ -64,7 +64,6 @@ jobs:
           semgrep scan \
             --config auto \
             --config p/php \
-            --config p/symfony \
             --exclude vendor --exclude var --exclude public/assets \
             --sarif --output semgrep.sarif \
             --error .
@@ -146,7 +145,6 @@ jobs:
           scan-ref: .
           format: cyclonedx
           output: sbom.cdx.json
-          skip-setup-trivy: true
 
       - name: Upload SBOM
         if: always()

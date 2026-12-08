@@ -1,0 +1,7 @@
+# Fuites connues dans l'HISTORIQUE git, déjà retirées du suivi (commit dc8cf58).
+# Une entrée ici ne rend pas le secret sûr : il reste lisible dans l'historique
+# (dépôt public). La clé concernée doit être considérée comme compromise et ne
+# doit plus jamais être utilisée (clés VAPID régénérées).
+#
+# Format : commit:fichier:règle:ligne
+a04be1b5473ae693f5e30f66180690b0ed7f9edd:private_key.pem:private-key:4
