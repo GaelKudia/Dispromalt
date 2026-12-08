@@ -1,7 +1,8 @@
 # ============================================================
 # PR PIPELINE : SAST + SCA + BUILD + DAST
 #
-#   SAST  (Semgrep + Gitleaks)  ─┐
+#   TESTS (PHPUnit)              ─┐
+#   SAST  (Semgrep + Gitleaks)  ─┤
 #   SCA   (composer audit + Trivy fs + SBOM) ─┼─► BUILD (Docker + Trivy image)
 #                                              │        │
 #                                              │        ▼
@@ -94,6 +95,31 @@ jobs:
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ==========================================================
+  # 1 bis. TESTS (PHPUnit, sans base de données)
+  # ==========================================================
+  tests:
+    name: Tests - PHPUnit
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Installation des dépendances et tests
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD":/app -w /app --entrypoint sh composer:2 -c '
+            set -e
+            php -v | head -1
+            composer install --no-interaction --no-progress --prefer-dist --no-scripts --ignore-platform-req=ext-*
+            php vendor/bin/phpunit --testdox
+          '
 
   # ==========================================================
   # 2. SCA
@@ -311,6 +337,7 @@ jobs:
     needs:
       - sast-semgrep
       - sast-gitleaks
+      - tests
       - sca
       - build
       - dast
@@ -320,6 +347,7 @@ jobs:
         env:
           SEMGREP: ${{ needs.sast-semgrep.result }}
           GITLEAKS: ${{ needs.sast-gitleaks.result }}
+          TESTS: ${{ needs.tests.result }}
           SCA: ${{ needs.sca.result }}
           BUILD: ${{ needs.build.result }}
           DAST: ${{ needs.dast.result }}
@@ -327,10 +355,11 @@ jobs:
           set -euo pipefail
           echo "SAST Semgrep  : $SEMGREP"
           echo "SAST Gitleaks : $GITLEAKS"
+          echo "TESTS         : $TESTS"
           echo "SCA           : $SCA"
           echo "BUILD         : $BUILD"
           echo "DAST          : $DAST"
-          for r in "$SEMGREP" "$GITLEAKS" "$SCA" "$BUILD" "$DAST"; do
+          for r in "$SEMGREP" "$GITLEAKS" "$TESTS" "$SCA" "$BUILD" "$DAST"; do
             if [ "$r" != "success" ]; then
               echo "❌ PR Gate échoué"; exit 1
             fi
