@@ -7,6 +7,7 @@ namespace App\EventListener;
 use App\Entity\User;
 use App\Service\WorkflowNotifier;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PostFlushEventArgs;
 use Doctrine\ORM\Events;
@@ -37,7 +38,7 @@ class WorkflowNotificationListener implements ResetInterface
     /** @var array<string, array{entity: object, statut: string, actor: ?User}> */
     private array $collected = [];
 
-    /** @var array<string, array{entity: object, statut: string, actor: ?User}> */
+    /** @var array<string, array{entity: object, statut: string, actor: ?User, differe: ?EntityManagerInterface}> */
     private array $pending = [];
 
     private bool $dispatching = false;
@@ -82,10 +83,15 @@ class WorkflowNotificationListener implements ResetInterface
 
     public function postFlush(PostFlushEventArgs $args): void
     {
-        // La transaction est validée : les identifiants des nouvelles entités sont connus.
+        // Si le flush a lieu dans une transaction ouverte par le code (beginTransaction),
+        // rien n'est encore validé : un rollback peut suivre. Ces notifications seront
+        // revérifiées en base avant l'envoi.
+        $em      = $args->getObjectManager();
+        $differe = $em->getConnection()->isTransactionActive() ? $em : null;
+
         foreach ($this->collected as $item) {
             $key = get_class($item['entity']) . '#' . spl_object_id($item['entity']) . '#' . $item['statut'];
-            $this->pending[$key] = $item;
+            $this->pending[$key] = $item + ['differe' => $differe];
         }
         $this->collected = [];
     }
@@ -103,6 +109,9 @@ class WorkflowNotificationListener implements ResetInterface
         try {
             foreach ($items as $item) {
                 try {
+                    if ($item['differe'] !== null && !$this->statutEnregistre($item['differe'], $item['entity'], $item['statut'])) {
+                        continue; // transaction annulée : le changement de statut n'a pas eu lieu
+                    }
                     $this->notifier->onStatusChanged($item['entity'], $item['statut'], $item['actor']);
                 } catch (\Throwable $e) {
                     $this->logger->error('Notification de workflow impossible', [
@@ -123,6 +132,29 @@ class WorkflowNotificationListener implements ResetInterface
         $this->collected = [];
         $this->pending = [];
         $this->dispatching = false;
+    }
+
+    /** Relit le statut en base (hors cache Doctrine) pour savoir si le changement a bien été validé. */
+    private function statutEnregistre(EntityManagerInterface $em, object $entity, string $statut): bool
+    {
+        if (!method_exists($entity, 'getId') || $entity->getId() === null) {
+            return false;
+        }
+
+        $meta = $em->getClassMetadata(get_class($entity));
+        $conn = $em->getConnection();
+
+        $enBase = $conn->fetchOne(
+            sprintf(
+                'SELECT %s FROM %s WHERE %s = ?',
+                $conn->quoteIdentifier($meta->getColumnName('statut')),
+                $conn->quoteIdentifier($meta->getTableName()),
+                $conn->quoteIdentifier($meta->getSingleIdentifierColumnName())
+            ),
+            [$entity->getId()]
+        );
+
+        return $enBase === $statut;
     }
 
     private function collect(object $entity, mixed $statut, ?User $actor): void

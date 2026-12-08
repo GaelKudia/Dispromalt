@@ -17,6 +17,8 @@ class MouvementStock
     public const TYPE_ENTREE     = 'ENTREE';
     public const TYPE_SORTIE     = 'SORTIE';
     public const TYPE_AJUSTEMENT = 'AJUSTEMENT';
+    /** Stock initial fixé par un inventaire d'ouverture (quantite = stock compté, avant = ancien stock système). */
+    public const TYPE_OUVERTURE  = 'OUVERTURE';
 
     public const MOTIF_REAPPRO          = 'REAPPRO';
     public const MOTIF_DEMANDE          = 'DEMANDE';
@@ -25,6 +27,32 @@ class MouvementStock
     public const MOTIF_INVENTAIRE       = 'INVENTAIRE';
     public const MOTIF_SAISIE_INITIALE  = 'SAISIE_INITIALE';
     public const MOTIF_CORRECTION       = 'CORRECTION';
+
+    public const TYPES_LIBELLES = [
+        self::TYPE_OUVERTURE  => 'Stock initial',
+        self::TYPE_ENTREE     => 'Entrée',
+        self::TYPE_SORTIE     => 'Sortie',
+        self::TYPE_AJUSTEMENT => 'Ajustement',
+    ];
+
+    public const MOTIFS_LIBELLES = [
+        self::MOTIF_REAPPRO         => 'Réapprovisionnement',
+        self::MOTIF_DEMANDE         => 'Sortie sur demande',
+        self::MOTIF_LIVRAISON       => 'Livraison',
+        self::MOTIF_RETOUR          => 'Retour',
+        self::MOTIF_INVENTAIRE      => 'Inventaire',
+        self::MOTIF_SAISIE_INITIALE => 'Saisie initiale',
+        self::MOTIF_CORRECTION      => 'Correction',
+    ];
+
+    public function getTypeLibelle(): string { return self::TYPES_LIBELLES[$this->type] ?? $this->type; }
+    public function getMotifLibelle(): string { return self::MOTIFS_LIBELLES[$this->motif] ?? $this->motif; }
+
+    /** Variation signée de la quantité en stock produite par ce mouvement. */
+    public function getVariation(): int { return $this->quantiteApres - $this->quantiteAvant; }
+
+    /** N° de pièce lisible, stable : MVT-000123. */
+    public function getNumeroPiece(): string { return 'MVT-' . str_pad((string) $this->id, 6, '0', STR_PAD_LEFT); }
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

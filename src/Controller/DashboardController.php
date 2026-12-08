@@ -16,6 +16,7 @@ use App\Repository\MouvementCaisseRepository;
 use App\Form\MouvementCaisseType;
 
 use App\Service\StockMovementService;
+use App\Exception\StockException;
 use App\Entity\MouvementStock;
 
 use App\Form\DemandeType;
@@ -64,7 +65,8 @@ class DashboardController extends AbstractController
         \App\Repository\HistoriqueReapprovisionnementRepository $histoRepo,
         MouvementCaisseRepository $mouvementRepo,
         \App\Service\StockMovementService $stockService,
-        \App\Repository\MouvementStockRepository $mouvementStockRepo
+        \App\Repository\MouvementStockRepository $mouvementStockRepo,
+        \App\Service\StockEtatService $stockEtat
     ): Response {
         $currentUser = $this->getUser();
         if (!$currentUser) {
@@ -339,108 +341,121 @@ class DashboardController extends AbstractController
                     }
                 }
 
-                if ($articleExistant) {
-                    if ($article->getSeuilAlerte()) {
-                        $articleExistant->setSeuilAlerte($article->getSeuilAlerte());
-                    }
-                    $em->flush();
-
-                    if (empty($attributsSoumis)) {
-                        if ($quantiteAjoutee > 0) {
-                            $stockService->record(
-                                $articleExistant,
-                                null,
-                                MouvementStock::TYPE_ENTREE,
-                                MouvementStock::MOTIF_REAPPRO,
-                                $quantiteAjoutee,
-                                $this->getUser(),
-                                'Formulaire stock',
-                                'Réapprovisionnement manuel (article)'
-                            );
+                // Transaction : si un mouvement est refusé (inventaire en cours, quantité invalide…),
+                // l'article, ses variantes et les mouvements déjà passés sont annulés ensemble.
+                $em->beginTransaction();
+                try {
+                    if ($articleExistant) {
+                        if ($article->getSeuilAlerte()) {
+                            $articleExistant->setSeuilAlerte($article->getSeuilAlerte());
                         }
-                    } else {
-                        foreach ($attributsSoumis as $attrSoumis) {
-                            $signature    = $this->getAttributSignature($attrSoumis);
-                            $quantiteAttr = $attrSoumis->getQuantite() ?? $quantiteAjoutee;
+                        $em->flush();
 
-                            if ($quantiteAttr <= 0) {
-                                continue;
+                        if (empty($attributsSoumis)) {
+                            if ($quantiteAjoutee > 0) {
+                                $stockService->record(
+                                    $articleExistant,
+                                    null,
+                                    MouvementStock::TYPE_ENTREE,
+                                    MouvementStock::MOTIF_REAPPRO,
+                                    $quantiteAjoutee,
+                                    $this->getUser(),
+                                    'Formulaire stock',
+                                    'Réapprovisionnement manuel (article)'
+                                );
                             }
+                        } else {
+                            foreach ($attributsSoumis as $attrSoumis) {
+                                $signature    = $this->getAttributSignature($attrSoumis);
+                                $quantiteAttr = $attrSoumis->getQuantite() ?? $quantiteAjoutee;
 
-                            $attributCible = null;
-                            foreach ($articleExistant->getAttributs() as $attrExistant) {
-                                if ($this->getAttributSignature($attrExistant) === $signature) {
-                                    $attributCible = $attrExistant;
-                                    break;
+                                if ($quantiteAttr <= 0) {
+                                    continue;
                                 }
-                            }
 
-                            if (!$attributCible) {
-                                $attributCible = new \App\Entity\ArticleAttribut();
-                                $attributCible->setArticle($articleExistant);
-                                $attributCible->setDimension($attrSoumis->getDimension());
-                                $attributCible->setGrammage($attrSoumis->getGrammage());
-                                $attributCible->setCouleur($attrSoumis->getCouleur());
-                                $attributCible->setLongueur($attrSoumis->getLongueur());
-                                $attributCible->setKilogramme($attrSoumis->getKilogramme());
-                                $attributCible->setQuantite(0);
-                                $em->persist($attributCible);
-                                $em->flush();
-                            }
+                                $attributCible = null;
+                                foreach ($articleExistant->getAttributs() as $attrExistant) {
+                                    if ($this->getAttributSignature($attrExistant) === $signature) {
+                                        $attributCible = $attrExistant;
+                                        break;
+                                    }
+                                }
 
-                            $stockService->record(
-                                $articleExistant,
-                                $attributCible,
-                                MouvementStock::TYPE_ENTREE,
-                                MouvementStock::MOTIF_REAPPRO,
-                                $quantiteAttr,
-                                $this->getUser(),
-                                'Formulaire stock',
-                                'Réapprovisionnement manuel (attribut)'
-                            );
+                                if (!$attributCible) {
+                                    $attributCible = new \App\Entity\ArticleAttribut();
+                                    $attributCible->setArticle($articleExistant);
+                                    $attributCible->setDimension($attrSoumis->getDimension());
+                                    $attributCible->setGrammage($attrSoumis->getGrammage());
+                                    $attributCible->setCouleur($attrSoumis->getCouleur());
+                                    $attributCible->setLongueur($attrSoumis->getLongueur());
+                                    $attributCible->setKilogramme($attrSoumis->getKilogramme());
+                                    $attributCible->setQuantite(0);
+                                    $em->persist($attributCible);
+                                    $em->flush();
+                                }
+
+                                $stockService->record(
+                                    $articleExistant,
+                                    $attributCible,
+                                    MouvementStock::TYPE_ENTREE,
+                                    MouvementStock::MOTIF_REAPPRO,
+                                    $quantiteAttr,
+                                    $this->getUser(),
+                                    'Formulaire stock',
+                                    'Réapprovisionnement manuel (attribut)'
+                                );
+                            }
                         }
-                    }
 
-                    $em->flush();
-                    $this->addFlash('success', '📥 Réapprovisionnement enregistré pour « ' . $nomArticle . ' ».');
-                } else {
-                    $quantitesInitiales = [];
-
-                    if ($article->getAttributs()->isEmpty()) {
-                        $attr = new \App\Entity\ArticleAttribut();
-                        $attr->setArticle($article);
-                        $attr->setCouleur('Standard');
-                        $attr->setQuantite(0);
-                        $em->persist($attr);
-                        $quantitesInitiales[] = [$attr, $quantiteAjoutee];
+                        $em->flush();
+                        $this->addFlash('success', '📥 Réapprovisionnement enregistré pour « ' . $nomArticle . ' ».');
                     } else {
-                        foreach ($article->getAttributs() as $attr) {
-                            $qte = $attr->getQuantite() ?? $quantiteAjoutee;
-                            $quantitesInitiales[] = [$attr, $qte];
+                        $quantitesInitiales = [];
+
+                        if ($article->getAttributs()->isEmpty()) {
+                            $attr = new \App\Entity\ArticleAttribut();
+                            $attr->setArticle($article);
+                            $attr->setCouleur('Standard');
                             $attr->setQuantite(0);
+                            $em->persist($attr);
+                            $quantitesInitiales[] = [$attr, $quantiteAjoutee];
+                        } else {
+                            foreach ($article->getAttributs() as $attr) {
+                                $qte = $attr->getQuantite() ?? $quantiteAjoutee;
+                                $quantitesInitiales[] = [$attr, $qte];
+                                $attr->setQuantite(0);
+                            }
                         }
-                    }
 
-                    $article->setQuantite(0);
-                    $em->persist($article);
-                    $em->flush();
+                        $article->setQuantite(0);
+                        $em->persist($article);
+                        $em->flush();
 
-                    foreach ($quantitesInitiales as [$attr, $qte]) {
-                        if ($qte > 0) {
-                            $stockService->record(
-                                $article,
-                                $attr,
-                                MouvementStock::TYPE_ENTREE,
-                                MouvementStock::MOTIF_SAISIE_INITIALE,
-                                $qte,
-                                $this->getUser(),
-                                'Création article #' . $article->getId(),
-                                'Stock initial à la création'
-                            );
+                        foreach ($quantitesInitiales as [$attr, $qte]) {
+                            if ($qte > 0) {
+                                $stockService->record(
+                                    $article,
+                                    $attr,
+                                    MouvementStock::TYPE_ENTREE,
+                                    MouvementStock::MOTIF_SAISIE_INITIALE,
+                                    $qte,
+                                    $this->getUser(),
+                                    'Création article #' . $article->getId(),
+                                    'Stock initial à la création'
+                                );
+                            }
                         }
+                        $em->flush();
+                        $this->addFlash('success', '📥 Nouvel article « ' . $nomArticle . ' » créé avec stock initial.');
                     }
-                    $em->flush();
-                    $this->addFlash('success', '📥 Nouvel article « ' . $nomArticle . ' » créé avec stock initial.');
+                    $em->commit();
+                } catch (StockException $e) {
+                    // Mouvement refusé (variante ambiguë, quantité invalide…) : rien n'est enregistré
+                    $em->rollback();
+                    $this->addFlash('danger', '❌ ' . $e->getMessage());
+                } catch (\Throwable $e) {
+                    $em->rollback();
+                    throw $e;
                 }
 
                 return $this->redirectToRoute('app_dashboard');
@@ -530,9 +545,8 @@ class DashboardController extends AbstractController
                 }
 
                 if ($attribut && method_exists($attribut, 'getQuantite')) {
-                    $stockAttribut = $attribut->getQuantite() ?? ($article ? ($article->getQuantite() ?? 0) : 0);
-                    $stockArticle  = $article ? ($article->getQuantite() ?? 0) : 0;
-                    $stockDispo    = max($stockAttribut, $stockArticle);
+                    // Le stock de la variante est le seul pertinent (plus de max() avec le total article)
+                    $stockDispo = $article ? $stockService->quantiteDisponible($article, $attribut) : (int) ($attribut->getQuantite() ?? 0);
 
                     if ($stockDispo < $quantiteDemandee) {
                         $this->addFlash('danger', 'Stock insuffisant pour cette variante (' . $stockDispo . ' disponible, ' . $quantiteDemandee . ' demandé).');
@@ -542,7 +556,11 @@ class DashboardController extends AbstractController
                     $demande->setMateriel($nomMaterielSaisi . ' (' . $attribut->getValeur() . ')');
                 } else {
                     if ($article) {
-                        if (($article->getQuantite() ?? 0) < $quantiteDemandee) {
+                        if ($stockService->exigeVariante($article)) {
+                            $this->addFlash('danger', sprintf('L\'article « %s » existe en plusieurs variantes : précisez laquelle.', $article->getNom()));
+                            return $this->redirectToRoute('app_dashboard');
+                        }
+                        if ($stockService->quantiteArticle($article) < $quantiteDemandee) {
                             $this->addFlash('danger', 'Stock insuffisant pour cet article.');
                             return $this->redirectToRoute('app_dashboard');
                         }
@@ -551,6 +569,8 @@ class DashboardController extends AbstractController
                 }
                 $demande->setDepartement($userDept);
                 $demande->setStatut('En attente');
+                // Traçabilité : la demande pointe directement l'article (et la variante via le formulaire)
+                $demande->setArticle($article);
                 if (method_exists($demande, 'setDemandeur')) {
                     $demande->setDemandeur($currentUser);
                 }
@@ -651,9 +671,8 @@ class DashboardController extends AbstractController
                     }
 
                     if ($attribut && method_exists($attribut, 'getQuantite')) {
-                        $stockAttribut = $attribut->getQuantite() ?? ($article ? ($article->getQuantite() ?? 0) : 0);
-                        $stockArticle  = $article ? ($article->getQuantite() ?? 0) : 0;
-                        $stockDispo    = max($stockAttribut, $stockArticle);
+                        // Le stock de la variante est le seul pertinent (plus de max() avec le total article)
+                        $stockDispo = $article ? $stockService->quantiteDisponible($article, $attribut) : (int) ($attribut->getQuantite() ?? 0);
 
                         if ($stockDispo < $quantiteDemandee) {
                             $this->addFlash('danger', 'Stock insuffisant pour cette variante (' . $stockDispo . ' disponible, ' . $quantiteDemandee . ' demandé).');
@@ -663,7 +682,11 @@ class DashboardController extends AbstractController
                         $demande->setMateriel($nomMaterielSaisi . ' (' . $attribut->getValeur() . ')');
                     } else {
                         if ($article) {
-                            if (($article->getQuantite() ?? 0) < $quantiteDemandee) {
+                            if ($stockService->exigeVariante($article)) {
+                                $this->addFlash('danger', sprintf('L\'article « %s » existe en plusieurs variantes : précisez laquelle.', $article->getNom()));
+                                return $this->redirectToRoute('app_dashboard');
+                            }
+                            if ($stockService->quantiteArticle($article) < $quantiteDemandee) {
                                 $this->addFlash('danger', 'Stock insuffisant pour cet article.');
                                 return $this->redirectToRoute('app_dashboard');
                             }
@@ -673,6 +696,8 @@ class DashboardController extends AbstractController
 
                     $demande->setDepartement($userDept);
                     $demande->setStatut('En attente');
+                    // Traçabilité : la demande pointe directement l'article (et la variante via le formulaire)
+                    $demande->setArticle($article);
                     if (method_exists($demande, 'setDemandeur')) {
                         $demande->setDemandeur($currentUser);
                     }
@@ -1059,10 +1084,9 @@ class DashboardController extends AbstractController
             // ✅ FICHE DE STOCK — calcul inline pour garantir la cohérence
             //    avec ArticleAttribut.quantite (État du stock).
             //    Principe :
-            //      S.F (date de fin)   = attr.quantite - net(mouvements après date fin)
-            //      S.I                 = S.F - entrées(période) + sorties(période)
-            //    => quand la période va jusqu'à aujourd'hui, S.F == attr.quantite
-            //    => Écriture comptable et État du stock affichent les mêmes chiffres
+            //      S.I = stock initial (inventaire d'ouverture) + mouvements jusqu'au début de période
+            //      S.F = S.I + entrées − sorties ± ajustements de la période
+            //    => la colonne « Journal » signale tout écart avec le stock enregistré
             // ============================================================
             $ficheDebut = $request->query->get('fiche_debut',
                 (new \DateTime('first day of last month'))->format('Y-m-d')
@@ -1074,12 +1098,8 @@ class DashboardController extends AbstractController
             $debutFicheDT = new \DateTime($ficheDebut . ' 00:00:00');
             $finFicheDT   = new \DateTime($ficheFin   . ' 23:59:59');
 
-            $ficheStock = $this->calculerFicheStock(
-                $attributs,
-                $debutFicheDT,
-                $finFicheDT,
-                $em
-            );
+            // Fiche calculée depuis le stock initial (inventaire d'ouverture) : S.I + E − S ± Aj = S.F
+            $ficheStock = $stockEtat->ficheStock($attributs, $debutFicheDT, $finFicheDT);
 
             return $this->render('dashboard/compta.html.twig', [
                 'demandes' => $demandeRepository->createQueryBuilder('d')
@@ -1122,6 +1142,7 @@ class DashboardController extends AbstractController
                 'ficheStock'                => $ficheStock,
                 'fiche_debut'               => $ficheDebut,
                 'fiche_fin'                 => $ficheFin,
+                'ouvertureStock' => $stockEtat->ouverture(),
             ]);
         }
 
@@ -1142,12 +1163,8 @@ class DashboardController extends AbstractController
             $debutFicheDT = new \DateTime($ficheDebut . ' 00:00:00');
             $finFicheDT   = new \DateTime($ficheFin   . ' 23:59:59');
 
-            $ficheStock = $this->calculerFicheStock(
-                $attributs,
-                $debutFicheDT,
-                $finFicheDT,
-                $em
-            );
+            // Fiche calculée depuis le stock initial (inventaire d'ouverture) : S.I + E − S ± Aj = S.F
+            $ficheStock = $stockEtat->ficheStock($attributs, $debutFicheDT, $finFicheDT);
 
             return $this->render('dashboard/stock.html.twig', [
                 'demandes'            => $demandes,
@@ -1167,6 +1184,7 @@ class DashboardController extends AbstractController
                 'ficheStock'          => $ficheStock,
                 'fiche_debut'         => $ficheDebut,
                 'fiche_fin'           => $ficheFin,
+                'ouvertureStock' => $stockEtat->ouverture(),
             ]);
         }
 
@@ -1389,102 +1407,6 @@ class DashboardController extends AbstractController
     }
 
     // ============================================================
-    // ✅ NOUVELLE MÉTHODE : Fiche de stock cohérente avec État du stock
-    // ============================================================
-    /**
-     * Calcule la fiche de stock sur une période, de manière à ce que :
-     *   - S.F (à la date de fin) = ArticleAttribut.quantite si la date de fin >= aujourd'hui
-     *   - Fonctionne aussi pour les articles legacy sans mouvement initial
-     *   - Utilise EXACTEMENT la même liste d'attributs que l'État du stock
-     *
-     * @param \App\Entity\ArticleAttribut[] $attributs
-     * @return array<int, array{article: \App\Entity\Article, attribut: \App\Entity\ArticleAttribut, stockInitial: int, entrees: int, sorties: int, stockFinal: int}>
-     */
-    private function calculerFicheStock(
-        array $attributs,
-        \DateTimeInterface $debut,
-        \DateTimeInterface $fin,
-        EntityManagerInterface $em
-    ): array {
-        if (empty($attributs)) {
-            return [];
-        }
-
-        // 1) Mouvements DANS la période, par attribut
-        $qbPeriode = $em->createQueryBuilder()
-            ->select(
-                'IDENTITY(m.attribut) AS attrId',
-                'SUM(CASE WHEN m.type = :inE THEN m.quantite ELSE 0 END) AS sumE',
-                'SUM(CASE WHEN m.type = :inS THEN m.quantite ELSE 0 END) AS sumS'
-            )
-            ->from(MouvementStock::class, 'm')
-            ->where('m.dateMouvement BETWEEN :debut AND :fin')
-            ->andWhere('m.attribut IS NOT NULL')
-            ->setParameter('inE', MouvementStock::TYPE_ENTREE)
-            ->setParameter('inS', MouvementStock::TYPE_SORTIE)
-            ->setParameter('debut', $debut)
-            ->setParameter('fin', $fin)
-            ->groupBy('m.attribut');
-
-        $mvtParAttr = [];
-        foreach ($qbPeriode->getQuery()->getArrayResult() as $row) {
-            $mvtParAttr[(int) $row['attrId']] = [
-                'entrees' => (int) $row['sumE'],
-                'sorties' => (int) $row['sumS'],
-            ];
-        }
-
-        // 2) Mouvements APRÈS la période (pour "revenir" en arrière depuis le stock actuel)
-        $qbApres = $em->createQueryBuilder()
-            ->select(
-                'IDENTITY(m.attribut) AS attrId',
-                'SUM(CASE WHEN m.type = :inE THEN m.quantite ELSE 0 END) AS sumE',
-                'SUM(CASE WHEN m.type = :inS THEN m.quantite ELSE 0 END) AS sumS'
-            )
-            ->from(MouvementStock::class, 'm')
-            ->where('m.dateMouvement > :fin')
-            ->andWhere('m.attribut IS NOT NULL')
-            ->setParameter('inE', MouvementStock::TYPE_ENTREE)
-            ->setParameter('inS', MouvementStock::TYPE_SORTIE)
-            ->setParameter('fin', $fin)
-            ->groupBy('m.attribut');
-
-        $netApresParAttr = [];
-        foreach ($qbApres->getQuery()->getArrayResult() as $row) {
-            $netApresParAttr[(int) $row['attrId']] = (int) $row['sumE'] - (int) $row['sumS'];
-        }
-
-        // 3) Construire la fiche — même liste et même ordre que l'État du stock
-        $fiche = [];
-        foreach ($attributs as $attr) {
-            $attrId = $attr->getId();
-            if (!$attrId) {
-                continue;
-            }
-
-            $quantiteActuelle = (int) ($attr->getQuantite() ?? 0);
-            $mvt    = $mvtParAttr[$attrId]    ?? ['entrees' => 0, 'sorties' => 0];
-            $netApres = $netApresParAttr[$attrId] ?? 0;
-
-            // S.F = quantite actuelle - mouvements futurs par rapport à la date de fin
-            $stockFinal   = $quantiteActuelle - $netApres;
-            // S.I = S.F - entrées + sorties
-            $stockInitial = $stockFinal - $mvt['entrees'] + $mvt['sorties'];
-
-            $fiche[] = [
-                'article'      => $attr->getArticle(),
-                'attribut'     => $attr,
-                'stockInitial' => $stockInitial,
-                'entrees'      => $mvt['entrees'],
-                'sorties'      => $mvt['sorties'],
-                'stockFinal'   => $stockFinal,
-            ];
-        }
-
-        return $fiche;
-    }
-
-    // ============================================================
     // MÉTHODES PRIVÉES
     // ============================================================
     private function articleCorrespond(Article $articleExistant, array $attributsSoumis): bool
@@ -1577,6 +1499,20 @@ class DashboardController extends AbstractController
         if (!$article->isAlerteDeclenchee()) {
             $article->setDateSignalementAlerte(null);
         }
+
+        // Traçabilité : toute intervention manuelle sur une alerte est historisée
+        $h = new \App\Entity\HistoriqueReapprovisionnement();
+        $h->setArticle($article);
+        $h->setTypeAction($article->isAlerteDeclenchee() ? 'ALERTE_DECLENCHEE_MANUELLE' : 'ALERTE_LEVEE_MANUELLE');
+        $h->setDateAction(new \DateTime());
+        $h->setEffectuePar($this->getUser());
+        $h->setQuantiteAuMoment($article->getQuantite());
+        $h->setSeuilAuMoment($article->getSeuilAlerte());
+        $h->setCommentaire($article->isAlerteDeclenchee()
+            ? 'Alerte déclenchée manuellement par la comptabilité.'
+            : 'Alerte levée manuellement par la comptabilité.');
+        $em->persist($h);
+
         $em->flush();
         return $this->redirectToRoute('app_dashboard');
     }
@@ -1766,76 +1702,56 @@ class DashboardController extends AbstractController
         return $this->redirectToRoute('app_dashboard');
     }
 
-    private function trouverArticleDepuisMateriel(string $materiel, EntityManagerInterface $em): ?Article
+    /**
+     * Retrouve l'article et la variante visés par une demande.
+     * Priorité aux relations enregistrées sur la demande (traçables), puis,
+     * pour les anciennes demandes, au libellé texte « Nom (variante) ».
+     *
+     * @return array{0: ?Article, 1: ?\App\Entity\ArticleAttribut}
+     */
+    private function resoudreCibleDemande(Demande $demande, EntityManagerInterface $em): array
     {
-        $materiel = trim($materiel);
+        if ($demande->getAttribut() !== null) {
+            return [$demande->getAttribut()->getArticle(), $demande->getAttribut()];
+        }
+        if ($demande->getArticle() !== null) {
+            return [$demande->getArticle(), null];
+        }
+
+        $materiel = trim((string) $demande->getMateriel());
 
         if (preg_match('/^(.+?)\s*\((.+)\)\s*$/', $materiel, $m)) {
-            $nomArticle     = trim($m[1]);
-            $valeurAttribut = trim($m[2]);
-            $candidats = $em->getRepository(Article::class)->findBy(['nom' => $nomArticle]);
-
+            $candidats = $em->getRepository(Article::class)->findBy(['nom' => trim($m[1])]);
             foreach ($candidats as $candidat) {
                 foreach ($candidat->getAttributs() as $attr) {
-                    if ($attr->getValeur() === $valeurAttribut) {
-                        return $candidat;
+                    if ($attr->getValeur() === trim($m[2])) {
+                        return [$candidat, $attr];
                     }
                 }
             }
-
-            if (!empty($candidats)) {
-                return $candidats[0];
+            if (count($candidats) === 1) {
+                return [$candidats[0], null];
             }
         }
 
-        return $em->getRepository(Article::class)->findOneBy(['nom' => $materiel]);
+        return [$em->getRepository(Article::class)->findOneBy(['nom' => $materiel]), null];
     }
 
-    private function getStockDisponible(string $materiel, EntityManagerInterface $em): int
+    /** Stock disponible pour une demande (variante si connue, sinon total réel de l'article). */
+    private function stockDisponiblePourDemande(Demande $demande, EntityManagerInterface $em, StockMovementService $stockService): int
     {
-        $materiel = trim($materiel);
+        [$article, $attribut] = $this->resoudreCibleDemande($demande, $em);
 
-        if (preg_match('/^(.+?)\s*\((.+)\)\s*$/', $materiel, $m)) {
-            $nomArticle     = trim($m[1]);
-            $valeurAttribut = trim($m[2]);
-
-            $candidats = $em->getRepository(Article::class)->findBy(['nom' => $nomArticle]);
-
-            foreach ($candidats as $candidat) {
-                foreach ($candidat->getAttributs() as $attr) {
-                    if ($attr->getValeur() === $valeurAttribut) {
-                        return (int) ($attr->getQuantite() ?? 0);
-                    }
-                }
-            }
-
-            $total = 0;
-            foreach ($candidats as $candidat) {
-                $total += (int) ($candidat->getQuantite() ?? 0);
-                foreach ($candidat->getAttributs() as $attr) {
-                    $total += (int) ($attr->getQuantite() ?? 0);
-                }
-            }
-            if ($total > 0) {
-                return $total;
-            }
+        if ($article === null) {
+            return $attribut !== null ? (int) ($attribut->getQuantite() ?? 0) : 0;
         }
 
-        $article = $em->getRepository(Article::class)->findOneBy(['nom' => $materiel]);
-        if ($article) {
-            $total = (int) ($article->getQuantite() ?? 0);
-            foreach ($article->getAttributs() as $attr) {
-                $total += (int) ($attr->getQuantite() ?? 0);
-            }
-            return $total;
-        }
-
-        return 0;
+        return $stockService->quantiteDisponible($article, $attribut);
     }
 
     #[Route('/dashboard/compta/valider/{id}', name: 'app_demande_compta_valider', methods: ['POST'])]
     #[IsGranted('ROLE_COMPTA')]
-    public function validerCompta(Demande $demande, EntityManagerInterface $em): Response
+    public function validerCompta(Demande $demande, EntityManagerInterface $em, StockMovementService $stockService): Response
     {
         $statutsAcceptes = ['En attente', 'Validé Chef'];
         if (!in_array($demande->getStatut(), $statutsAcceptes)) {
@@ -1843,8 +1759,19 @@ class DashboardController extends AbstractController
             return $this->redirectToRoute('app_dashboard');
         }
 
+        // Une demande sans variante sur un article à plusieurs variantes ne pourrait jamais
+        // être livrée : on la bloque ici plutôt que de la laisser coincée en « Validé Compta ».
+        [$articleCible, $attributCible] = $this->resoudreCibleDemande($demande, $em);
+        if ($articleCible !== null && $attributCible === null && $stockService->exigeVariante($articleCible)) {
+            $this->addFlash('danger', sprintf(
+                '🛑 Impossible de valider : la demande ne précise pas la variante de « %s », qui en a plusieurs. Le demandeur doit refaire sa demande en choisissant la variante.',
+                $articleCible->getNom()
+            ));
+            return $this->redirectToRoute('app_dashboard');
+        }
+
         $quantiteDemandee = $demande->getQuantite() ?? 1;
-        $stockDisponible  = $this->getStockDisponible($demande->getMateriel(), $em);
+        $stockDisponible  = $this->stockDisponiblePourDemande($demande, $em, $stockService);
 
         if ($stockDisponible < $quantiteDemandee) {
             $this->addFlash('danger', sprintf(
@@ -1866,89 +1793,82 @@ class DashboardController extends AbstractController
     #[IsGranted('ROLE_STOCK')]
     public function livrer(Demande $demande, EntityManagerInterface $em, StockMovementService $stockService): Response
     {
-        if ($demande->getStatut() !== 'Validé Compta') {
-            $this->addFlash('danger', '❌ Action interdite. La demande doit d\'abord être validée par la comptabilité.');
-            return $this->redirectToRoute('app_dashboard');
-        }
-
-        $article = $this->trouverArticleDepuisMateriel($demande->getMateriel(), $em);
+        [$article, $attributCible] = $this->resoudreCibleDemande($demande, $em);
         if (!$article) {
             $this->addFlash('warning', '⚠️ Article introuvable dans le stock.');
             return $this->redirectToRoute('app_dashboard');
         }
 
-        $em->refresh($article);
         $quantiteDemandee = $demande->getQuantite() ?? 1;
-        $stockDisponible  = $this->getStockDisponible($demande->getMateriel(), $em);
 
-        if ($stockDisponible < $quantiteDemandee) {
-            $this->addFlash('danger', sprintf(
-                '❌ Stock insuffisant au moment de la validation finale (disponible : %d, demandé : %d).',
-                $stockDisponible,
-                $quantiteDemandee
-            ));
-            return $this->redirectToRoute('app_dashboard');
-        }
-
-        $attributCible = null;
-        if (preg_match('/^(.+?)\s*\((.+)\)\s*$/', $demande->getMateriel(), $m)) {
-            $nomArticle     = trim($m[1]);
-            $valeurAttribut = trim($m[2]);
-            $candidats = $em->getRepository(Article::class)->findBy(['nom' => $nomArticle]);
-            foreach ($candidats as $candidat) {
-                foreach ($candidat->getAttributs() as $attr) {
-                    if ($attr->getValeur() === $valeurAttribut) {
-                        $attributCible = $attr;
-                        break 2;
-                    }
-                }
+        // Transaction + verrous : la demande et la variante sont verrouillées pendant la livraison,
+        // pour qu'une double soumission ou deux livraisons simultanées ne sortent pas deux fois le stock.
+        $em->beginTransaction();
+        try {
+            $em->refresh($demande, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            if ($demande->getStatut() !== 'Validé Compta') {
+                $em->rollback();
+                $this->addFlash('danger', '❌ Action interdite. La demande doit d\'abord être validée par la comptabilité (ou a déjà été livrée).');
+                return $this->redirectToRoute('app_dashboard');
             }
-        }
 
-        $stockService->record(
-            $article,
-            $attributCible,
-            MouvementStock::TYPE_SORTIE,
-            MouvementStock::MOTIF_DEMANDE,
-            $quantiteDemandee,
-            $this->getUser(),
-            'Demande #' . $demande->getId(),
-            'Livraison suite à validation Compta'
-        );
+            $stockService->record(
+                $article,
+                $attributCible,
+                MouvementStock::TYPE_SORTIE,
+                MouvementStock::MOTIF_DEMANDE,
+                $quantiteDemandee,
+                $this->getUser(),
+                'Demande #' . $demande->getId(),
+                sprintf(
+                    'Livraison suite à validation Compta — %s, demandeur : %s',
+                    $demande->getDepartement() ?? 'département non renseigné',
+                    $demande->getDemandeur()?->getUserIdentifier() ?? 'inconnu'
+                )
+            );
 
-        $demande->setStatut('Livré par le Stock');
-        $departementDemandeur = $demande->getDepartement() ?? 'Non renseigné';
-        $destinationSaisie    = trim((string) $demande->getDestination());
-        $aUneDestination      = $destinationSaisie !== '';
-        $estSiteDistant       = strtolower(trim($departementDemandeur)) !== 'direction';
+            $demande->setStatut('Livré par le Stock');
+            $departementDemandeur = $demande->getDepartement() ?? 'Non renseigné';
+            $destinationSaisie    = trim((string) $demande->getDestination());
+            $aUneDestination      = $destinationSaisie !== '';
+            $estSiteDistant       = strtolower(trim($departementDemandeur)) !== 'direction';
 
-        $doitCreerBon     = false;
-        $statutInitialBon = 'Créé';
-        if ($aUneDestination) {
-            $doitCreerBon = true;
+            $doitCreerBon     = false;
             $statutInitialBon = 'Créé';
-        } elseif ($estSiteDistant) {
-            $doitCreerBon = true;
-            $statutInitialBon = 'Validé Coordon';
-        }
-
-        if ($doitCreerBon) {
-            $bonSortie = new BonSortie();
-            $bonSortie->setNomEmploye($demande->getDemandeur() ? $demande->getDemandeur()->getUserIdentifier() : 'Demandeur inconnu');
-            $bonSortie->setDepartement($departementDemandeur);
-            $bonSortie->setDateCreation(new \DateTime());
-            $bonSortie->setStatut($statutInitialBon);
-            $bonSortie->setIsAllerSansRetour(false);
-
-            $description = 'Sortie stock : ' . $demande->getMateriel() . ' (Qté: ' . $quantiteDemandee . ') — Demande #' . $demande->getId();
             if ($aUneDestination) {
-                $description .= ' → Destination : ' . strtoupper($destinationSaisie);
+                $doitCreerBon = true;
+                $statutInitialBon = 'Créé';
+            } elseif ($estSiteDistant) {
+                $doitCreerBon = true;
+                $statutInitialBon = 'Validé Coordon';
             }
-            $bonSortie->setRaison($description);
-            $em->persist($bonSortie);
-        }
 
-        $em->flush();
+            if ($doitCreerBon) {
+                $bonSortie = new BonSortie();
+                $bonSortie->setNomEmploye($demande->getDemandeur() ? $demande->getDemandeur()->getUserIdentifier() : 'Demandeur inconnu');
+                $bonSortie->setDepartement($departementDemandeur);
+                $bonSortie->setDateCreation(new \DateTime());
+                $bonSortie->setStatut($statutInitialBon);
+                $bonSortie->setIsAllerSansRetour(false);
+
+                $description = 'Sortie stock : ' . $demande->getMateriel() . ' (Qté: ' . $quantiteDemandee . ') — Demande #' . $demande->getId();
+                if ($aUneDestination) {
+                    $description .= ' → Destination : ' . strtoupper($destinationSaisie);
+                }
+                $bonSortie->setRaison($description);
+                $em->persist($bonSortie);
+            }
+
+            $em->flush();
+            $em->commit();
+        } catch (StockException $e) {
+            $em->rollback();
+            $this->addFlash('danger', '❌ Livraison refusée : ' . $e->getMessage());
+            return $this->redirectToRoute('app_dashboard');
+        } catch (\Throwable $e) {
+            $em->rollback();
+            throw $e;
+        }
 
         if ($doitCreerBon && $aUneDestination) {
             $this->addFlash('success', '🚚 Matériel livré. Un bon de sortie a été créé et transmis au Coordonnateur pour validation.');
@@ -2391,160 +2311,213 @@ class DashboardController extends AbstractController
     }
 
     // ═══════════════════════════════════════════════════════════════
-// INITIALISATION DU STOCK
-// ═══════════════════════════════════════════════════════════════
+    // INITIALISATION & RÉGULARISATION DU STOCK (écritures d'ouverture / de correction)
+    // ═══════════════════════════════════════════════════════════════
 
-#[Route('/dashboard/stock/initialisation', name: 'app_stock_initialisation', methods: ['GET'])]
-#[IsGranted('ROLE_COMPTA')]
-public function stockInitialisation(EntityManagerInterface $em): Response
-{
-    // Attributs avec quantité physique > 0 MAIS aucun mouvement comptable
-    $orphanStocks = $em->createQueryBuilder()
-        ->select('attr', 'art')
-        ->from(\App\Entity\ArticleAttribut::class, 'attr')
-        ->join('attr.article', 'art')
-        ->where('attr.quantite > 0')
-        ->andWhere('NOT EXISTS (
-            SELECT m.id FROM App\Entity\MouvementStock m WHERE m.attribut = attr
-        )')
-        ->orderBy('art.nom', 'ASC')
-        ->addOrderBy('attr.id', 'ASC')
-        ->getQuery()
-        ->getResult();
+    #[Route('/dashboard/stock/initialisation', name: 'app_stock_initialisation', methods: ['GET'])]
+    #[IsGranted('ROLE_COMPTA')]
+    public function stockInitialisation(EntityManagerInterface $em, StockMovementService $stockService): Response
+    {
+        // 1) Variantes avec quantité physique > 0 MAIS aucun mouvement au journal → écriture d'ouverture
+        $orphanStocks = $this->variantesSansJournal($em);
 
-    // Total à initialiser
-    $totalUnites = 0;
-    foreach ($orphanStocks as $attr) {
-        $totalUnites += (int) $attr->getQuantite();
-    }
-
-    return $this->render('dashboard/stock_initialisation.html.twig', [
-        'orphanStocks' => $orphanStocks,
-        'totalUnites'  => $totalUnites,
-        'userRole'     => 'Comptable',
-    ]);
-}
-
-#[Route('/dashboard/stock/initialisation/{id}', name: 'app_stock_initialiser', methods: ['POST'])]
-#[IsGranted('ROLE_COMPTA')]
-public function stockInitialiser(
-    \App\Entity\ArticleAttribut $attribut,
-    Request $request,
-    EntityManagerInterface $em
-): Response {
-    // Sécurité : re-vérifier qu'il n'y a aucun mouvement
-    $hasMvt = (int) $em->createQueryBuilder()
-        ->select('COUNT(m.id)')
-        ->from(\App\Entity\MouvementStock::class, 'm')
-        ->where('m.attribut = :attr')
-        ->setParameter('attr', $attribut)
-        ->getQuery()
-        ->getSingleScalarResult();
-
-    if ($hasMvt > 0) {
-        $this->addFlash('warning', '⚠️ Cet attribut a déjà un historique comptable.');
-        return $this->redirectToRoute('app_stock_initialisation');
-    }
-
-    $qte = (int) ($attribut->getQuantite() ?? 0);
-    if ($qte <= 0) {
-        $this->addFlash('warning', '⚠️ Quantité nulle : rien à initialiser.');
-        return $this->redirectToRoute('app_stock_initialisation');
-    }
-
-    $dateInitStr = $request->request->get('date_init', (new \DateTime('today'))->format('Y-m-d'));
-    $motif       = trim((string) $request->request->get('motif', 'Stock initial — reprise de données'));
-
-    try {
-        $dateInit = new \DateTime($dateInitStr . ' 00:00:00');
-    } catch (\Exception $e) {
-        $this->addFlash('danger', '❌ Date invalide.');
-        return $this->redirectToRoute('app_stock_initialisation');
-    }
-
-    // ⚠️ IMPORTANT : on crée le mouvement DIRECTEMENT (pas via StockMovementService::record())
-    // car attr.quantite est DÉJÀ à la bonne valeur — record() l'incrémenterait une 2e fois.
-    $movement = new \App\Entity\MouvementStock();
-    $movement->setArticle($attribut->getArticle());
-    $movement->setAttribut($attribut);
-    $movement->setType(\App\Entity\MouvementStock::TYPE_ENTREE);
-    $movement->setMotif(\App\Entity\MouvementStock::MOTIF_SAISIE_INITIALE);
-    $movement->setQuantite($qte);
-    $movement->setDateMouvement($dateInit);
-    $movement->setEffectuePar($this->getUser());
-    $movement->setReference('Initialisation stock #' . $attribut->getId());
-    $movement->setCommentaire($motif);
-    $em->persist($movement);
-    $em->flush();
-
-    $this->addFlash('success', sprintf(
-        '✅ Stock initial enregistré : %s [%s] — %d unités au %s.',
-        $attribut->getArticle()->getNom(),
-        $attribut->getValeur(),
-        $qte,
-        $dateInit->format('d/m/Y')
-    ));
-
-    return $this->redirectToRoute('app_stock_initialisation');
-}
-
-#[Route('/dashboard/stock/initialisation/batch', name: 'app_stock_initialiser_batch', methods: ['POST'])]
-#[IsGranted('ROLE_COMPTA')]
-public function stockInitialiserBatch(
-    Request $request,
-    EntityManagerInterface $em
-): Response {
-    $dateInitStr = $request->request->get('date_init', (new \DateTime('today'))->format('Y-m-d'));
-    $motif       = trim((string) $request->request->get('motif', 'Stock initial — reprise de données (batch)'));
-
-    try {
-        $dateInit = new \DateTime($dateInitStr . ' 00:00:00');
-    } catch (\Exception $e) {
-        $this->addFlash('danger', '❌ Date invalide.');
-        return $this->redirectToRoute('app_stock_initialisation');
-    }
-
-    $orphanStocks = $em->createQueryBuilder()
-        ->select('attr')
-        ->from(\App\Entity\ArticleAttribut::class, 'attr')
-        ->where('attr.quantite > 0')
-        ->andWhere('NOT EXISTS (
-            SELECT m.id FROM App\Entity\MouvementStock m WHERE m.attribut = attr
-        )')
-        ->getQuery()
-        ->getResult();
-
-    $count = 0;
-    foreach ($orphanStocks as $attr) {
-        $qte = (int) ($attr->getQuantite() ?? 0);
-        if ($qte <= 0) {
-            continue;
+        $totalUnites = 0;
+        foreach ($orphanStocks as $attr) {
+            $totalUnites += (int) $attr->getQuantite();
         }
 
-        $movement = new \App\Entity\MouvementStock();
-        $movement->setArticle($attr->getArticle());
-        $movement->setAttribut($attr);
-        $movement->setType(\App\Entity\MouvementStock::TYPE_ENTREE);
-        $movement->setMotif(\App\Entity\MouvementStock::MOTIF_SAISIE_INITIALE);
-        $movement->setQuantite($qte);
-        $movement->setDateMouvement($dateInit);
-        $movement->setEffectuePar($this->getUser());
-        $movement->setReference('Initialisation stock batch');
-        $movement->setCommentaire($motif);
-        $em->persist($movement);
-        $count++;
+        // 2) Variantes déjà journalisées dont la quantité enregistrée ≠ solde du journal → régularisation
+        $soldes = $stockService->soldesJournal();
+        $ecarts = [];
+        if ($soldes !== []) {
+            $attributs = $em->getRepository(\App\Entity\ArticleAttribut::class)->findBy(['id' => array_keys($soldes)]);
+            foreach ($attributs as $attr) {
+                $physique = (int) ($attr->getQuantite() ?? 0);
+                $journal  = $soldes[$attr->getId()];
+                if ($physique !== $journal) {
+                    $ecarts[] = [
+                        'attribut' => $attr,
+                        'physique' => $physique,
+                        'journal'  => $journal,
+                        'ecart'    => $physique - $journal,
+                    ];
+                }
+            }
+            usort($ecarts, fn ($a, $b) => strcmp((string) $a['attribut']->getArticle()?->getNom(), (string) $b['attribut']->getArticle()?->getNom()));
+        }
+
+        return $this->render('dashboard/stock_initialisation.html.twig', [
+            'orphanStocks' => $orphanStocks,
+            'totalUnites'  => $totalUnites,
+            'ecarts'       => $ecarts,
+            'userRole'     => 'Comptable',
+        ]);
     }
 
-    $em->flush();
+    // ⚠️ requirements \d+ : sans cela, « /initialisation/batch » était capturé par cette route
+    #[Route('/dashboard/stock/initialisation/{id}', name: 'app_stock_initialiser', methods: ['POST'], requirements: ['id' => '\d+'])]
+    #[IsGranted('ROLE_COMPTA')]
+    public function stockInitialiser(
+        \App\Entity\ArticleAttribut $attribut,
+        Request $request,
+        EntityManagerInterface $em,
+        StockMovementService $stockService
+    ): Response {
+        // Sécurité : re-vérifier qu'il n'y a aucun mouvement
+        $hasMvt = (int) $em->createQueryBuilder()
+            ->select('COUNT(m.id)')
+            ->from(MouvementStock::class, 'm')
+            ->where('m.attribut = :attr')
+            ->setParameter('attr', $attribut)
+            ->getQuery()
+            ->getSingleScalarResult();
 
-    $this->addFlash('success', sprintf(
-        '✅ %d attribut(s) initialisé(s) au %s.',
-        $count,
-        $dateInit->format('d/m/Y')
-    ));
+        if ($hasMvt > 0) {
+            $this->addFlash('warning', '⚠️ Cette variante a déjà un historique : utilisez la régularisation.');
+            return $this->redirectToRoute('app_stock_initialisation');
+        }
 
-    return $this->redirectToRoute('app_stock_initialisation');
-}
+        $dateInit = $this->lireDateInit($request);
+        if ($dateInit === null) {
+            $this->addFlash('danger', '❌ Date invalide (elle ne peut pas être dans le futur).');
+            return $this->redirectToRoute('app_stock_initialisation');
+        }
+        $motif = trim((string) $request->request->get('motif', '')) ?: 'Stock initial — reprise de données';
+
+        // ouvrir() journalise la quantité DÉJÀ présente sans la modifier (avant = 0, après = qté)
+        try {
+            $mvt = $stockService->ouvrir(
+                $attribut,
+                $dateInit,
+                $this->getUser(),
+                'Initialisation stock — variante #' . $attribut->getId(),
+                $motif
+            );
+        } catch (StockException $e) {
+            $this->addFlash('danger', '❌ ' . $e->getMessage());
+            return $this->redirectToRoute('app_stock_initialisation');
+        }
+        if ($mvt === null) {
+            $this->addFlash('warning', '⚠️ Quantité nulle : rien à initialiser.');
+            return $this->redirectToRoute('app_stock_initialisation');
+        }
+        $em->flush();
+
+        $this->addFlash('success', sprintf(
+            '✅ Stock initial enregistré : %s [%s] — %d unités au %s.',
+            $attribut->getArticle()->getNom(),
+            $attribut->getValeur(),
+            $mvt->getQuantite(),
+            $dateInit->format('d/m/Y')
+        ));
+
+        return $this->redirectToRoute('app_stock_initialisation');
+    }
+
+    #[Route('/dashboard/stock/initialisation/batch', name: 'app_stock_initialiser_batch', methods: ['POST'])]
+    #[IsGranted('ROLE_COMPTA')]
+    public function stockInitialiserBatch(
+        Request $request,
+        EntityManagerInterface $em,
+        StockMovementService $stockService
+    ): Response {
+        $dateInit = $this->lireDateInit($request);
+        if ($dateInit === null) {
+            $this->addFlash('danger', '❌ Date invalide (elle ne peut pas être dans le futur).');
+            return $this->redirectToRoute('app_stock_initialisation');
+        }
+        $motif = trim((string) $request->request->get('motif', '')) ?: 'Stock initial — reprise de données (batch)';
+
+        $count = 0;
+        try {
+            foreach ($this->variantesSansJournal($em) as $attr) {
+                if ($stockService->ouvrir($attr, $dateInit, $this->getUser(), 'Initialisation stock batch', $motif)) {
+                    $count++;
+                }
+            }
+        } catch (StockException $e) {
+            // Rien n'a été flushé : aucune écriture partielle
+            $this->addFlash('danger', '❌ ' . $e->getMessage());
+            return $this->redirectToRoute('app_stock_initialisation');
+        }
+        $em->flush();
+
+        $this->addFlash('success', sprintf(
+            '✅ %d variante(s) initialisée(s) au %s.',
+            $count,
+            $dateInit->format('d/m/Y')
+        ));
+
+        return $this->redirectToRoute('app_stock_initialisation');
+    }
+
+    /**
+     * Écriture de régularisation : aligne le journal sur la quantité enregistrée,
+     * avec un motif obligatoire (mouvement AJUSTEMENT / CORRECTION, signé par le comptable).
+     */
+    #[Route('/dashboard/stock/regulariser/{id}', name: 'app_stock_regulariser', methods: ['POST'], requirements: ['id' => '\d+'])]
+    #[IsGranted('ROLE_COMPTA')]
+    public function stockRegulariser(
+        \App\Entity\ArticleAttribut $attribut,
+        Request $request,
+        EntityManagerInterface $em,
+        StockMovementService $stockService
+    ): Response {
+        try {
+            $mvt = $stockService->regulariser($attribut, $this->getUser(), (string) $request->request->get('motif', ''));
+        } catch (StockException $e) {
+            $this->addFlash('danger', '❌ ' . $e->getMessage());
+            return $this->redirectToRoute('app_stock_initialisation');
+        }
+
+        if ($mvt === null) {
+            $this->addFlash('info', 'ℹ️ Aucun écart : le journal est déjà aligné.');
+            return $this->redirectToRoute('app_stock_initialisation');
+        }
+        $em->flush();
+
+        $this->addFlash('success', sprintf(
+            '✅ Régularisation enregistrée : %s [%s] — journal %d → %d (écart %+d).',
+            $attribut->getArticle()->getNom(),
+            $attribut->getValeur(),
+            $mvt->getQuantiteAvant(),
+            $mvt->getQuantiteApres(),
+            $mvt->getQuantiteApres() - $mvt->getQuantiteAvant()
+        ));
+
+        return $this->redirectToRoute('app_stock_initialisation');
+    }
+
+    /** @return \App\Entity\ArticleAttribut[] variantes avec stock > 0 et aucun mouvement au journal */
+    private function variantesSansJournal(EntityManagerInterface $em): array
+    {
+        return $em->createQueryBuilder()
+            ->select('attr', 'art')
+            ->from(\App\Entity\ArticleAttribut::class, 'attr')
+            ->join('attr.article', 'art')
+            ->where('attr.quantite > 0')
+            ->andWhere('NOT EXISTS (
+                SELECT m.id FROM App\Entity\MouvementStock m WHERE m.attribut = attr
+            )')
+            ->orderBy('art.nom', 'ASC')
+            ->addOrderBy('attr.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    private function lireDateInit(Request $request): ?\DateTime
+    {
+        $date = \DateTime::createFromFormat(
+            '!Y-m-d',
+            (string) $request->request->get('date_init', (new \DateTime('today'))->format('Y-m-d'))
+        );
+        // Un stock initial daté dans le futur serait compté dans le solde du journal
+        // mais pas dans la fiche de stock à ce jour : on le refuse.
+        if (!$date || $date > new \DateTime('today')) {
+            return null;
+        }
+        return $date;
+    }
 
     #[Route('/dashboard/chef-service/bon/valider/{id}', name: 'app_chef_service_bon_valider', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]

@@ -1,0 +1,139 @@
+{% extends 'stock/_layout.html.twig' %}
+
+{% block title %}Inventaires{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <div class="page-header-badge"><i class="fas fa-clipboard-list"></i>Inventaire physique</div>
+    <h1>Inventaires de stock</h1>
+    <p>
+        L'<strong>inventaire d'ouverture</strong> fixe le stock initial de tous les articles par comptage physique.
+        Ensuite, le stock n'évolue que par les mouvements : <em>Stock initial + Entrées − Sorties ± Ajustements = Stock final</em>.
+        Faites un <strong>inventaire périodique</strong> au moins une fois par an (clôture) pour contrôler les écarts.
+    </p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-tile {{ ouverture ? 'is-success' : 'is-warning' }}">
+            <div class="stat-icon"><i class="fas fa-flag-checkered"></i></div>
+            <div class="stat-label">Stock initial</div>
+            <div class="stat-value" style="font-size:1.25rem;">{{ ouverture ? ouverture.dateValidation|date('d/m/Y H:i') : 'Non fixé' }}</div>
+            <div class="stat-hint">{{ ouverture ? 'Inventaire ' ~ ouverture.numero : 'Faites l\'inventaire d\'ouverture' }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-tile {{ enCours ? 'is-warning' : 'is-accent' }}">
+            <div class="stat-icon"><i class="fas {{ enCours ? 'fa-lock' : 'fa-lock-open' }}"></i></div>
+            <div class="stat-label">Mouvements de stock</div>
+            <div class="stat-value" style="font-size:1.25rem;">{{ enCours ? 'Gelés' : 'Autorisés' }}</div>
+            <div class="stat-hint">{{ enCours ? 'Comptage ' ~ enCours.numero ~ ' en cours' : 'Aucun comptage en cours' }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-tile is-accent">
+            <div class="stat-icon"><i class="fas fa-file-export"></i></div>
+            <div class="stat-label">Rapports</div>
+            <div class="stat-value" style="font-size:1.25rem;">
+                {% if is_granted('ROLE_COMPTA') %}<a href="{{ path('app_stock_mouvements') }}" class="text-decoration-none">Mouvements &amp; exports →</a>{% else %}—{% endif %}
+            </div>
+            <div class="stat-hint">Journal, entrées/sorties par jour, fiche de stock</div>
+        </div>
+    </div>
+</div>
+
+{% if enCours %}
+    <div class="alert-pro is-warning mb-4">
+        <div class="alert-pro-icon"><i class="fas fa-lock"></i></div>
+        <div class="pt-2 flex-grow-1">
+            <strong>Inventaire {{ enCours.numero }} en cours</strong> — {{ enCours.nbComptees }} / {{ enCours.nbLignes }} lignes comptées.
+            Les réceptions, livraisons et corrections sont bloquées jusqu'à sa validation ou son annulation.
+        </div>
+        <a href="{{ path('app_inventaire_show', {id: enCours.id}) }}" class="btn-pro btn-pro-warning btn-pro-sm text-nowrap align-self-center">
+            <i class="fas fa-pen"></i>Continuer le comptage
+        </a>
+    </div>
+{% elseif is_granted('ROLE_COMPTA') %}
+    <div class="card-pro mb-4" style="border:2px solid var(--primary);">
+        <div class="card-pro-body">
+            <div class="section-heading"><div>
+                <h5><i class="fas fa-plus-circle"></i>Ouvrir un inventaire</h5>
+                <small>Une ligne sera créée pour chaque variante de chaque article (même à 0). Le stock sera gelé pendant le comptage.</small>
+            </div></div>
+            <form method="POST" action="{{ path('app_inventaire_nouveau') }}" class="row g-3 align-items-end"
+                  onsubmit="return confirm('Ouvrir l\'inventaire ? Les mouvements de stock seront bloqués jusqu\'à sa validation ou son annulation.');">
+                <input type="hidden" name="_token" value="{{ csrf_token('inventaire_nouveau') }}">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-secondary mb-1">Type</label>
+                    <select name="type" class="form-pro w-100" required>
+                        <option value="OUVERTURE" {{ not ouverture ? 'selected' }}>Ouverture — fixer le stock initial</option>
+                        <option value="PERIODIQUE" {{ ouverture ? 'selected' : 'disabled' }}>Périodique — contrôle / clôture{{ not ouverture ? ' (après l\'ouverture)' }}</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold text-secondary mb-1">Date du comptage</label>
+                    <input type="date" name="date_inventaire" class="form-pro w-100" value="{{ 'now'|date('Y-m-d') }}" max="{{ 'now'|date('Y-m-d') }}" required>
+                </div>
+                <div class="col-md-2">
+                    <div class="form-check mt-4">
+                        <input class="form-check-input" type="checkbox" name="comptage_aveugle" value="1" id="aveugle" checked>
+                        <label class="form-check-label small fw-bold" for="aveugle" title="Les compteurs ne voient pas la quantité du système : le comptage est plus fiable.">Comptage en aveugle</label>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-secondary mb-1">Commentaire (facultatif)</label>
+                    <input type="text" name="commentaire" class="form-pro w-100" maxlength="500" placeholder="Ex. : équipe de comptage, zone…">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn-pro btn-pro-primary w-100 justify-content-center">
+                        <i class="fas fa-clipboard-list"></i>Ouvrir
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endif %}
+
+<div class="card-pro">
+    <div class="card-pro-body">
+        <div class="section-heading"><div><h5><i class="fas fa-history"></i>Historique des inventaires</h5></div></div>
+        <div class="table-responsive">
+            <table class="table table-pro align-middle">
+                <thead><tr>
+                    <th>N°</th><th>Type</th><th>Date comptage</th><th>Statut</th>
+                    <th class="text-center">Comptées</th><th class="text-center">Écarts</th>
+                    <th>Ouvert par</th><th>Validé</th><th class="text-end">Documents</th>
+                </tr></thead>
+                <tbody>
+                {% for inv in inventaires %}
+                    <tr>
+                        <td class="cell-strong"><a href="{{ path('app_inventaire_show', {id: inv.id}) }}">{{ inv.numero }}</a></td>
+                        <td>{{ inv.ouverture ? 'Ouverture' : 'Périodique' }}</td>
+                        <td>{{ inv.dateInventaire|date('d/m/Y') }}</td>
+                        <td>
+                            {% if inv.valide %}<span class="tag tag-success">Validé</span>
+                            {% elseif inv.brouillon %}<span class="tag tag-warn">En cours</span>
+                            {% else %}<span class="tag tag-neutral">Annulé</span>{% endif %}
+                        </td>
+                        <td class="text-center">{{ inv.nbComptees }} / {{ inv.nbLignes }}</td>
+                        <td class="text-center">{{ inv.nbEcarts }}</td>
+                        <td class="small">{{ inv.creePar ? inv.creePar.userIdentifier : '—' }}</td>
+                        <td class="small">{{ inv.valide ? inv.dateValidation|date('d/m/Y H:i') ~ ' — ' ~ (inv.validePar ? inv.validePar.userIdentifier : '—') : '—' }}</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn-pro btn-pro-ghost btn-pro-sm" href="{{ path('app_inventaire_feuille', {id: inv.id}) }}" title="Feuille de comptage (PDF)"><i class="fas fa-print"></i></a>
+                            {% if is_granted('ROLE_COMPTA') %}
+                                <a class="btn-pro btn-pro-ghost btn-pro-sm" href="{{ path('app_inventaire_pv', {id: inv.id}) }}" title="Procès-verbal (PDF)"><i class="fas fa-file-pdf"></i></a>
+                                <a class="btn-pro btn-pro-ghost btn-pro-sm" href="{{ path('app_inventaire_excel', {id: inv.id}) }}" title="Export Excel"><i class="fas fa-file-excel"></i></a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="9"><div class="empty-pro"><i class="fas fa-clipboard"></i><div class="title">Aucun inventaire</div>
+                        <div class="sub">Commencez par l'inventaire d'ouverture pour fixer le stock initial.</div></div></td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

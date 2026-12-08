@@ -1784,11 +1784,29 @@
                             <div class="section-heading mb-3">
                                 <div>
                                     <h5><i class="fas fa-file-invoice"></i>Fiche de Stock (Période)</h5>
-                                    <small>Mouvements comptables : Stock Initial + Entrées - Sorties = Stock Final</small>
+                                    <small>Mouvements comptables : Stock Initial + Entrées − Sorties ± Ajustements = Stock Final</small>
+                                    <br><small>
+                                        {% if ouvertureStock|default(null) %}
+                                            <i class="fas fa-flag-checkered text-success"></i> Stock initial : inventaire
+                                            <a href="{{ path('app_inventaire_show', {id: ouvertureStock.id}) }}">{{ ouvertureStock.numero }}</a>
+                                            du {{ ouvertureStock.dateValidation|date('d/m/Y H:i') }}
+                                        {% else %}
+                                            <i class="fas fa-triangle-exclamation text-warning"></i>
+                                            <strong>Aucun stock initial fixé</strong> — faites l'<a href="{{ path('app_inventaire_index') }}">inventaire d'ouverture</a>.
+                                        {% endif %}
+                                    </small>
                                 </div>
-                                <a href="{{ path('app_stock_initialisation') }}" class="btn-pro btn-pro-ghost btn-pro-sm no-print">
-                                    <i class="fas fa-magic"></i>Initialiser / Régulariser le stock
-                                </a>
+                                <div class="d-flex gap-2 flex-wrap no-print">
+                                    <a href="{{ path('app_stock_mouvements') }}" class="btn-pro btn-pro-primary btn-pro-sm">
+                                        <i class="fas fa-right-left"></i>Mouvements &amp; exports PDF / Excel
+                                    </a>
+                                    <a href="{{ path('app_inventaire_index') }}" class="btn-pro btn-pro-ghost btn-pro-sm">
+                                        <i class="fas fa-clipboard-list"></i>Inventaire
+                                    </a>
+                                    <a href="{{ path('app_stock_initialisation') }}" class="btn-pro btn-pro-ghost btn-pro-sm">
+                                        <i class="fas fa-magic"></i>Régulariser
+                                    </a>
+                                </div>
                             </div>
 
                             {# ✅ FIX : #inventaire-pane pour rester sur l'onglet Stock après génération #}
@@ -1826,7 +1844,9 @@
                                             <th>S.I</th>
                                             <th class="text-danger">Sorties</th>
                                             <th class="text-success">Entrées</th>
+                                            <th class="text-warning" title="Corrections et régularisations (±)">Ajust.</th>
                                             <th class="text-primary">S.F</th>
+                                            <th title="Écart entre le stock enregistré et le solde du journal des mouvements">Journal</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1844,11 +1864,22 @@
                                                 {# ✅ FIX : affichage conditionnel pour éviter "-0" et "+0" #}
                                                 <td class="text-danger">{{ ligne.sorties > 0 ? '-' ~ ligne.sorties : '0' }}</td>
                                                 <td class="text-success">{{ ligne.entrees > 0 ? '+' ~ ligne.entrees : '0' }}</td>
+                                                <td class="text-warning">{{ ligne.ajustements|default(0) > 0 ? '+' ~ ligne.ajustements : ligne.ajustements|default(0) }}</td>
                                                 <td class="fw-bold text-primary fs-5">{{ ligne.stockFinal }}</td>
+                                                <td>
+                                                    {% if ligne.ecartJournal|default(0) == 0 %}
+                                                        <span class="text-success" title="Stock enregistré = solde du journal"><i class="fas fa-check-circle"></i></span>
+                                                    {% else %}
+                                                        <a href="{{ path('app_stock_initialisation') }}" class="text-danger fw-bold text-decoration-none"
+                                                           title="Stock enregistré : {{ ligne.attribut.quantite }} — solde du journal : {{ ligne.soldeJournal }}. Cliquez pour régulariser.">
+                                                            <i class="fas fa-exclamation-triangle"></i> {{ ligne.ecartJournal > 0 ? '+' ~ ligne.ecartJournal : ligne.ecartJournal }}
+                                                        </a>
+                                                    {% endif %}
+                                                </td>
                                             </tr>
                                         {% else %}
                                             <tr>
-                                                <td colspan="7">
+                                                <td colspan="9">
                                                     <div class="empty-pro">
                                                         <i class="fas fa-box-open"></i>
                                                         <div class="title">Aucun mouvement sur cette période</div>

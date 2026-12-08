@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>{% block title %}Document{% endblock %}</title>
+<style>
+    @page { margin: 16mm 11mm 16mm 11mm; }
+    * { font-family: "DejaVu Sans", sans-serif; }
+    body { font-size: 8.2pt; color: #0f172a; }
+    h1 { font-size: 14pt; margin: 0; color: #0f172a; }
+    h2 { font-size: 10.5pt; margin: 14px 0 6px; padding: 4px 8px; background: #1e293b; color: #fff; }
+    h3 { font-size: 9pt; margin: 10px 0 4px; color: #334155; }
+    .muted { color: #64748b; }
+    .small { font-size: 7pt; }
+
+    /* En-tête d'identification */
+    table.entete { width: 100%; border-collapse: collapse; margin-bottom: 8px; border-bottom: 2px solid #4f46e5; }
+    table.entete td { vertical-align: top; padding: 0 0 6px 0; }
+    .marque { font-size: 16pt; font-weight: bold; color: #4f46e5; letter-spacing: .5px; }
+    .marque span { color: #0f172a; }
+    .ref { text-align: right; font-size: 7.5pt; color: #334155; line-height: 1.5; }
+    .ref strong { color: #0f172a; }
+
+    table.meta { border-collapse: collapse; margin: 4px 0 8px; font-size: 7.8pt; }
+    table.meta td { padding: 1px 10px 1px 0; }
+    table.meta td.l { color: #64748b; font-weight: bold; white-space: nowrap; }
+
+    /* Tableaux de données */
+    table.data { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+    table.data thead { display: table-header-group; }
+    table.data th { background: #e2e8f0; color: #0f172a; font-size: 7.2pt; font-weight: bold; padding: 4px 3px; border: 0.6px solid #94a3b8; text-align: center; }
+    table.data td { padding: 3px 3px; border: 0.5px solid #cbd5e1; font-size: 7.4pt; vertical-align: top; }
+    table.data tr { page-break-inside: avoid; }
+    table.data tr.total td { font-weight: bold; background: #f1f5f9; border-top: 1.2px solid #0f172a; }
+    table.data tr.archive td { color: #94a3b8; }
+    table.data tr.ecart td { background: #fef2f2; }
+    .n { text-align: right; white-space: nowrap; }
+    .c { text-align: center; }
+    .pos { color: #047857; }
+    .neg { color: #b91c1c; }
+
+    /* Synthèse */
+    table.synthese { width: 100%; border-collapse: separate; border-spacing: 4px 0; margin: 4px 0 10px; }
+    table.synthese td { border: 0.8px solid #cbd5e1; padding: 5px 6px; text-align: center; width: 16%; }
+    table.synthese .v { font-size: 12pt; font-weight: bold; }
+    table.synthese .l { font-size: 6.8pt; color: #64748b; text-transform: uppercase; }
+
+    .note { font-size: 7pt; color: #475569; border-left: 2px solid #cbd5e1; padding: 2px 6px; margin: 4px 0 8px; }
+    .filigrane { position: fixed; top: 38%; left: 10%; font-size: 60pt; color: rgba(220, 38, 38, 0.10); transform: rotate(-25deg); font-weight: bold; }
+
+    /* Signatures */
+    table.signatures { width: 100%; border-collapse: collapse; margin-top: 18px; page-break-inside: avoid; }
+    table.signatures td { width: 33%; border: 0.8px solid #94a3b8; padding: 5px 6px; height: 62px; vertical-align: top; font-size: 7.4pt; }
+    table.signatures .t { font-weight: bold; color: #334155; }
+    .saut { page-break-before: always; }
+</style>
+</head>
+<body>
+{% block filigrane %}{% endblock %}
+
+<table class="entete">
+    <tr>
+        <td>
+            <div class="marque">Dispro<span>malt</span></div>
+            <h1>{% block titre_document %}{% endblock %}</h1>
+        </td>
+        <td class="ref">
+            {% block reference %}{% endblock %}
+        </td>
+    </tr>
+</table>
+
+{% block content %}{% endblock %}
+</body>
+</html>

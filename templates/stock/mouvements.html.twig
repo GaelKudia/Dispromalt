@@ -1,0 +1,267 @@
+{% extends 'stock/_layout.html.twig' %}
+
+{% block title %}Mouvements de stock{% endblock %}
+
+{% macro signe(v) %}{% if v > 0 %}+{{ v }}{% else %}{{ v }}{% endif %}{% endmacro %}
+
+{% block body %}
+{% import _self as m %}
+{% set filtres = query|filter((v, k) => k != 'section') %}
+
+<div class="page-header d-flex justify-content-between align-items-end flex-wrap gap-3">
+    <div>
+        <div class="page-header-badge"><i class="fas fa-right-left"></i>Comptabilité matières</div>
+        <h1>Mouvements de stock</h1>
+        <p class="mb-0">
+            Du <strong>{{ f.debut|date('d/m/Y') }}</strong> au <strong>{{ f.fin|date('d/m/Y') }}</strong> —
+            {% if ouverture %}
+                stock initial : inventaire <a href="{{ path('app_inventaire_show', {id: ouverture.id}) }}">{{ ouverture.numero }}</a> du {{ ouverture.dateValidation|date('d/m/Y H:i') }}
+            {% else %}
+                <span class="text-warning fw-bold">aucun stock initial fixé</span> —
+                <a href="{{ path('app_inventaire_index') }}">faire l'inventaire d'ouverture</a>
+            {% endif %}
+        </p>
+    </div>
+    <div class="export-bar no-print">
+        <a href="{{ path('app_inventaire_index') }}" class="btn-pro btn-pro-ghost btn-pro-sm"><i class="fas fa-clipboard-list"></i>Inventaires</a>
+        <a href="{{ path('app_dashboard') }}" class="btn-pro btn-pro-ghost btn-pro-sm"><i class="fas fa-arrow-left"></i>Dashboard</a>
+    </div>
+</div>
+
+{# ═══ FILTRES ═══ #}
+<form method="GET" class="card-pro mb-3 no-print">
+    <div class="card-pro-body row g-2 align-items-end">
+        <input type="hidden" name="section" value="{{ section }}">
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-bold text-secondary mb-1">Du</label>
+            <input type="date" name="du" value="{{ f.debut|date('Y-m-d') }}" class="form-pro w-100">
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-bold text-secondary mb-1">Au</label>
+            <input type="date" name="au" value="{{ f.fin|date('Y-m-d') }}" class="form-pro w-100">
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-bold text-secondary mb-1">Opération</label>
+            <select name="type" class="form-pro w-100">
+                <option value="">Toutes</option>
+                {% for k, v in types %}<option value="{{ k }}" {{ f.type == k ? 'selected' }}>{{ v }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-bold text-secondary mb-1">Motif</label>
+            <select name="motif" class="form-pro w-100">
+                <option value="">Tous</option>
+                {% for k, v in motifs %}<option value="{{ k }}" {{ f.motif == k ? 'selected' }}>{{ v }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-bold text-secondary mb-1">Catégorie</label>
+            <select name="categorie" class="form-pro w-100">
+                <option value="">Toutes</option>
+                {% for c in categories %}<option value="{{ c.id }}" {{ f.categorie == c.id ? 'selected' }}>{{ c.nom }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-bold text-secondary mb-1">Utilisateur</label>
+            <select name="utilisateur" class="form-pro w-100">
+                <option value="">Tous</option>
+                {% for u in utilisateurs %}<option value="{{ u.id }}" {{ f.utilisateur == u.id ? 'selected' }}>{{ u.userIdentifier }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-bold text-secondary mb-1">Article</label>
+            <input type="search" name="article" value="{{ f.article }}" class="form-pro w-100" placeholder="Nom de l'article…">
+        </div>
+        <div class="col-md-8 d-flex gap-2 flex-wrap justify-content-md-end">
+            <a href="{{ path('app_stock_mouvements', {section: section}) }}" class="btn-pro btn-pro-ghost"><i class="fas fa-eraser"></i>Réinitialiser</a>
+            <button type="submit" class="btn-pro btn-pro-primary"><i class="fas fa-filter"></i>Appliquer</button>
+        </div>
+    </div>
+</form>
+
+{# ═══ EXPORTS ═══ #}
+<div class="card-pro mb-3 no-print" style="border:2px solid var(--primary-soft);">
+    <div class="card-pro-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="small">
+            <strong><i class="fas fa-paperclip me-1"></i>Documents à annexer</strong> — mêmes filtres et période que l'écran ;
+            PDF signable (en-tête, référence, pages numérotées, cases de signature), Excel retravaillable (totaux en formules, filtres).
+        </div>
+        <div class="export-bar">
+            <div class="btn-group">
+                <a class="btn-pro btn-pro-primary btn-pro-sm" href="{{ path('app_stock_mouvements_export', filtres|merge({format: 'pdf', section: section})) }}"><i class="fas fa-file-pdf"></i>PDF — {{ sections[section] }}</a>
+                <a class="btn-pro btn-pro-ghost btn-pro-sm" href="{{ path('app_stock_mouvements_export', filtres|merge({format: 'pdf', section: 'complet'})) }}"><i class="fas fa-file-pdf"></i>PDF — rapport complet</a>
+            </div>
+            <div class="btn-group">
+                <a class="btn-pro btn-pro-primary btn-pro-sm" style="background:#047857;border-color:#047857" href="{{ path('app_stock_mouvements_export', filtres|merge({format: 'excel', section: section})) }}"><i class="fas fa-file-excel"></i>Excel — {{ sections[section] }}</a>
+                <a class="btn-pro btn-pro-ghost btn-pro-sm" href="{{ path('app_stock_mouvements_export', filtres|merge({format: 'excel', section: 'complet'})) }}"><i class="fas fa-file-excel"></i>Excel — classeur complet</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ═══ SYNTHÈSE ═══ #}
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg"><div class="stat-tile is-accent"><div class="stat-label">Stock initial</div><div class="stat-value">{{ totauxFiche.stockInitial }}</div><div class="stat-hint">au {{ debutFiche|date('d/m/Y') }}</div></div></div>
+    <div class="col-6 col-lg"><div class="stat-tile is-success"><div class="stat-label">Entrées</div><div class="stat-value">+{{ totauxFiche.entrees }}</div><div class="stat-hint">{{ entreesParJour|length }} jour(s)</div></div></div>
+    <div class="col-6 col-lg"><div class="stat-tile is-danger"><div class="stat-label">Sorties</div><div class="stat-value">−{{ totauxFiche.sorties }}</div><div class="stat-hint">{{ sortiesParJour|length }} jour(s)</div></div></div>
+    <div class="col-6 col-lg"><div class="stat-tile is-warning"><div class="stat-label">Ajustements</div><div class="stat-value">{{ m.signe(totauxFiche.ajustements) }}</div><div class="stat-hint">Corrections / inventaire</div></div></div>
+    <div class="col-6 col-lg"><div class="stat-tile is-accent"><div class="stat-label">Stock final</div><div class="stat-value">{{ totauxFiche.stockFinal }}</div><div class="stat-hint">au {{ f.fin|date('d/m/Y') }}</div></div></div>
+</div>
+{% if ouverture and debutFiche > f.debut %}
+    <div class="alert-pro is-warning mb-3"><div class="alert-pro-icon"><i class="fas fa-circle-info"></i></div>
+        <div class="pt-2">La période commence avant l'ouverture du stock : les calculs partent du {{ debutFiche|date('d/m/Y H:i') }}. Les mouvements antérieurs apparaissent en gris dans le journal (archive, hors calcul).</div></div>
+{% endif %}
+
+{# ═══ ONGLETS ═══ #}
+<div class="tabs-pro no-print">
+    {% for cle, libelle in sections %}
+        <a href="{{ path('app_stock_mouvements', filtres|merge({section: cle})) }}" class="{{ section == cle ? 'active' }}">{{ libelle }}</a>
+    {% endfor %}
+</div>
+
+<div class="card-pro">
+<div class="card-pro-body">
+
+{% if section == 'journal' %}
+    {% if journal|length > limiteAffichage %}
+        <div class="alert-pro is-warning mb-3"><div class="pt-1">Affichage limité aux {{ limiteAffichage }} premiers mouvements sur {{ journal|length }} : affinez les filtres ou utilisez l'export (complet).</div></div>
+    {% endif %}
+    <div class="table-responsive">
+        <table class="table table-pro align-middle small">
+            <thead><tr>
+                <th>N° pièce</th><th>Date</th><th>Article</th><th>Variante</th><th>Opération</th><th>Motif</th>
+                <th class="text-end">Qté</th><th class="text-center">Avant → après</th><th>Référence</th><th>Par</th><th>Commentaire</th>
+            </tr></thead>
+            <tbody>
+            {% for mv in journalAffiche %}
+                {% set archive = ouverture and mv.dateMouvement < ouverture.dateValidation %}
+                <tr class="{{ archive ? 'row-archive' }}" title="{{ archive ? 'Archive : antérieur à l\'ouverture du stock, hors calcul' }}">
+                    <td class="text-nowrap">{{ mv.numeroPiece }}</td>
+                    <td class="text-nowrap">{{ mv.dateMouvement|date('d/m/Y H:i') }}</td>
+                    <td class="cell-strong">{{ mv.article.nom }}</td>
+                    <td>{{ mv.attribut ? mv.attribut.valeur : '—' }}</td>
+                    <td><span class="badge-type {{ mv.type }}">{{ mv.typeLibelle }}</span></td>
+                    <td>{{ mv.motifLibelle }}</td>
+                    <td class="num fw-bold">
+                        {% if mv.type == 'SORTIE' %}<span class="text-danger">−{{ mv.quantite }}</span>
+                        {% elseif mv.type == 'ENTREE' %}<span class="text-success">+{{ mv.quantite }}</span>
+                        {% elseif mv.type == 'AJUSTEMENT' %}{{ m.signe(mv.variation) }}
+                        {% else %}{{ mv.quantite }}{% endif %}
+                    </td>
+                    <td class="text-center text-nowrap">{{ mv.quantiteAvant }} → {{ mv.quantiteApres }}</td>
+                    <td>{{ mv.reference }}{% if departements[mv.id] is defined %}<br><span class="text-muted">{{ departements[mv.id] }}</span>{% endif %}</td>
+                    <td class="text-nowrap">{{ mv.effectuePar ? mv.effectuePar.userIdentifier : '—' }}</td>
+                    <td class="text-muted" style="max-width:320px">{{ mv.commentaire }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="11"><div class="empty-pro"><i class="fas fa-box-open"></i><div class="title">Aucun mouvement</div><div class="sub">Modifiez la période ou les filtres.</div></div></td></tr>
+            {% endfor %}
+            {% if journal %}
+                <tr class="totaux-row">
+                    <td colspan="6">{{ totaux.nb }} mouvement(s){% if nbArchives %} <span class="text-muted fw-normal">— hors {{ nbArchives }} archive(s) antérieure(s) à l'ouverture</span>{% endif %}</td>
+                    <td colspan="5">
+                        {% if totaux.ouvertures %}Stock initial : {{ totaux.ouvertures }} · {% endif %}
+                        Entrées : <span class="text-success">+{{ totaux.entrees }}</span> ·
+                        Sorties : <span class="text-danger">−{{ totaux.sorties }}</span> ·
+                        Ajustements : {{ m.signe(totaux.ajustements) }}
+                    </td>
+                </tr>
+            {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+{% elseif section in ['entrees', 'sorties'] %}
+    {% set jours = section == 'entrees' ? entreesParJour : sortiesParJour %}
+    {% set couleur = section == 'entrees' ? 'text-success' : 'text-danger' %}
+    {% if not jours %}
+        <div class="empty-pro"><i class="fas fa-calendar-xmark"></i><div class="title">Aucune {{ section == 'entrees' ? 'entrée' : 'sortie' }} sur la période</div></div>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table table-pro align-middle">
+                <thead><tr><th>Jour</th><th class="text-end">Mouvements</th><th class="text-end">Articles</th><th class="text-end">Quantité</th><th></th></tr></thead>
+                <tbody>
+                {% for cle, j in jours %}
+                    <tr>
+                        <td class="cell-strong">{{ j.date|date('l d/m/Y')|replace({'Monday':'Lundi','Tuesday':'Mardi','Wednesday':'Mercredi','Thursday':'Jeudi','Friday':'Vendredi','Saturday':'Samedi','Sunday':'Dimanche'}) }}</td>
+                        <td class="num">{{ j.nb }}</td>
+                        <td class="num">{{ j.articles }}</td>
+                        <td class="num fw-bold {{ couleur }}">{{ section == 'entrees' ? '+' : '−' }}{{ j.quantite }}</td>
+                        <td class="text-end"><button type="button" class="btn-pro btn-pro-ghost btn-pro-sm" data-bs-toggle="collapse" data-bs-target="#jour-{{ cle }}"><i class="fas fa-list"></i>Détail</button></td>
+                    </tr>
+                    <tr class="collapse" id="jour-{{ cle }}">
+                        <td colspan="5" style="background:var(--ink-50)">
+                            <table class="table table-sm mb-0 small">
+                                <thead><tr><th>Heure</th><th>N° pièce</th><th>Article</th><th>Variante</th><th class="text-end">Qté</th><th>Référence</th>{% if section == 'sorties' %}<th>Service</th>{% endif %}<th>Par</th></tr></thead>
+                                <tbody>
+                                {% for mv in j.lignes %}
+                                    <tr>
+                                        <td>{{ mv.dateMouvement|date('H:i') }}</td><td>{{ mv.numeroPiece }}</td><td>{{ mv.article.nom }}</td>
+                                        <td>{{ mv.attribut ? mv.attribut.valeur : '—' }}</td><td class="num fw-bold">{{ mv.quantite }}</td>
+                                        <td>{{ mv.reference }}</td>{% if section == 'sorties' %}<td>{{ departements[mv.id] ?? '' }}</td>{% endif %}
+                                        <td>{{ mv.effectuePar ? mv.effectuePar.userIdentifier : '—' }}</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </td>
+                    </tr>
+                {% endfor %}
+                <tr class="totaux-row">
+                    <td>Total ({{ jours|length }} jour(s))</td>
+                    <td class="num">{{ jours|reduce((c, j) => c + j.nb, 0) }}</td>
+                    <td></td>
+                    <td class="num {{ couleur }}">{{ section == 'entrees' ? '+' : '−' }}{{ jours|reduce((c, j) => c + j.quantite, 0) }}</td>
+                    <td></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+{% else %}
+    <div class="table-responsive">
+        <table class="table table-pro table-bordered align-middle text-center">
+            <thead><tr>
+                <th class="text-start">Catégorie</th><th class="text-start">Article</th><th class="text-start">Variante</th>
+                <th>S.I</th><th class="text-success">Entrées</th><th class="text-danger">Sorties</th><th class="text-warning">Ajust.</th>
+                <th class="text-primary">S.F</th><th title="Quantité enregistrée en stock">Stock enregistré</th><th>Contrôle</th>
+            </tr></thead>
+            <tbody>
+            {% for l in fiche %}
+                <tr>
+                    <td class="text-start small text-muted">{{ l.article.category ? l.article.category.nom : '—' }}</td>
+                    <td class="text-start cell-strong">{{ l.article.nom }}</td>
+                    <td class="text-start small">{{ l.attribut.valeur }}</td>
+                    <td class="fw-bold">{{ l.stockInitial }}</td>
+                    <td class="text-success">{{ l.entrees ? '+' ~ l.entrees : '0' }}</td>
+                    <td class="text-danger">{{ l.sorties ? '−' ~ l.sorties : '0' }}</td>
+                    <td class="text-warning">{{ l.ajustements ? m.signe(l.ajustements) : '0' }}</td>
+                    <td class="fw-bold text-primary">{{ l.stockFinal }}</td>
+                    <td>{{ l.attribut.quantite ?? 0 }}</td>
+                    <td>
+                        {% if l.ecartJournal == 0 %}<i class="fas fa-check-circle text-success" title="Stock enregistré = journal"></i>
+                        {% else %}<a href="{{ path('app_stock_initialisation') }}" class="text-danger fw-bold text-decoration-none" title="Écart stock / journal : à régulariser">
+                            <i class="fas fa-exclamation-triangle"></i> {{ m.signe(l.ecartJournal) }}</a>{% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="10"><div class="empty-pro"><i class="fas fa-box-open"></i><div class="title">Aucun article</div></div></td></tr>
+            {% endfor %}
+            {% if fiche %}
+                <tr class="totaux-row">
+                    <td colspan="3" class="text-start">Total ({{ fiche|length }} variantes)</td>
+                    <td>{{ totauxFiche.stockInitial }}</td><td>+{{ totauxFiche.entrees }}</td><td>−{{ totauxFiche.sorties }}</td>
+                    <td>{{ m.signe(totauxFiche.ajustements) }}</td><td>{{ totauxFiche.stockFinal }}</td><td></td>
+                    <td>{{ totauxFiche.ecarts ? totauxFiche.ecarts ~ ' écart(s)' : '✓' }}</td>
+                </tr>
+            {% endif %}
+            </tbody>
+        </table>
+    </div>
+    <p class="small text-muted mb-0">S.F = S.I + Entrées − Sorties ± Ajustements. « Contrôle » compare le stock enregistré au solde du journal depuis l'ouverture.</p>
+{% endif %}
+
+</div>
+</div>
+{% endblock %}

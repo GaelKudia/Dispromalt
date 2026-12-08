@@ -614,8 +614,8 @@
                 <i class="fas fa-check-circle"></i>
             </div>
             <div class="pt-2">
-                <strong>Tout est régularisé.</strong>
-                Tous les attributs en stock ont un historique comptable. Aucune écriture d'ouverture n'est nécessaire.
+                <strong>Aucune écriture d'ouverture nécessaire.</strong>
+                Toutes les variantes en stock ont un historique au journal (voir le contrôle de cohérence ci-dessous).
             </div>
         </div>
 
@@ -804,6 +804,83 @@
         </div>
 
     {% endif %}
+
+    {# ═══ ÉCARTS ENTRE STOCK ENREGISTRÉ ET JOURNAL — RÉGULARISATION ═══ #}
+    <div class="card-pro mt-4" style="border: 2px solid {{ ecarts|default([]) is empty ? 'var(--success)' : 'var(--danger)' }};">
+        <div class="card-pro-body">
+            <div class="section-heading">
+                <div>
+                    <h5>
+                        <i class="fas fa-scale-balanced"></i>
+                        Contrôle de cohérence stock ↔ journal
+                    </h5>
+                    <small>
+                        Variantes déjà journalisées dont la quantité enregistrée diffère du solde du journal
+                        (entrées − sorties ± ajustements). Cause typique : modification hors journal ou mouvement ancien sans variante.
+                    </small>
+                </div>
+            </div>
+
+            {% if ecarts|default([]) is empty %}
+                <div class="alert-pro is-success mb-0">
+                    <div class="alert-pro-icon"><i class="fas fa-check-circle"></i></div>
+                    <div class="pt-2"><strong>Aucun écart.</strong> Chaque quantité en stock est justifiée par le journal des mouvements.</div>
+                </div>
+            {% else %}
+                <div class="alert-pro is-warning mb-3">
+                    <div class="alert-pro-icon"><i class="fas fa-circle-info"></i></div>
+                    <div class="pt-2">
+                        La régularisation <strong>ne modifie pas la quantité en stock</strong> : elle passe une écriture
+                        <code>AJUSTEMENT / CORRECTION</code> signée, qui aligne le journal sur le stock enregistré.
+                        Vérifiez d'abord physiquement la quantité ; le motif est obligatoire et conservé pour l'audit.
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-pro align-middle">
+                        <thead>
+                            <tr>
+                                <th>Article</th>
+                                <th>Variante</th>
+                                <th class="text-center">Stock enregistré</th>
+                                <th class="text-center">Solde journal</th>
+                                <th class="text-center">Écart</th>
+                                <th style="min-width: 380px;">Régularisation</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for l in ecarts %}
+                                <tr>
+                                    <td class="cell-strong">{{ l.attribut.article.nom }}</td>
+                                    <td><span class="tag tag-neutral"><i class="fas fa-tag"></i>{{ l.attribut.valeur }}</span></td>
+                                    <td class="text-center fw-bold">{{ l.physique }}</td>
+                                    <td class="text-center">{{ l.journal }}</td>
+                                    <td class="text-center">
+                                        <span class="tag {{ l.ecart > 0 ? 'tag-warn' : 'tag-danger' }}">
+                                            {{ l.ecart > 0 ? '+' ~ l.ecart : l.ecart }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <form method="POST"
+                                              action="{{ path('app_stock_regulariser', {id: l.attribut.id}) }}"
+                                              class="d-flex gap-2 align-items-center flex-wrap"
+                                              onsubmit="return confirm('Régulariser {{ l.attribut.article.nom|e('js') }} [{{ l.attribut.valeur|e('js') }}] : journal {{ l.journal }} → {{ l.physique }} ?');">
+                                            <input type="text" name="motif"
+                                                   class="form-pro flex-grow-1" maxlength="1000" required
+                                                   placeholder="Motif obligatoire (ex. : comptage physique du …)">
+                                            <button type="submit" class="btn-pro btn-pro-warning btn-pro-sm text-nowrap">
+                                                <i class="fas fa-pen-to-square"></i>Régulariser
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </div>
 
     {# ═══ FOOTER ═══ #}
     <div class="text-center py-4 mt-4" style="color:var(--ink-400);font-size:0.8rem;font-weight:500;">
