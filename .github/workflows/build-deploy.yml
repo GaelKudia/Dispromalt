@@ -213,6 +213,9 @@ jobs:
           format: sarif
           output: trivy-container.sarif
           severity: HIGH,CRITICAL
+          # Sans ce réglage, en SARIF trivy-action ignore "severity" et
+          # n'importe quelle faille (même UNKNOWN) fait échouer le CD.
+          limit-severities-for-sarif: true
           scanners: vuln
           exit-code: "1"
           ignore-unfixed: true
