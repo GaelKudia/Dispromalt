@@ -132,8 +132,10 @@ jobs:
             --entrypoint sh composer:2 -c '
               set -e
               php -v | head -1
-              apk add --no-cache $PHPIZE_DEPS > /dev/null
-              docker-php-ext-install pdo_mysql > /dev/null
+              # gd : exigé par pwa.yaml (pwa.image_processor.gd) ; intl : comme en prod
+              apk add --no-cache $PHPIZE_DEPS libpng-dev libjpeg-turbo-dev freetype-dev icu-dev > /dev/null
+              docker-php-ext-configure gd --with-jpeg --with-freetype > /dev/null
+              docker-php-ext-install -j"$(nproc)" pdo_mysql gd intl > /dev/null
               composer install --no-interaction --no-progress --prefer-dist --no-scripts --ignore-platform-req=ext-*
               php bin/console doctrine:database:create --if-not-exists --env=test
               php vendor/bin/phpunit --testdox
