@@ -1,0 +1,55 @@
+{% extends 'pdf/_base.html.twig' %}
+
+{% block title %}Feuille de comptage {{ inv.numero }}{% endblock %}
+{% block titre_document %}Feuille de comptage — {{ inv.typeLibelle }}{% endblock %}
+
+{% block reference %}
+    N° <strong>{{ inv.numero }}</strong><br>
+    Date de comptage : <strong>{{ inv.dateInventaire|date('d/m/Y') }}</strong><br>
+    Éditée le {{ edite.le|date('d/m/Y à H:i') }}<br>
+    par {{ edite.par }}
+{% endblock %}
+
+{% block content %}
+<div class="note">
+    Comptez physiquement chaque ligne et inscrivez la quantité constatée, <strong>y compris 0</strong> si l'article est absent.
+    {% if not voirSysteme %}Comptage « en aveugle » : la quantité théorique n'est volontairement pas indiquée.{% endif %}
+    Comptage recommandé à deux personnes (l'une compte, l'autre note). Aucun mouvement de stock n'est possible tant que l'inventaire est ouvert.
+</div>
+
+{% set categorie = '__debut__' %}
+<table class="data">
+    <thead><tr>
+        <th style="width:4%">N°</th>
+        <th style="width:{{ voirSysteme ? '28' : '33' }}%">Article</th>
+        <th style="width:{{ voirSysteme ? '26' : '29' }}%">Variante</th>
+        {% if voirSysteme %}<th style="width:8%">Qté système</th>{% endif %}
+        <th style="width:11%">Qté comptée</th>
+        <th style="width:23%">Observation</th>
+    </tr></thead>
+    <tbody>
+    {% for l in inv.lignes %}
+        {% if l.categorie != categorie %}
+            <tr><td colspan="{{ voirSysteme ? 6 : 5 }}" style="background:#f1f5f9;font-weight:bold;">{{ l.categorie ?? 'Sans catégorie' }}</td></tr>
+            {% set categorie = l.categorie %}
+        {% endif %}
+        <tr style="height:20px;">
+            <td class="c">{{ l.position }}</td>
+            <td>{{ l.designation }}</td>
+            <td>{{ l.variante }}</td>
+            {% if voirSysteme %}<td class="n">{{ l.quantiteSysteme }}</td>{% endif %}
+            <td class="n">{{ l.quantiteComptee ?? '' }}</td>
+            <td>{{ l.observation }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<table class="signatures">
+    <tr>
+        <td><div class="t">Compté par</div><div class="small muted">Nom, date et signature</div></td>
+        <td><div class="t">Noté / vérifié par</div><div class="small muted">Nom, date et signature</div></td>
+        <td><div class="t">Comptable</div><div class="small muted">Nom, date et signature</div></td>
+    </tr>
+</table>
+{% endblock %}

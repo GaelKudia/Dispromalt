@@ -65,9 +65,11 @@ RUN php bin/console asset-map:compile --env=prod --no-debug \
 # ============================================================
 FROM dunglas/frankenphp:1.13.5-php8.4-alpine AS production
 
+# Mise à jour de TOUS les paquets système de l'image finale (busybox, libxml2…) :
+# c'est cette image que Trivy scanne et qui part en production.
 RUN apk update \
-    && apk upgrade --no-cache curl libcurl \
-    && apk info -v curl libcurl
+    && apk upgrade --no-cache \
+    && apk info -v curl libcurl busybox libxml2
 
 RUN install-php-extensions \
     pdo_mysql intl zip opcache mbstring gd imagick apcu

@@ -3,5 +3,5 @@ vulnerabilities:
   - id: CVE-2026-116587
     paths:
       - "usr/local/bin/frankenphp"
-    expired_at: "2026-12-11T23:59:59Z"
-    statement: "Exception temporaire : go-jose/v3 v3.0.5 intégré au binaire FrankenPHP. Aucune version corrigée indiquée par Trivy. Réévaluation obligatoire avant expiration."
+    expired_at: "2027-01-08T23:59:59Z"
+    statement: "Exception temporaire : go-jose/v3 v3.0.5 intégré au binaire FrankenPHP. Aucune version corrigée de go-jose/v3 n'existe (correctif uniquement en v4.1.6). Non atteignable ici : l'image tourne avec SERVER_NAME=':80' (HTTP seul, TLS géré par Coolify), Caddy n'analyse donc aucune JWK externe (pas d'ACME). Prolongée le 2026-12-08 ; à la prochaine expiration, vérifier si FrankenPHP a retiré go-jose/v3."

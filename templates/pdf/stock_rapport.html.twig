@@ -1,0 +1,189 @@
+{% extends 'pdf/_base.html.twig' %}
+
+{% block title %}{{ titre }} — {{ periode }}{% endblock %}
+{% block titre_document %}{{ titre }}{% endblock %}
+
+{% block reference %}
+    Réf. <strong>{{ reference }}</strong><br>
+    Période : <strong>{{ periode }}</strong><br>
+    Édité le {{ edite.le|date('d/m/Y à H:i') }}<br>
+    par {{ edite.par }}
+{% endblock %}
+
+{% macro signe(v) %}{% if v > 0 %}+{{ v }}{% else %}{{ v }}{% endif %}{% endmacro %}
+
+{% block content %}
+{% import _self as m %}
+
+<table class="meta">
+    <tr><td class="l">Filtres</td><td>{{ f.libelleFiltres }}</td></tr>
+    <tr><td class="l">Stock initial</td><td>
+        {% if ouverture %}
+            Inventaire d'ouverture {{ ouverture.numero }} (comptage du {{ ouverture.dateInventaire|date('d/m/Y') }}), validé le {{ ouverture.dateValidation|date('d/m/Y à H:i') }}
+            {% if ouverture.validePar %} par {{ ouverture.validePar.userIdentifier }}{% endif %}
+        {% else %}
+            Aucun inventaire d'ouverture validé — calcul depuis le début du journal
+        {% endif %}
+    </td></tr>
+    <tr><td class="l">Méthode</td><td>Inventaire permanent — Stock final = Stock initial + Entrées − Sorties ± Ajustements (quantités)</td></tr>
+</table>
+
+<table class="synthese">
+    <tr>
+        <td><div class="v">{{ totauxFiche.stockInitial }}</div><div class="l">Stock initial</div></td>
+        <td><div class="v pos">+{{ totauxFiche.entrees }}</div><div class="l">Entrées</div></td>
+        <td><div class="v neg">−{{ totauxFiche.sorties }}</div><div class="l">Sorties</div></td>
+        <td><div class="v">{{ m.signe(totauxFiche.ajustements) }}</div><div class="l">Ajustements</div></td>
+        <td><div class="v">{{ totauxFiche.stockFinal }}</div><div class="l">Stock final</div></td>
+        <td><div class="v">{{ totaux.nb }}</div><div class="l">Mouvements{% if nbArchives %} (+{{ nbArchives }} archives){% endif %}</div></td>
+    </tr>
+</table>
+{% if ouverture and debutFiche > f.debut %}
+    <div class="note">La période demandée commence avant l'ouverture du stock : la fiche de stock part du {{ debutFiche|date('d/m/Y à H:i') }}. Les mouvements antérieurs figurent au journal en gris (archive), hors calcul.</div>
+{% endif %}
+
+{% set ordre = ['fiche', 'entrees', 'sorties', 'journal']|filter(s => s in sections) %}
+{% set premiereSection = ordre|first %}
+
+{# ═══ FICHE DE STOCK ═══ #}
+{% if 'fiche' in sections %}
+    <h2>Fiche de stock</h2>
+    <table class="data">
+        <thead><tr>
+            <th>Catégorie</th><th>Article</th><th>Variante</th>
+            <th>Stock initial</th><th>Entrées</th><th>Sorties</th><th>Ajust.</th><th>Stock final</th>
+            <th>Stock enregistré</th><th>Écart</th>
+        </tr></thead>
+        <tbody>
+        {% for l in fiche %}
+            <tr class="{{ l.ecartJournal != 0 ? 'ecart' : '' }}">
+                <td>{{ l.article.category ? l.article.category.nom : '—' }}</td>
+                <td>{{ l.article.nom }}</td>
+                <td>{{ l.attribut.valeur }}</td>
+                <td class="n">{{ l.stockInitial }}</td>
+                <td class="n pos">{{ l.entrees ?: '' }}</td>
+                <td class="n neg">{{ l.sorties ?: '' }}</td>
+                <td class="n">{{ l.ajustements ? m.signe(l.ajustements) : '' }}</td>
+                <td class="n"><strong>{{ l.stockFinal }}</strong></td>
+                <td class="n">{{ l.attribut.quantite ?? 0 }}</td>
+                <td class="n {{ l.ecartJournal != 0 ? 'neg' : '' }}">{{ l.ecartJournal ? m.signe(l.ecartJournal) : '0' }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="10" class="c muted">Aucun article pour ces filtres.</td></tr>
+        {% endfor %}
+        {% if fiche %}
+            <tr class="total">
+                <td colspan="3">TOTAL ({{ fiche|length }} variantes)</td>
+                <td class="n">{{ totauxFiche.stockInitial }}</td>
+                <td class="n">{{ totauxFiche.entrees }}</td>
+                <td class="n">{{ totauxFiche.sorties }}</td>
+                <td class="n">{{ m.signe(totauxFiche.ajustements) }}</td>
+                <td class="n">{{ totauxFiche.stockFinal }}</td>
+                <td></td>
+                <td class="n">{{ totauxFiche.ecarts }} ligne(s)</td>
+            </tr>
+        {% endif %}
+        </tbody>
+    </table>
+    <div class="note">Écart = stock enregistré − solde du journal depuis l'ouverture. Une ligne en rouge doit être justifiée ou régularisée par la comptabilité.</div>
+{% endif %}
+
+{# ═══ ENTRÉES / SORTIES PAR JOUR ═══ #}
+{% for cle, conf in {'entrees': {titre: 'Entrées par jour', jours: entreesParJour, classe: 'pos'}, 'sorties': {titre: 'Sorties par jour', jours: sortiesParJour, classe: 'neg'}} %}
+    {% if cle in sections %}
+        <h2 class="{{ cle != premiereSection ? 'saut' : '' }}">{{ conf.titre }}</h2>
+        {% set totalQ = conf.jours|reduce((c, j) => c + j.quantite, 0) %}
+        {% set totalN = conf.jours|reduce((c, j) => c + j.nb, 0) %}
+        <h3>Récapitulatif</h3>
+        <table class="data" style="width:60%;">
+            <thead><tr><th>Jour</th><th>Nb mouvements</th><th>Nb articles</th><th>Quantité</th></tr></thead>
+            <tbody>
+            {% for j in conf.jours %}
+                <tr><td class="c">{{ j.date|date('d/m/Y') }}</td><td class="n">{{ j.nb }}</td><td class="n">{{ j.articles }}</td><td class="n {{ conf.classe }}"><strong>{{ j.quantite }}</strong></td></tr>
+            {% else %}
+                <tr><td colspan="4" class="c muted">Aucune opération sur la période.</td></tr>
+            {% endfor %}
+            {% if conf.jours %}
+                <tr class="total"><td>TOTAL ({{ conf.jours|length }} jour(s))</td><td class="n">{{ totalN }}</td><td></td><td class="n">{{ totalQ }}</td></tr>
+            {% endif %}
+            </tbody>
+        </table>
+
+        {% if conf.jours %}
+            <h3>Détail</h3>
+            <table class="data">
+                <thead><tr><th>Date</th><th>N° pièce</th><th>Article</th><th>Variante</th><th>Qté</th><th>Motif</th><th>Référence</th>{% if cle == 'sorties' %}<th>Service</th>{% endif %}<th>Effectué par</th></tr></thead>
+                <tbody>
+                {% for j in conf.jours %}
+                    {% for mv in j.lignes %}
+                        <tr>
+                            <td class="c">{{ mv.dateMouvement|date('d/m/Y H:i') }}</td>
+                            <td>{{ mv.numeroPiece }}</td>
+                            <td>{{ mv.article.nom }}</td>
+                            <td>{{ mv.attribut ? mv.attribut.valeur : '—' }}</td>
+                            <td class="n {{ conf.classe }}">{{ mv.quantite }}</td>
+                            <td>{{ mv.motifLibelle }}</td>
+                            <td>{{ mv.reference }}</td>
+                            {% if cle == 'sorties' %}<td>{{ departements[mv.id] ?? '' }}</td>{% endif %}
+                            <td>{{ mv.effectuePar ? mv.effectuePar.userIdentifier : '—' }}</td>
+                        </tr>
+                    {% endfor %}
+                {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    {% endif %}
+{% endfor %}
+
+{# ═══ JOURNAL ═══ #}
+{% if 'journal' in sections %}
+    <h2 class="{{ 'journal' != premiereSection ? 'saut' : '' }}">Journal des mouvements</h2>
+    <table class="data">
+        <thead><tr>
+            <th>N° pièce</th><th>Date</th><th>Article / variante</th><th>Opération</th><th>Motif</th>
+            <th>S. initial</th><th>Entrée</th><th>Sortie</th><th>Ajust.</th><th>Avant → après</th>
+            <th>Référence</th><th>Par</th><th>Commentaire</th>
+        </tr></thead>
+        <tbody>
+        {% for mv in journal %}
+            {% set archive = ouverture and mv.dateMouvement < ouverture.dateValidation %}
+            <tr class="{{ archive ? 'archive' : '' }}">
+                <td>{{ mv.numeroPiece }}</td>
+                <td class="c">{{ mv.dateMouvement|date('d/m/Y H:i') }}</td>
+                <td>{{ mv.article.nom }}<br><span class="small muted">{{ mv.attribut ? mv.attribut.valeur : '—' }}</span></td>
+                <td>{{ mv.typeLibelle }}</td>
+                <td>{{ mv.motifLibelle }}</td>
+                <td class="n">{{ mv.type == 'OUVERTURE' ? mv.quantite : '' }}</td>
+                <td class="n pos">{{ mv.type == 'ENTREE' ? mv.quantite : '' }}</td>
+                <td class="n neg">{{ mv.type == 'SORTIE' ? mv.quantite : '' }}</td>
+                <td class="n">{{ mv.type == 'AJUSTEMENT' ? m.signe(mv.variation) : '' }}</td>
+                <td class="c">{{ mv.quantiteAvant }} → {{ mv.quantiteApres }}</td>
+                <td>{{ mv.reference }}{% if departements[mv.id] is defined %}<br><span class="small muted">{{ departements[mv.id] }}</span>{% endif %}</td>
+                <td>{{ mv.effectuePar ? mv.effectuePar.userIdentifier : '—' }}</td>
+                <td class="small">{% if archive %}[Archive] {% endif %}{{ mv.commentaire|length > 110 ? mv.commentaire|slice(0, 110) ~ '…' : mv.commentaire }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="13" class="c muted">Aucun mouvement sur la période et les filtres choisis.</td></tr>
+        {% endfor %}
+        {% if journal %}
+            <tr class="total">
+                <td colspan="5">TOTAL ({{ totaux.nb }} mouvements){% if nbArchives %} — hors {{ nbArchives }} archive(s) avant ouverture{% endif %}</td>
+                <td class="n">{{ totaux.ouvertures ?: '' }}</td>
+                <td class="n">{{ totaux.entrees }}</td>
+                <td class="n">{{ totaux.sorties }}</td>
+                <td class="n">{{ m.signe(totaux.ajustements) }}</td>
+                <td colspan="4"></td>
+            </tr>
+        {% endif %}
+        </tbody>
+    </table>
+{% endif %}
+
+<table class="signatures">
+    <tr>
+        <td><div class="t">Établi par (comptable)</div><div class="small muted">Nom, date et signature</div></td>
+        <td><div class="t">Vérifié par (chef comptable)</div><div class="small muted">Nom, date et signature</div></td>
+        <td><div class="t">Approuvé par (direction)</div><div class="small muted">Nom, date et signature</div></td>
+    </tr>
+</table>
+{% endblock %}

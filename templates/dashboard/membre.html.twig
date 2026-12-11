@@ -36,13 +36,44 @@
 
         .navbar-modern { background: rgba(30,41,59,0.98); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.06); }
         .navbar-brand-modern { font-weight: 800; font-size: 1.4rem; letter-spacing: -0.5px; }
+
+        /* CLOCHE DE NOTIFICATION */
         .notification-bell {
-            width: 42px; height: 42px; border-radius: 50%;
+            width: 44px; height: 44px; border-radius: 50%;
             display: flex; align-items: center; justify-content: center;
             background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
-            color: #fff; position: relative;
+            color: #fff; position: relative; font-size: 1.05rem;
         }
         .notification-bell:hover { background: rgba(220,38,38,0.9); transform: scale(1.05); }
+
+        .notification-bell.has-notif {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: rgba(239, 68, 68, 0.45);
+            animation: bellPulse 2s infinite;
+        }
+        @keyframes bellPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+            50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        }
+
+        .notification-bell .badge {
+            font-size: 0.72rem !important;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 6px !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            border: 2px solid #1e293b;
+            box-shadow: 0 2px 8px rgba(220,38,38,0.6);
+            animation: badgePulse 2s infinite;
+        }
+        @keyframes badgePulse {
+            0%, 100% { box-shadow: 0 2px 8px rgba(220,38,38,0.6), 0 0 0 0 rgba(220,38,38,0.7); }
+            50% { box-shadow: 0 2px 8px rgba(220,38,38,0.6), 0 0 0 6px rgba(220,38,38,0); }
+        }
+
         .role-pill {
             background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
             color: #e2e8f0; padding: 8px 16px; border-radius: 50px; font-size: 0.85rem;
@@ -329,7 +360,6 @@
             transform: translateY(-2px);
         }
 
-        /* ✅ NOUVEAU : encadré des erreurs Symfony par champ */
         .form-errors-box {
             background: #fef2f2;
             border: 1.5px solid #fecaca;
@@ -353,8 +383,72 @@
         .form-errors-box ul li { margin-bottom: 0.35rem; }
         .form-errors-box ul li strong { color: #7f1d1d; }
 
+        /* ══════════════════════════════════════════════════════════════
+           ═══ AJOUT WEB PUSH — Styles du toggle de notifications  ═══
+           ══════════════════════════════════════════════════════════════ */
+        .push-toggle-item {
+            padding: 0.75rem 1rem;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
+        .push-toggle-item .push-label {
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: #1e293b;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .push-toggle-item .push-status {
+            font-size: 0.7rem;
+            color: #64748b;
+            margin-top: 0.15rem;
+        }
+        .push-toggle-item .push-status.is-on     { color: #059669; }
+        .push-toggle-item .push-status.is-off    { color: #64748b; }
+        .push-toggle-item .push-status.is-denied { color: #dc2626; }
+
+        #pushToggleBtn {
+            font-size: 0.75rem;
+            padding: 0.35rem 0.85rem;
+            border-radius: 999px;
+            font-weight: 700;
+            transition: all 0.25s ease;
+        }
+        #pushToggleBtn.btn-primary {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            border: none;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(79,172,254,0.35);
+        }
+        #pushToggleBtn.btn-outline-danger {
+            border: 1.5px solid #fecaca;
+            color: #dc2626;
+            background: #fff;
+        }
+        #pushToggleBtn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        /* ═══ FIN AJOUT WEB PUSH ═══ */
+
+        /* ============================================================
+           RESPONSIVE MOBILE — NOTIFICATIONS
+           ============================================================ */
         @media (max-width: 768px) {
+            .notification-bell {
+                width: 46px; height: 46px;
+                font-size: 1.15rem;
+            }
+            .notification-bell .badge {
+                font-size: 0.78rem !important;
+                min-width: 24px;
+                height: 24px;
+                padding: 0 7px !important;
+                border-width: 2.5px;
+            }
+
             .nav-tabs-modern { display: none !important; }
+
             .mobile-tab-toggle {
                 display: flex;
                 align-items: center;
@@ -376,9 +470,16 @@
             .mobile-tab-toggle .toggle-left {
                 display: flex; align-items: center; gap: 0.6rem;
                 overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-                max-width: calc(100% - 40px);
+                flex: 1;
+                min-width: 0;
             }
             .mobile-tab-toggle .toggle-left i { color: #a5b4fc; flex-shrink: 0; }
+            .mobile-tab-toggle .toggle-right {
+                display: flex;
+                align-items: center;
+                gap: 0.55rem;
+                flex-shrink: 0;
+            }
             .mobile-tab-toggle .fa-chevron-down {
                 font-size: 0.85rem;
                 color: #a5b4fc;
@@ -388,6 +489,20 @@
             .mobile-tab-toggle.open .fa-chevron-down {
                 transform: rotate(180deg);
             }
+
+            .mobile-tab-toggle .global-notif-badge {
+                background: linear-gradient(135deg, #ef4444, #dc2626);
+                color: #fff;
+                padding: 0.2rem 0.6rem;
+                border-radius: 999px;
+                font-size: 0.75rem;
+                font-weight: 800;
+                min-width: 24px;
+                text-align: center;
+                animation: pulse 1.5s infinite;
+                box-shadow: 0 2px 10px rgba(220, 38, 38, 0.55);
+            }
+
             .mobile-tab-overlay {
                 display: none;
                 position: absolute;
@@ -435,24 +550,27 @@
                 border-left-color: #667eea;
             }
             .mobile-tab-overlay .overlay-item i { width: 22px; text-align: center; font-size: 1rem; flex-shrink: 0; }
+
             .mobile-tab-overlay .overlay-item .tab-badge {
                 margin-left: auto;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                min-width: 22px; height: 22px;
-                padding: 0 7px;
-                border-radius: 11px;
+                min-width: 26px; height: 26px;
+                padding: 0 8px;
+                border-radius: 13px;
                 background: linear-gradient(135deg, #ef4444, #dc2626);
                 color: #fff;
-                font-size: 0.68rem;
+                font-size: 0.78rem;
                 font-weight: 800;
                 line-height: 1;
-                box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
+                box-shadow: 0 2px 8px rgba(220, 38, 38, 0.4);
+                animation: pulse 1.5s infinite;
             }
             .mobile-tab-overlay .overlay-item span:first-of-type {
                 flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
             }
+
             .form-card { padding: 1.15rem; }
             .form-card-header { gap: 0.65rem; }
             .page-title { font-size: 1.4rem; }
@@ -470,13 +588,201 @@
             .table-modern thead th, .table-modern tbody td { padding: 0.75rem 0.6rem; font-size: 0.82rem; }
             .chef-stat-chip { padding: 0.45rem 0.8rem; font-size: 0.75rem; }
         }
+
         @media (max-width: 576px) {
+            .notification-dropdown {
+                position: fixed !important;
+                top: auto !important;
+                bottom: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                width: 100vw !important;
+                max-width: 100vw !important;
+                margin: 0 !important;
+                border-radius: 20px 20px 0 0 !important;
+                max-height: 80vh;
+                overflow-y: auto;
+                padding: 0 !important;
+                transform: none !important;
+                box-shadow: 0 -10px 50px rgba(0,0,0,0.3) !important;
+            }
+            .notification-dropdown.show {
+                animation: notifSheetUp 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+            @keyframes notifSheetUp {
+                from { transform: translateY(100%); opacity: 0; }
+                to   { transform: translateY(0); opacity: 1; }
+            }
+            .notification-dropdown .dropdown-header {
+                padding: 1.1rem 1.15rem !important;
+                font-size: 0.9rem !important;
+                position: sticky;
+                top: 0;
+                background: #fff;
+                z-index: 2;
+                border-top-left-radius: 20px;
+                border-top-right-radius: 20px;
+                border-bottom: 2px solid #f1f5f9 !important;
+            }
+            .notification-dropdown .dropdown-item {
+                padding: 1rem 1.15rem !important;
+                font-size: 0.95rem !important;
+                border-radius: 0 !important;
+                margin: 0 !important;
+                border-bottom: 1px solid #f8fafc;
+            }
+            .notification-dropdown .dropdown-item .small,
+            .notification-dropdown .dropdown-item .fw-bold.text-dark.small {
+                font-size: 0.92rem !important;
+            }
+            .notification-dropdown .dropdown-item div[style*="font-size: 0.72rem"],
+            .notification-dropdown .dropdown-item div[style*="font-size: 0.75rem"] {
+                font-size: 0.82rem !important;
+            }
             .stat-card h3 { font-size: 1.4rem !important; }
             .form-card { padding: 1rem; }
+        }
+
+        /* ============================================================
+           TABLES → CARTES sur mobile (plus de scroll horizontal)
+           ============================================================ */
+        @media (max-width: 768px) {
+            .table-responsive {
+                overflow-x: visible !important;
+            }
+
+            .table-modern,
+            .table-modern thead,
+            .table-modern tbody,
+            .table-modern th,
+            .table-modern td,
+            .table-modern tr {
+                display: block !important;
+                width: 100% !important;
+            }
+
+            .table-modern thead {
+                display: none !important;
+            }
+
+            .table-modern tbody tr {
+                margin-bottom: 1rem !important;
+                border: 1.5px solid #e2e8f0 !important;
+                border-radius: 14px !important;
+                padding: 0.85rem 1rem !important;
+                background: #fff !important;
+                box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06) !important;
+                overflow: hidden;
+            }
+
+            .table-modern tbody td {
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+                gap: 0.75rem;
+                padding: 0.65rem 0 !important;
+                border: none !important;
+                border-bottom: 1px dashed #f1f5f9 !important;
+                font-size: 0.88rem !important;
+                background: transparent !important;
+                color: #1e293b;
+            }
+
+            .table-modern tbody td:last-child {
+                border-bottom: none !important;
+            }
+
+            .table-modern tbody td::before {
+                content: attr(data-label);
+                font-weight: 800;
+                color: #64748b;
+                text-transform: uppercase;
+                font-size: 0.68rem;
+                letter-spacing: 0.06em;
+                flex-shrink: 0;
+                white-space: nowrap;
+            }
+
+            .table-modern tbody td > * {
+                text-align: right;
+                word-break: break-word;
+            }
+
+            .table-modern tbody td[data-label="Action"],
+            .table-modern tbody td[data-label="Actions"],
+            .table-modern tbody td[data-label="Action Chef"],
+            .table-modern tbody td[data-label="Action Stock"] {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                padding-top: 0.85rem !important;
+            }
+
+            .table-modern tbody td[data-label="Action"]::before,
+            .table-modern tbody td[data-label="Actions"]::before,
+            .table-modern tbody td[data-label="Action Chef"]::before,
+            .table-modern tbody td[data-label="Action Stock"]::before {
+                margin-bottom: 0.35rem;
+            }
+
+            .table-modern tbody td form {
+                width: 100%;
+                justify-content: stretch !important;
+            }
+
+            .table-modern tbody td form .btn,
+            .table-modern tbody td form .input-group {
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+
+            .table-modern tbody td[colspan] {
+                display: block !important;
+                text-align: center !important;
+                border-bottom: none !important;
+                padding: 2rem 0.5rem !important;
+            }
+            .table-modern tbody td[colspan]::before {
+                display: none !important;
+            }
+
+            .bons-section .table-responsive .table tbody tr {
+                margin-bottom: 1rem !important;
+                border: 1.5px solid #e2e8f0 !important;
+                border-radius: 14px !important;
+                padding: 0.85rem 1rem !important;
+                background: #fff !important;
+            }
+            .bons-section .table-responsive .table tbody td {
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+                padding: 0.65rem 0 !important;
+                border: none !important;
+                border-bottom: 1px dashed #f1f5f9 !important;
+                font-size: 0.88rem !important;
+            }
+            .bons-section .table-responsive .table tbody td::before {
+                content: attr(data-label);
+                font-weight: 800;
+                color: #64748b;
+                text-transform: uppercase;
+                font-size: 0.68rem;
+                letter-spacing: 0.06em;
+                flex-shrink: 0;
+                margin-right: 0.5rem;
+            }
+            .bons-section .table-responsive .table tbody td[data-label="Actions"] {
+                flex-direction: column !important;
+                align-items: stretch !important;
+            }
         }
     </style>
 </head>
 <body>
+{% import '_macros/devis.html.twig' as devisUi %}
+
+{# Compteur global de notifications #}
+{% set totalNotifs = (reunionsDelegation is defined ? reunionsDelegation|length : 0) + (bonsChefService|default([])|length) %}
 
 {# NAVBAR #}
 <nav class="navbar navbar-expand-lg navbar-modern py-3 sticky-top">
@@ -484,18 +790,20 @@
         <a class="navbar-brand navbar-brand-modern text-white d-flex align-items-center" href="#">
             <img src="{{ asset('images/logo.png') }}" alt="Logo Dispromalt" style="height: 40px; width: auto; margin-right: 10px;">
             Dispro<span class="text-primary">malt</span>
-            <span class="fw-light fs-6 text-white-50 ms-2">| Espace Opérationnel</span>
+            <span class="fw-light fs-6 text-white-50 ms-2 d-none d-lg-inline">| Espace Opérationnel</span>
         </a>
         <div class="d-flex align-items-center gap-3">
+
             <div class="dropdown">
-                <button class="notification-bell" type="button" id="notificationsMenu" data-bs-toggle="dropdown" aria-expanded="false">
+                <button class="notification-bell {% if totalNotifs > 0 %}has-notif{% endif %}"
+                        type="button" id="notificationsMenu"
+                        data-bs-toggle="dropdown" data-bs-auto-close="outside" data-notif-open aria-expanded="false"
+                        aria-label="Notifications{% if totalNotifs > 0 %} ({{ totalNotifs }} non lues){% endif %}">
                     <i class="fas fa-bell"></i>
-                    {% set totalNotifs = (reunionsDelegation is defined ? reunionsDelegation|length : 0) + (bonsChefService|default([])|length) %}
-                    {% if totalNotifs > 0 %}
-                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.7rem;">{{ totalNotifs }}</span>
-                    {% endif %}
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" data-notif-badge data-base="{{ totalNotifs }}" {% if totalNotifs == 0 %}hidden{% endif %}>{{ totalNotifs }}</span>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-3 p-2 mt-3" style="width: 340px;">
+                <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-3 p-2 mt-3 notification-dropdown" style="width: 360px;">
+                    {% include '_notifications_section.html.twig' %}
                     {% if bonsChefService|default([])|length > 0 %}
                         <li class="dropdown-header fw-bold text-warning border-bottom pb-2 mb-2">
                             <i class="fas fa-hourglass-half me-2"></i>Bons à valider ({{ bonsChefService|length }})
@@ -531,10 +839,30 @@
                             Aucune réunion planifiée.
                         </li>
                     {% endif %}
+
+                    {# ═════════════════════════════════════════════════════════
+                       ═══ AJOUT WEB PUSH — Toggle notifications navigateur ═══
+                       ═════════════════════════════════════════════════════════ #}
+                    <li><hr class="dropdown-divider my-2"></li>
+                    <li class="push-toggle-item">
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <div class="push-label">
+                                    <i class="fas fa-satellite-dish me-1"></i>Push navigateur
+                                </div>
+                                <div class="push-status is-off" id="pushStatusBadge">
+                                    <i class="fas fa-circle-notch fa-spin me-1"></i>Vérification…
+                                </div>
+                            </div>
+                            <button type="button" id="pushToggleBtn" class="btn btn-primary" disabled>
+                                <i class="fas fa-bell me-1"></i>Activer
+                            </button>
+                        </div>
+                    </li>
+                    {# ═══ FIN AJOUT WEB PUSH ═══ #}
                 </ul>
             </div>
 
-            {# ✅ Bouton Actualiser (navbar) #}
             <button type="button"
                     id="btnRefreshNavbar"
                     class="btn btn-light btn-sm fw-bold px-3 rounded-pill"
@@ -548,7 +876,7 @@
                 <span class="fw-bold">{{ userRole }}</span>
             </div>
             <a href="/logout" class="btn btn-danger btn-sm fw-bold px-3 rounded-pill">
-                <i class="fas fa-sign-out-alt me-1"></i> Déconnexion
+                <i class="fas fa-sign-out-alt me-1"></i> <span class="d-none d-sm-inline">Déconnexion</span>
             </a>
         </div>
     </div>
@@ -649,14 +977,18 @@
     {# CARTE PRINCIPALE À ONGLETS #}
     <div class="main-card">
 
-        {# TOGGLE MOBILE + OVERLAY #}
         <div style="position: relative;">
             <button class="mobile-tab-toggle" type="button" id="mobileTabToggle" aria-expanded="false">
                 <span class="toggle-left">
                     <i class="fas fa-bars"></i>
                     <span id="currentMobileTabLabel">Menu</span>
                 </span>
-                <i class="fas fa-chevron-down"></i>
+                <span class="toggle-right">
+                    {% if totalNotifs > 0 %}
+                        <span class="global-notif-badge" aria-label="{{ totalNotifs }} notifications">{{ totalNotifs }}</span>
+                    {% endif %}
+                    <i class="fas fa-chevron-down"></i>
+                </span>
             </button>
             <div class="mobile-tab-overlay" id="mobileTabOverlay"></div>
         </div>
@@ -795,32 +1127,22 @@
                             <tbody>
                                 {% for devis in devisListe %}
                                     <tr>
-                                        <td class="fw-bold text-secondary">#{{ devis.id }}</td>
-                                        <td class="text-muted small">{{ devis.createdAt|date('d/m/Y') }}</td>
-                                        <td>
+                                        <td data-label="ID" class="fw-bold text-secondary">#{{ devis.id }}</td>
+                                        <td data-label="Date" class="text-muted small">{{ devis.createdAt|date('d/m/Y') }}</td>
+                                        <td data-label="Émetteur">
                                             <span class="badge badge-soft badge-soft-secondary">
                                                 <i class="fas fa-user me-1"></i>{{ devis.user ? devis.user.userIdentifier : devis.createdBy }}
                                             </span>
                                         </td>
-                                        <td class="fw-semibold text-dark">{{ devis.description }}</td>
-                                        <td>
-                                            {% if devis.statut == 'DECAISSE' %}
-                                                <span class="badge badge-soft badge-soft-success"><i class="fas fa-check-double me-1"></i>Décaissé</span>
-                                            {% elseif devis.statut == 'REJETE' %}
-                                                <span class="badge badge-soft badge-soft-danger"><i class="fas fa-ban me-1"></i>Rejeté</span>
-                                            {% elseif devis.statut == 'VALIDÉ_CHEF_SERVICE' %}
-                                                <span class="badge badge-soft badge-soft-info"><i class="fas fa-check-circle me-1"></i>Transmis au DG</span>
-                                            {% elseif devis.statut == 'ATTENTE_DIRECTION' %}
-                                                <span class="badge badge-soft badge-soft-primary"><i class="fas fa-hourglass-half me-1"></i>Chez le DG</span>
-                                            {% else %}
-                                                <span class="badge badge-soft badge-soft-warning"><i class="fas fa-clock me-1"></i>En attente validation</span>
-                                            {% endif %}
+                                        <td data-label="Description" class="fw-semibold text-dark">{{ devis.description }}</td>
+                                        <td data-label="Statut">
+                                            {{ devisUi.statut(devis.statut) }}
                                         </td>
-                                        <td class="text-end font-monospace fw-bold text-dark">
+                                        <td data-label="Montant" class="text-end font-monospace fw-bold text-dark">
                                             {{ devis.montant|number_format(2, ',', ' ') }}
                                             <span class="small text-muted">{{ devis.devise }}</span>
                                         </td>
-                                        <td class="text-center">
+                                        <td data-label="Action Chef" class="text-center">
                                             {% if devis.statut == 'ATTENTE_TRAITEMENT' or devis.statut == 'ATTENTE_CHEF_COMPTA' %}
                                                 <form action="{{ path('app_chef_service_valider_devis', {'id': devis.id}) }}" method="POST" class="d-flex gap-2 justify-content-center align-items-center flex-wrap">
                                                     <div class="input-group input-group-sm" style="max-width: 130px;">
@@ -831,10 +1153,6 @@
                                                         <i class="fas fa-check me-1"></i> Transmettre
                                                     </button>
                                                 </form>
-                                            {% elseif devis.statut == 'VALIDÉ_CHEF_SERVICE' %}
-                                                <span class="badge badge-soft badge-soft-info">
-                                                    <i class="fas fa-check-circle me-1"></i> Transmis au DG
-                                                </span>
                                             {% else %}
                                                 <span class="text-muted small">Non modifiable</span>
                                             {% endif %}
@@ -842,7 +1160,7 @@
                                     </tr>
                                 {% else %}
                                     <tr>
-                                        <td colspan="7">
+                                        <td colspan="7" data-label="">
                                             <div class="empty-state">
                                                 <i class="fas fa-folder-open"></i>
                                                 <div class="fw-bold">Aucun devis dans mon service</div>
@@ -912,29 +1230,26 @@
                                     </thead>
                                     <tbody>
                                         {% for bon in bonsChefService %}
-                                            <tr style="border-bottom:1px solid #f1f5f9;">
-                                                <td style="padding:1rem;font-weight:700;color:#0a0f1e;">
-                                                    #{{ bon.id }}
-                                                </td>
-                                                <td style="padding:1rem;">
+                                            <tr>
+                                                <td data-label="ID" class="fw-bold">#{{ bon.id }}</td>
+                                                <td data-label="Employé">
                                                     <span class="badge" style="background:#e0e7ff;color:#3730a3;padding:.4rem .75rem;border-radius:8px;font-weight:600;">
                                                         <i class="fas fa-user me-1"></i>{{ bon.nomEmploye }}
                                                     </span>
                                                 </td>
-                                                <td style="padding:1rem;">
+                                                <td data-label="Département">
                                                     <span class="badge" style="background:#cffafe;color:#0e7490;padding:.4rem .75rem;border-radius:8px;font-weight:600;">
                                                         {{ bon.departement }}
                                                     </span>
                                                 </td>
-                                                <td style="padding:1rem;color:#64748b;font-size:.85rem;">
+                                                <td data-label="Motif" class="text-muted" style="font-size:.85rem;">
                                                     {{ bon.raison|default(bon.motif|default('—')) }}
                                                 </td>
-                                                <td style="padding:1rem;color:#64748b;font-size:.82rem;">
+                                                <td data-label="Date" class="text-muted" style="font-size:.82rem;">
                                                     {{ bon.dateCreation ? bon.dateCreation|date('d/m/Y H:i') : '—' }}
                                                 </td>
-                                                <td style="padding:1rem;text-align:center;">
+                                                <td data-label="Actions" class="text-center">
                                                     <div class="d-flex justify-content-center gap-2 flex-wrap">
-
                                                         <form action="{{ path('app_chef_service_bon_valider', {'id': bon.id}) }}"
                                                               method="POST"
                                                               class="d-inline"
@@ -1115,7 +1430,6 @@
 
                                         {{ form_rest(formDemande) }}
 
-                                        {# ✅ FIX : afficher TOUTES les erreurs (global + par champ) #}
                                         {% set hasErrors = formDemande.vars.errors|length > 0 %}
                                         {% for child in formDemande.children %}
                                             {% if child.vars.errors|length > 0 %}{% set hasErrors = true %}{% endif %}
@@ -1222,35 +1536,37 @@
                             <tbody>
                                 {% for d in demandes %}
                                     <tr>
-                                        <td class="fw-bold text-secondary">#{{ d.id }}</td>
-                                        <td><span class="badge badge-soft badge-soft-secondary">{{ d.departement }}</span></td>
-                                        <td class="fw-semibold text-dark">{{ d.materiel }}</td>
-                                        <td class="text-center fw-bold text-primary font-monospace">
+                                        <td data-label="ID" class="fw-bold text-secondary">#{{ d.id }}</td>
+                                        <td data-label="Département">
+                                            <span class="badge badge-soft badge-soft-secondary">{{ d.departement }}</span>
+                                        </td>
+                                        <td data-label="Matériel" class="fw-semibold text-dark">{{ d.materiel }}</td>
+                                        <td data-label="Quantité" class="text-primary font-monospace fw-bold">
                                             {% if d.materiel|lower == 'gilet' or d.materiel|lower == 'gilets' %}
                                                 {% set p_dem = (d.quantite / 25)|round(0, 'floor') %}
                                                 {% set r_dem = d.quantite % 25 %}
-                                                <span>{{ p_dem }} pqt(s) {% if r_dem > 0 %}{{ r_dem }} u{% endif %}</span>
+                                                {{ p_dem }} pqt(s) {% if r_dem > 0 %}{{ r_dem }} u{% endif %}
                                             {% else %}
                                                 {{ d.quantite|default('1') }}
                                             {% endif %}
                                         </td>
-                                        <td>
+                                        <td data-label="Statut">
                                             {% if 'attente' in d.statut|lower %}
                                                 <span class="badge badge-soft badge-soft-warning"><i class="fas fa-clock me-1"></i>{{ d.statut }}</span>
                                             {% elseif 'validé chef' in d.statut|lower %}
                                                 <span class="badge badge-soft badge-soft-primary"><i class="fas fa-check-circle me-1"></i>{{ d.statut }}</span>
                                             {% else %}
-                                                <span class="badge badge-soft badge-soft-info"><i class="fas fa-circle me-1" style="font-size: 0.5rem;"></i>{{ d.statut }}</span>
+                                                <span class="badge badge-soft badge-soft-info">{{ d.statut }}</span>
                                             {% endif %}
                                         </td>
                                         {% if isChefService|default(false) %}
-                                            <td class="text-center">
+                                            <td data-label="Action Chef" class="text-center">
                                                 {% if d.statut == 'En attente' %}
                                                     <form action="{{ path('app_chef_service_traiter', {'id': d.id}) }}" method="POST" class="d-inline-flex gap-1">
-                                                        <button type="submit" name="action" value="valider" class="btn btn-sm btn-success fw-bold rounded-pill px-3" title="Valider la demande">
+                                                        <button type="submit" name="action" value="valider" class="btn btn-sm btn-success fw-bold rounded-pill px-3">
                                                             <i class="fas fa-check me-1"></i> Valider
                                                         </button>
-                                                        <button type="submit" name="action" value="rejeter" class="btn btn-sm btn-outline-danger rounded-pill px-2" title="Rejeter"
+                                                        <button type="submit" name="action" value="rejeter" class="btn btn-sm btn-outline-danger rounded-pill px-2"
                                                                 onclick="return confirm('Rejeter cette demande ?');">
                                                             <i class="fas fa-times"></i>
                                                         </button>
@@ -1261,7 +1577,7 @@
                                             </td>
                                         {% endif %}
                                         {% if is_granted('ROLE_STOCK') %}
-                                            <td class="text-center">
+                                            <td data-label="Action Stock" class="text-center">
                                                 <form action="{{ path('app_demande_livrer', {'id': d.id}) }}" method="POST" class="d-inline">
                                                     <button class="btn btn-sm btn-success fw-bold rounded-pill px-3">
                                                         <i class="fas fa-truck me-1"></i> Livrer
@@ -1272,7 +1588,7 @@
                                     </tr>
                                 {% else %}
                                     <tr>
-                                        <td colspan="6">
+                                        <td colspan="6" data-label="">
                                             <div class="empty-state">
                                                 <i class="fas fa-inbox"></i>
                                                 <div class="fw-bold">Aucune demande</div>
@@ -1308,12 +1624,16 @@
                             <tbody>
                                 {% for b in bonsSortie %}
                                     <tr>
-                                        <td class="fw-bold text-secondary">#{{ b.id }}</td>
-                                        <td class="fw-semibold text-dark">{{ b.nomEmploye }}</td>
-                                        <td><span class="badge badge-soft badge-soft-secondary">{{ b.departement }}</span></td>
-                                        <td><span class="badge badge-soft badge-soft-primary"><i class="fas fa-file me-1"></i>{{ b.statut }}</span></td>
+                                        <td data-label="ID" class="fw-bold text-secondary">#{{ b.id }}</td>
+                                        <td data-label="Employé" class="fw-semibold text-dark">{{ b.nomEmploye }}</td>
+                                        <td data-label="Département">
+                                            <span class="badge badge-soft badge-soft-secondary">{{ b.departement }}</span>
+                                        </td>
+                                        <td data-label="État">
+                                            <span class="badge badge-soft badge-soft-primary"><i class="fas fa-file me-1"></i>{{ b.statut }}</span>
+                                        </td>
                                         {% if is_granted('ROLE_COORDON') %}
-                                            <td class="text-center">
+                                            <td data-label="Action" class="text-center">
                                                 <form action="{{ path('app_bon_valider', {'id': b.id}) }}" method="POST" class="d-inline">
                                                     <button class="btn btn-sm btn-success fw-bold rounded-pill px-3">
                                                         <i class="fas fa-pen-fancy me-1"></i> Signer
@@ -1324,7 +1644,7 @@
                                     </tr>
                                 {% else %}
                                     <tr>
-                                        <td colspan="5">
+                                        <td colspan="5" data-label="">
                                             <div class="empty-state">
                                                 <i class="fas fa-file-signature"></i>
                                                 <div class="fw-bold">Aucun bon</div>
@@ -1387,28 +1707,20 @@
                                             {% set mesDevis = devisListe|filter(d => d.user == app.user or d.createdBy == app.user.userIdentifier) %}
                                             {% for devis in mesDevis %}
                                                 <tr>
-                                                    <td class="fw-bold text-secondary">#{{ devis.id }}</td>
-                                                    <td class="text-muted small">{{ devis.createdAt|date('d/m/Y') }}</td>
-                                                    <td class="fw-semibold text-dark">{{ devis.description }}</td>
-                                                    <td>
-                                                        {% if devis.statut == 'DECAISSE' %}
-                                                            <span class="badge badge-soft badge-soft-success"><i class="fas fa-check-double me-1"></i>Décaissé</span>
-                                                        {% elseif devis.statut == 'REJETE' %}
-                                                            <span class="badge badge-soft badge-soft-danger"><i class="fas fa-ban me-1"></i>Rejeté</span>
-                                                        {% elseif devis.statut == 'VALIDÉ_CHEF_SERVICE' %}
-                                                            <span class="badge badge-soft badge-soft-info"><i class="fas fa-check-circle me-1"></i>Validé par le chef</span>
-                                                        {% else %}
-                                                            <span class="badge badge-soft badge-soft-warning"><i class="fas fa-clock me-1"></i>En attente</span>
-                                                        {% endif %}
+                                                    <td data-label="ID" class="fw-bold text-secondary">#{{ devis.id }}</td>
+                                                    <td data-label="Date" class="text-muted small">{{ devis.createdAt|date('d/m/Y') }}</td>
+                                                    <td data-label="Description" class="fw-semibold text-dark">{{ devis.description }}</td>
+                                                    <td data-label="Statut">
+                                                        {{ devisUi.statut(devis.statut) }}
                                                     </td>
-                                                    <td class="text-end font-monospace fw-bold text-dark">
+                                                    <td data-label="Montant" class="font-monospace fw-bold text-dark">
                                                         {{ devis.montant|number_format(2, ',', ' ') }}
                                                         <span class="small text-muted">{{ devis.devise }}</span>
                                                     </td>
                                                 </tr>
                                             {% else %}
                                                 <tr>
-                                                    <td colspan="5">
+                                                    <td colspan="5" data-label="">
                                                         <div class="empty-state">
                                                             <i class="fas fa-folder-open"></i>
                                                             <div class="fw-bold">Aucun devis émis</div>
@@ -1499,7 +1811,6 @@
 
                                         {{ form_rest(formDemande) }}
 
-                                        {# ✅ FIX : afficher TOUTES les erreurs (global + par champ) #}
                                         {% set hasErrors = formDemande.vars.errors|length > 0 %}
                                         {% for child in formDemande.children %}
                                             {% if child.vars.errors|length > 0 %}{% set hasErrors = true %}{% endif %}
@@ -1663,9 +1974,18 @@
             });
         });
 
-        // ============================================================
+        // Fermer le dropdown de notifications après clic sur un onglet
+        document.querySelectorAll('.notification-dropdown [data-bs-toggle="tab"]').forEach(item => {
+            item.addEventListener('click', () => {
+                const dropdownBtn = document.getElementById('notificationsMenu');
+                if (dropdownBtn) {
+                    const dropdown = bootstrap.Dropdown.getInstance(dropdownBtn);
+                    if (dropdown) dropdown.hide();
+                }
+            });
+        });
+
         // Recherche d'articles — select natif Symfony
-        // ============================================================
         document.querySelectorAll('.demande-materiel-input').forEach(champMateriel => {
             const form = champMateriel.closest('form');
             if (!form) return;
@@ -1773,13 +2093,11 @@
 
             attributSelect.addEventListener('change', afficherMachineSelectionnee);
 
-            // Auto-recharger si materiel a déjà une valeur (après re-render POST)
             const valeurInitiale = champMateriel.value.trim();
             if (valeurInitiale.length >= 2) {
                 chargerAttributs(valeurInitiale);
             }
 
-            // Commune obligatoire pour gilets
             if (champDestination) {
                 function verifierCommuneGilet() {
                     const val = champMateriel.value.trim().toLowerCase();
@@ -1829,7 +2147,7 @@
             });
         }
 
-        // Menu mobile (inchangé)
+        // Menu mobile
         (function initMobileMenu() {
             const toggle = document.getElementById('mobileTabToggle');
             const overlay = document.getElementById('mobileTabOverlay');
@@ -1920,5 +2238,255 @@
         })();
     });
 </script>
+
+{# ═══════════════════════════════════════════════════════════════════
+   ═══ AJOUT WEB PUSH — Abonnement aux notifications navigateur  ═══
+   ═══════════════════════════════════════════════════════════════════ #}
+<script>
+(function initWebPush() {
+    'use strict';
+
+    const supportsPush = ('serviceWorker' in navigator) && ('PushManager' in window);
+    const toggleBtn    = document.getElementById('pushToggleBtn');
+    const statusBadge  = document.getElementById('pushStatusBadge');
+
+    if (!supportsPush) {
+        if (toggleBtn) {
+            toggleBtn.disabled = true;
+            toggleBtn.innerHTML = '<i class="fas fa-ban me-1"></i>Non supporté';
+        }
+        if (statusBadge) {
+            statusBadge.className = 'push-status is-off';
+            statusBadge.innerHTML = '<i class="fas fa-times-circle me-1"></i>Navigateur non compatible';
+        }
+        return;
+    }
+
+    let registration        = null;
+    let currentSubscription = null;
+
+    async function getRegistration() {
+        if (registration) return registration;
+        registration = await navigator.serviceWorker.register('/service-worker.js', { scope: '/' });
+        await navigator.serviceWorker.ready;
+        return registration;
+    }
+
+    function setUIOn() {
+        if (toggleBtn) {
+            toggleBtn.disabled = false;
+            toggleBtn.className = 'btn btn-outline-danger';
+            toggleBtn.innerHTML = '<i class="fas fa-bell-slash me-1"></i>Désactiver';
+        }
+        if (statusBadge) {
+            statusBadge.className = 'push-status is-on';
+            statusBadge.innerHTML = '<i class="fas fa-check-circle me-1"></i>Activées sur cet appareil';
+        }
+    }
+
+    function setUIOff(reason) {
+        if (toggleBtn) {
+            toggleBtn.disabled = false;
+            toggleBtn.className = 'btn btn-primary';
+            toggleBtn.innerHTML = '<i class="fas fa-bell me-1"></i>Activer';
+        }
+        if (statusBadge) {
+            if (reason === 'denied') {
+                statusBadge.className = 'push-status is-denied';
+                statusBadge.innerHTML = '<i class="fas fa-times-circle me-1"></i>Bloquées par le navigateur';
+            } else {
+                statusBadge.className = 'push-status is-off';
+                statusBadge.innerHTML = '<i class="fas fa-times-circle me-1"></i>Désactivées';
+            }
+        }
+    }
+
+    async function refreshUI() {
+        try {
+            const reg = await getRegistration();
+            currentSubscription = await reg.pushManager.getSubscription();
+
+            if (currentSubscription && Notification.permission === 'granted') {
+                // Clés VAPID changées côté serveur : l'ancien abonnement ne recevra plus rien,
+                // on le remplace en silence par un abonnement à la nouvelle clé.
+                let publicKey = null;
+                try { publicKey = await fetchPublicKey(); } catch (e) { /* on garde l'état actuel */ }
+                if (cleDifferente(currentSubscription, publicKey)) {
+                    await unsubscribe();
+                    await subscribe();
+                    return;
+                }
+                setUIOn();
+            } else if (Notification.permission === 'denied') {
+                setUIOff('denied');
+            } else {
+                setUIOff();
+            }
+        } catch (e) {
+            console.error('[WebPush] Erreur refresh:', e);
+            setUIOff();
+        }
+    }
+
+    async function subscribe() {
+        if (Notification.permission === 'denied') {
+            alert('Les notifications sont bloquées pour ce site.\n\nPour les réactiver :\n• Chrome/Edge : icône cadenas → Notifications → Autoriser\n• Firefox : icône cadenas → Autoriser\n• Safari : Réglages → Site web → Notifications');
+            return;
+        }
+
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+            setUIOff(perm === 'denied' ? 'denied' : null);
+            return;
+        }
+
+        let publicKey;
+        try {
+            publicKey = await fetchPublicKey();
+        } catch (e) {
+            console.error('[WebPush] Impossible de récupérer la clé VAPID:', e);
+            alert('Erreur : clé VAPID indisponible côté serveur. Contactez l\'administrateur.');
+            return;
+        }
+
+        if (!publicKey) {
+            alert('Erreur : clé publique VAPID manquante dans la config serveur.');
+            return;
+        }
+
+        const reg = await getRegistration();
+
+        // Un abonnement créé avec une ancienne clé VAPID bloque subscribe() (InvalidStateError) :
+        // on le supprime d'abord.
+        const existante = await reg.pushManager.getSubscription();
+        if (existante && cleDifferente(existante, publicKey)) {
+            try {
+                await existante.unsubscribe();
+            } catch (e) {
+                console.warn('[WebPush] Impossible de retirer l\'ancien abonnement:', e);
+            }
+        }
+
+        let sub;
+        try {
+            sub = await reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(publicKey),
+            });
+        } catch (e) {
+            console.error('[WebPush] Échec subscription:', e);
+            alert('Impossible de s\'abonner aux notifications :\n' + e.message);
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/push/subscribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify(sub.toJSON()),
+            });
+            if (!res.ok) {
+                const txt = await res.text();
+                console.error('[WebPush] Erreur enregistrement serveur:', txt);
+                alert('Erreur serveur lors de l\'enregistrement (code ' + res.status + ').');
+                return;
+            }
+        } catch (e) {
+            console.error('[WebPush] Erreur POST /api/push/subscribe:', e);
+            alert('Erreur réseau lors de l\'enregistrement.');
+            return;
+        }
+
+        currentSubscription = sub;
+        setUIOn();
+    }
+
+    async function unsubscribe() {
+        if (!currentSubscription) {
+            try {
+                const reg = await getRegistration();
+                currentSubscription = await reg.pushManager.getSubscription();
+            } catch (e) { /* silencieux */ }
+        }
+        if (!currentSubscription) {
+            setUIOff();
+            return;
+        }
+
+        try {
+            await fetch('/api/push/unsubscribe', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ endpoint: currentSubscription.endpoint }),
+            });
+        } catch (e) {
+            console.warn('[WebPush] Erreur côté serveur (on continue):', e);
+        }
+
+        try {
+            await currentSubscription.unsubscribe();
+        } catch (e) {
+            console.warn('[WebPush] Erreur unsubscribe navigateur:', e);
+        }
+
+        currentSubscription = null;
+        setUIOff();
+    }
+
+    async function fetchPublicKey() {
+        const r = await fetch('/api/push/public-key', { credentials: 'same-origin' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return (await r.json()).publicKey;
+    }
+
+    // Vrai si l'abonnement du navigateur a été créé avec une autre clé VAPID que celle du serveur.
+    function cleDifferente(sub, publicKey) {
+        const actuelle = sub && sub.options && sub.options.applicationServerKey;
+        if (!actuelle || !publicKey) return false;
+        const a = new Uint8Array(actuelle);
+        const b = urlBase64ToUint8Array(publicKey);
+        if (a.length !== b.length) return true;
+        for (let i = 0; i < a.length; i++) {
+            if (a[i] !== b[i]) return true;
+        }
+        return false;
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+        const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+        const base64  = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+        const rawData = atob(base64);
+        const arr     = new Uint8Array(rawData.length);
+        for (let i = 0; i < rawData.length; i++) {
+            arr[i] = rawData.charCodeAt(i);
+        }
+        return arr;
+    }
+
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', async () => {
+            toggleBtn.disabled = true;
+            try {
+                if (currentSubscription) {
+                    await unsubscribe();
+                } else {
+                    await subscribe();
+                }
+            } catch (e) {
+                console.error('[WebPush] Erreur action:', e);
+            } finally {
+                toggleBtn.disabled = false;
+            }
+        });
+    }
+
+    refreshUI();
+})();
+</script>
+{# ═══ FIN AJOUT WEB PUSH ═══ #}
+
+{% include '_notifications.html.twig' with { floating_bell: false, push_button: false } %}
 </body>
 </html>

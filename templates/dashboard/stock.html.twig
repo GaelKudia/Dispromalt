@@ -516,6 +516,7 @@
                             <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
                                 <h5 class="fw-bold text-secondary m-0"><i class="fas fa-warehouse text-success me-2"></i>État Actuel</h5>
                                 <div>
+                                    <a href="{{ path('app_inventaire_index') }}" class="btn btn-warning btn-sm me-1 fw-bold"><i class="fas fa-clipboard-list me-1"></i> Comptage d'inventaire</a>
                                     <button class="btn btn-outline-primary btn-sm me-1" onclick="window.print()"><i class="fas fa-print me-1"></i> Imprimer</button>
                                     <button class="btn btn-outline-success btn-sm" onclick="exportToExcel()"><i class="fas fa-file-excel me-1"></i> Exporter</button>
                                 </div>
@@ -600,9 +601,9 @@
                                                 <td>{{ attr.dimension ?: '-' }}</td>
                                                 <td>{{ attr.article.machine ? attr.article.machine.nom : '-' }}</td>
                                             {% endif %}
-                                            <td><span class="fw-bold">{{ attr.article.quantite }}</span></td>
+                                            <td><span class="fw-bold">{{ attr.quantite }}</span></td>
                                             <td>
-                                                {% if attr.article.quantite <= attr.article.seuilAlerte %}
+                                                {% if attr.quantite <= attr.article.seuilAlerte %}
                                                     <span class="badge bg-warning text-dark">Stock Bas</span>
                                                 {% else %}
                                                     <span class="badge bg-success">Correct</span>
@@ -1070,5 +1071,6 @@
 
     }); // fin DOMContentLoaded
     </script>
+{% include '_notifications.html.twig' %}
 </body>
 </html>

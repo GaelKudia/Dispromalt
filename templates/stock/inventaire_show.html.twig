@@ -1,0 +1,225 @@
+{% extends 'stock/_layout.html.twig' %}
+
+{% block title %}Inventaire {{ inv.numero }}{% endblock %}
+
+{% block body %}
+{% set brouillon = inv.brouillon %}
+
+<div class="page-header d-flex justify-content-between align-items-end flex-wrap gap-3">
+    <div>
+        <div class="page-header-badge"><i class="fas fa-clipboard-list"></i>{{ inv.typeLibelle }}</div>
+        <h1>Inventaire {{ inv.numero }}</h1>
+        <p class="mb-0">
+            Comptage du <strong>{{ inv.dateInventaire|date('d/m/Y') }}</strong> —
+            {% if inv.valide %}<span class="tag tag-success">Validé le {{ inv.dateValidation|date('d/m/Y H:i') }} par {{ inv.validePar ? inv.validePar.userIdentifier : '—' }}</span>
+            {% elseif brouillon %}<span class="tag tag-warn">En cours de comptage — stock gelé</span>
+            {% else %}<span class="tag tag-neutral">Annulé</span>{% endif %}
+            {% if inv.comptageAveugle %}<span class="tag tag-neutral ms-1"><i class="fas fa-eye-slash"></i>Comptage en aveugle</span>{% endif %}
+        </p>
+    </div>
+    <div class="export-bar no-print">
+        <a href="{{ path('app_inventaire_index') }}" class="btn-pro btn-pro-ghost btn-pro-sm"><i class="fas fa-list"></i>Tous les inventaires</a>
+        <a href="{{ path('app_inventaire_feuille', {id: inv.id}) }}" class="btn-pro btn-pro-ghost btn-pro-sm"><i class="fas fa-print"></i>Feuille de comptage</a>
+        {% if is_granted('ROLE_COMPTA') %}
+            <a href="{{ path('app_inventaire_pv', {id: inv.id}) }}" class="btn-pro btn-pro-ghost btn-pro-sm"><i class="fas fa-file-pdf"></i>PV (PDF)</a>
+            <a href="{{ path('app_inventaire_excel', {id: inv.id}) }}" class="btn-pro btn-pro-ghost btn-pro-sm"><i class="fas fa-file-excel"></i>Excel</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="stat-tile is-accent">
+        <div class="stat-label">Lignes</div><div class="stat-value">{{ inv.nbLignes }}</div><div class="stat-hint">Variantes à compter</div></div></div>
+    <div class="col-6 col-lg-3"><div class="stat-tile {{ inv.nbComptees == inv.nbLignes ? 'is-success' : 'is-warning' }}">
+        <div class="stat-label">Comptées</div><div class="stat-value">{{ inv.nbComptees }}</div>
+        <div class="stat-hint">{{ inv.nbLignes - inv.nbComptees }} restante(s)</div></div></div>
+    {% if voirSysteme %}
+        <div class="col-6 col-lg-3"><div class="stat-tile is-accent">
+            <div class="stat-label">Total compté / système</div><div class="stat-value">{{ inv.totalCompte }} / {{ inv.totalSysteme }}</div>
+            <div class="stat-hint">Unités</div></div></div>
+        <div class="col-6 col-lg-3"><div class="stat-tile {{ inv.nbEcarts ? 'is-warning' : 'is-success' }}">
+            <div class="stat-label">Lignes en écart</div><div class="stat-value">{{ inv.nbEcarts }}</div>
+            <div class="stat-hint">À recompter ou justifier</div></div></div>
+    {% endif %}
+</div>
+
+{% if brouillon %}
+    <div class="tabs-pro no-print">
+        <a href="{{ path('app_inventaire_show', {id: inv.id}) }}" class="{{ not vueControle ? 'active' }}"><i class="fas fa-pen me-1"></i>1. Saisie du comptage</a>
+        {% if is_granted('ROLE_COMPTA') %}
+            <a href="{{ path('app_inventaire_show', {id: inv.id, vue: 'controle'}) }}" class="{{ vueControle ? 'active' }}"><i class="fas fa-scale-balanced me-1"></i>2. Contrôle des écarts &amp; validation</a>
+        {% endif %}
+    </div>
+{% endif %}
+
+{# ═══ FILTRES (côté navigateur) ═══ #}
+<div class="d-flex gap-2 flex-wrap mb-3 no-print">
+    <input type="search" id="filtre-texte" class="form-pro" style="max-width:280px" placeholder="Rechercher un article…">
+    <select id="filtre-categorie" class="form-pro" style="max-width:240px">
+        <option value="">Toutes les catégories</option>
+        {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+    </select>
+    <select id="filtre-etat" class="form-pro" style="max-width:220px">
+        <option value="">Toutes les lignes</option>
+        <option value="non-comptee">Non comptées</option>
+        {% if voirSysteme %}<option value="ecart">En écart</option>{% endif %}
+    </select>
+</div>
+
+<form method="POST" action="{{ path('app_inventaire_comptage', {id: inv.id}) }}" id="form-comptage">
+    <input type="hidden" name="_token" value="{{ csrf_token('inventaire_comptage_' ~ inv.id) }}">
+    <input type="hidden" name="vue" value="{{ vueControle ? 'controle' : '' }}">
+
+    <div class="card-pro">
+        <div class="card-pro-body p-0">
+            <div class="table-responsive">
+                <table class="table table-pro align-middle mb-0" id="table-inventaire">
+                    <thead><tr>
+                        <th style="width:50px">N°</th>
+                        <th>Catégorie</th>
+                        <th>Article</th>
+                        <th>Variante</th>
+                        {% if voirSysteme %}<th class="text-end">Qté système</th>{% endif %}
+                        <th class="text-end" style="width:140px">Qté comptée</th>
+                        {% if voirSysteme %}<th class="text-end">Écart</th>{% endif %}
+                        <th style="min-width:200px">Observation</th>
+                        <th class="small">Compté par</th>
+                    </tr></thead>
+                    <tbody>
+                    {% for l in inv.lignes %}
+                        {% set ecart = l.ecart %}
+                        <tr data-categorie="{{ l.categorie }}" data-texte="{{ (l.designation ~ ' ' ~ l.variante)|lower }}"
+                            data-comptee="{{ l.quantiteComptee is not null ? '1' : '0' }}" data-ecart="{{ ecart is not null and ecart != 0 ? '1' : '0' }}"
+                            class="{{ voirSysteme and ecart is not null and ecart != 0 ? 'ligne-ecart' }} {{ l.quantiteComptee is not null ? 'ligne-comptee' }}">
+                            <td class="text-muted">{{ l.position }}</td>
+                            <td class="small text-muted">{{ l.categorie ?? '—' }}</td>
+                            <td class="cell-strong">{{ l.designation }}</td>
+                            <td><span class="tag tag-neutral">{{ l.variante }}</span></td>
+                            {% if voirSysteme %}<td class="num">{{ l.quantiteSysteme }}</td>{% endif %}
+                            <td class="text-end">
+                                {% if brouillon %}
+                                    <input type="number" min="0" step="1" inputmode="numeric" name="qte[{{ l.id }}]" value="{{ l.quantiteComptee }}"
+                                           data-initial="{{ l.quantiteComptee }}" class="form-pro qte-input ms-auto">
+                                {% else %}
+                                    <strong class="num">{{ l.quantiteComptee ?? '—' }}</strong>
+                                {% endif %}
+                            </td>
+                            {% if voirSysteme %}
+                                <td class="num fw-bold {{ ecart is not null and ecart < 0 ? 'text-danger' : (ecart ? 'text-success' : 'text-muted') }}">
+                                    {{ ecart is null ? '—' : (ecart > 0 ? '+' ~ ecart : ecart) }}
+                                </td>
+                            {% endif %}
+                            <td>
+                                {% if brouillon %}
+                                    <input type="text" name="obs[{{ l.id }}]" value="{{ l.observation }}" data-initial="{{ l.observation }}"
+                                           maxlength="255" class="form-pro w-100" placeholder="{{ voirSysteme and ecart ? 'Justifier l\'écart…' : '' }}">
+                                {% else %}
+                                    <span class="small">{{ l.observation }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted">{{ l.comptePar ? l.comptePar.userIdentifier : '' }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% if brouillon %}
+            <div class="sticky-actions d-flex justify-content-between align-items-center flex-wrap gap-2 no-print">
+                <span class="small text-muted"><i class="fas fa-info-circle me-1"></i>Saisissez <strong>0</strong> pour un article absent. Le brouillon peut être enregistré et repris (recomptage possible).</span>
+                <button type="submit" class="btn-pro btn-pro-primary"><i class="fas fa-save"></i>Enregistrer le comptage</button>
+            </div>
+        {% endif %}
+    </div>
+</form>
+
+{% if brouillon and vueControle %}
+    <div class="row g-3 mt-2">
+        <div class="col-lg-7">
+            <div class="card-pro h-100" style="border:2px solid var(--success);">
+                <div class="card-pro-body">
+                    <h5 class="fw-bold"><i class="fas fa-check-double me-2"></i>Valider l'inventaire</h5>
+                    <p class="small mb-2">
+                        {% if inv.ouverture %}
+                            Les quantités comptées deviendront le <strong>stock initial</strong> de chaque article ; une écriture « Stock initial » est passée
+                            au journal pour chaque ligne et la validation devient le point de départ des fiches de stock.
+                        {% else %}
+                            Chaque écart (compté − système) sera passé au journal en ajustement « Inventaire ».
+                        {% endif %}
+                        <strong>Opération irréversible.</strong>
+                    </p>
+                    {% if inv.nbComptees < inv.nbLignes %}
+                        <div class="alert-pro is-warning mb-0"><div class="pt-1">{{ inv.nbLignes - inv.nbComptees }} ligne(s) non comptée(s) : validation impossible.</div></div>
+                    {% elseif not peutValider %}
+                        <div class="alert-pro is-warning mb-0"><div class="pt-1">La validation est réservée au chef comptable (ou à son adjoint). Transmettez-lui le PV pour contrôle.</div></div>
+                    {% else %}
+                        <form method="POST" action="{{ path('app_inventaire_valider', {id: inv.id}) }}"
+                              onsubmit="return confirm('Valider définitivement l\'inventaire {{ inv.numero }} ?{{ inv.nbEcarts ? '\\n' ~ inv.nbEcarts ~ ' ligne(s) en écart seront enregistrées.' : '' }}');">
+                            <input type="hidden" name="_token" value="{{ csrf_token('inventaire_valider_' ~ inv.id) }}">
+                            <button type="submit" class="btn-pro btn-pro-primary"><i class="fas fa-stamp"></i>Valider l'inventaire {{ inv.numero }}</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card-pro h-100" style="border:2px solid var(--danger);">
+                <div class="card-pro-body">
+                    <h5 class="fw-bold"><i class="fas fa-ban me-2"></i>Annuler l'inventaire</h5>
+                    <p class="small mb-2">Aucune quantité n'est modifiée ; le stock est dégelé.</p>
+                    <form method="POST" action="{{ path('app_inventaire_annuler', {id: inv.id}) }}" class="d-flex gap-2"
+                          onsubmit="return confirm('Annuler l\'inventaire {{ inv.numero }} ?');">
+                        <input type="hidden" name="_token" value="{{ csrf_token('inventaire_annuler_' ~ inv.id) }}">
+                        <input type="text" name="motif" class="form-pro flex-grow-1" required maxlength="255" placeholder="Motif obligatoire">
+                        <button type="submit" class="btn-pro btn-pro-ghost text-danger text-nowrap"><i class="fas fa-ban"></i>Annuler</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}
+
+{% if inv.commentaire %}
+    <div class="note small text-muted mt-3"><i class="fas fa-comment me-1"></i>{{ inv.commentaire|nl2br }}</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const rows = document.querySelectorAll('#table-inventaire tbody tr');
+    const txt = document.getElementById('filtre-texte'), cat = document.getElementById('filtre-categorie'), etat = document.getElementById('filtre-etat');
+    function filtrer() {
+        const t = (txt.value || '').toLowerCase().trim(), c = cat.value, e = etat.value;
+        rows.forEach(r => {
+            let ok = (!t || r.dataset.texte.includes(t)) && (!c || r.dataset.categorie === c);
+            if (e === 'non-comptee') ok = ok && r.dataset.comptee === '0';
+            if (e === 'ecart') ok = ok && r.dataset.ecart === '1';
+            r.style.display = ok ? '' : 'none';
+        });
+    }
+    [txt, cat, etat].forEach(el => el && el.addEventListener('input', filtrer));
+
+    // N'envoyer que les lignes modifiées (évite la limite max_input_vars sur les gros inventaires)
+    const form = document.getElementById('form-comptage');
+    let modifie = false;
+    form && form.addEventListener('input', () => { modifie = true; });
+    form && form.addEventListener('submit', () => {
+        rows.forEach(r => {
+            const inputs = r.querySelectorAll('input[data-initial]');
+            const change = Array.from(inputs).some(i => i.value !== (i.dataset.initial || ''));
+            if (!change) inputs.forEach(i => i.disabled = true);
+        });
+        modifie = false;
+    });
+    window.addEventListener('beforeunload', e => { if (modifie) { e.preventDefault(); e.returnValue = ''; } });
+
+    // Entrée = ligne suivante (saisie rapide au clavier)
+    document.querySelectorAll('.qte-input').forEach((inp, i, all) => {
+        inp.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); const n = all[i + 1]; n ? (n.focus(), n.select()) : form.requestSubmit(); }
+        });
+    });
+})();
+</script>
+{% endblock %}

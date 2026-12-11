@@ -854,12 +854,10 @@
                 </a>
 
                 <div class="dropdown">
-                    <button class="notif-btn" type="button" data-bs-toggle="dropdown">
+                    <button class="notif-btn" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-notif-open aria-label="Notifications">
                         <i class="fas fa-bell"></i>
                         {% set totalNotifs = (reunionsDelegation is defined ? reunionsDelegation|length : 0) + (nbAlertesStock|default(0)) + (nbDevisEnRetard|default(0)) %}
-                        {% if totalNotifs > 0 %}
-                            <span class="badge-dot">{{ totalNotifs }}</span>
-                        {% endif %}
+                        <span class="badge-dot" data-notif-badge data-base="{{ totalNotifs }}" {% if totalNotifs == 0 %}hidden{% endif %}>{{ totalNotifs }}</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4 p-2 mt-2" style="width: 340px;">
                         <li class="px-3 py-2 mb-1 border-bottom">
@@ -867,6 +865,7 @@
                                 <i class="fas fa-bell me-2 text-primary"></i>Notifications
                             </span>
                         </li>
+                        {% include '_notifications_section.html.twig' %}
                         {% if nbDevisEnRetard|default(0) > 0 %}
                             <li class="px-3 pt-2 pb-1">
                                 <small class="text-warning fw-bold" style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;">
@@ -1215,11 +1214,6 @@
                 </button>
             </li>
             <li class="nav-item">
-                <button class="nav-link" id="tresorerie-tab" data-bs-toggle="tab" data-bs-target="#tresorerie-pane" type="button">
-                    <i class="fas fa-vault"></i>Trésorerie
-                </button>
-            </li>
-            <li class="nav-item">
                 <button class="nav-link" id="decaissements-tab" data-bs-toggle="tab" data-bs-target="#decaissements-pane" type="button">
                     <i class="fas fa-money-bill-transfer"></i>Décaissements
                     {% if nbDecaissementsTotal|default(0) > 0 %}
@@ -1326,153 +1320,8 @@
                     </div>
                 </div>
 
-                {# ONGLET : TRÉSORERIE #}
-                <div class="tab-pane fade" id="tresorerie-pane" role="tabpanel">
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-6">
-                            <div class="stat-tile is-success">
-                                <div class="stat-icon"><i class="fas fa-dollar-sign"></i></div>
-                                <div class="stat-label">Solde USD disponible</div>
-                                <div class="stat-value">
-                                    {{ soldeUSD|default(0)|number_format(2, ',', ' ') }}
-                                    <small style="font-size:1rem;color:var(--ink-400);font-weight:600;">$</small>
-                                </div>
-                                <div class="stat-hint">Total entrées − sorties en USD</div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="stat-tile is-accent">
-                                <div class="stat-icon"><i class="fas fa-coins"></i></div>
-                                <div class="stat-label">Solde CDF disponible</div>
-                                <div class="stat-value">
-                                    {{ soldeCDF|default(0)|number_format(0, ',', ' ') }}
-                                    <small style="font-size:1rem;color:var(--ink-400);font-weight:600;">FC</small>
-                                </div>
-                                <div class="stat-hint">Total entrées − sorties en CDF</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="card-pro mb-4" style="border: 1px solid var(--ink-200); background: linear-gradient(180deg, var(--ink-50), #fff);">
-                        <div class="card-pro-body">
-                            <div class="section-heading">
-                                <div>
-                                    <h5><i class="fas fa-hand-holding-usd"></i>Nouvelle entrée de fonds</h5>
-                                    <small>Enregistrez une entrée (vente, subvention, recouvrement…)</small>
-                                </div>
-                            </div>
-
-                            {{ form_start(formEntree) }}
-                                <div class="row g-3">
-                                    <div class="col-md-3">
-                                        {{ form_label(formEntree.montant, 'Montant', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
-                                        {{ form_widget(formEntree.montant, {'attr': {'class': 'form-pro w-100'}}) }}
-                                        {{ form_errors(formEntree.montant) }}
-                                    </div>
-                                    <div class="col-md-3">
-                                        {{ form_label(formEntree.devise, 'Devise', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
-                                        {{ form_widget(formEntree.devise, {'attr': {'class': 'form-pro form-select w-100'}}) }}
-                                        {{ form_errors(formEntree.devise) }}
-                                    </div>
-                                    <div class="col-md-6">
-                                        {{ form_label(formEntree.provenance, 'Libellé / Provenance', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
-                                        {{ form_widget(formEntree.provenance, {'attr': {'class': 'form-pro w-100'}}) }}
-                                        {{ form_errors(formEntree.provenance) }}
-                                    </div>
-                                    <div class="col-md-4">
-                                        {{ form_label(formEntree.reference, 'Référence', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
-                                        {{ form_widget(formEntree.reference, {'attr': {'class': 'form-pro w-100'}}) }}
-                                        {{ form_errors(formEntree.reference) }}
-                                    </div>
-                                    <div class="col-md-4">
-                                        {{ form_label(formEntree.categorie, 'Catégorie', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
-                                        {{ form_widget(formEntree.categorie, {'attr': {'class': 'form-pro form-select w-100'}}) }}
-                                        {{ form_errors(formEntree.categorie) }}
-                                    </div>
-                                    <div class="col-md-4">
-                                        {{ form_label(formEntree.dateMouvement, 'Date', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
-                                        {{ form_widget(formEntree.dateMouvement, {'attr': {'class': 'form-pro w-100'}}) }}
-                                        {{ form_errors(formEntree.dateMouvement) }}
-                                    </div>
-                                </div>
-                                <div class="mt-4">
-                                    <button type="submit" class="btn-pro btn-pro-success">
-                                        <i class="fas fa-save"></i>Enregistrer l'entrée
-                                    </button>
-                                </div>
-                            {{ form_end(formEntree) }}
-                        </div>
-                    </div>
-
-                    <div class="card-pro">
-                        <div class="card-pro-body">
-                            <div class="section-heading">
-                                <div>
-                                    <h5><i class="fas fa-list"></i>Historique des mouvements</h5>
-                                    <small>Entrées et sorties de la caisse</small>
-                                </div>
-                            </div>
-
-                            <div class="table-responsive">
-                                <table class="table table-pro">
-                                    <thead>
-                                        <tr>
-                                            <th>Date</th>
-                                            <th>Type</th>
-                                            <th>Montant</th>
-                                            <th>Provenance / Motif</th>
-                                            <th>Catégorie</th>
-                                            <th>Par</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {% for m in mouvements|default([]) %}
-                                            <tr>
-                                                <td class="cell-muted">{{ m.dateMouvement ? m.dateMouvement|date('d/m/Y') : '—' }}</td>
-                                                <td>
-                                                    {% if m.type == 'ENTREE' %}
-                                                        <span class="tag tag-success"><i class="fas fa-arrow-down"></i>Entrée</span>
-                                                    {% else %}
-                                                        <span class="tag tag-danger"><i class="fas fa-arrow-up"></i>Sortie</span>
-                                                    {% endif %}
-                                                </td>
-                                                <td class="cell-strong">
-                                                    {{ m.montant|number_format(2, ',', ' ') }}
-                                                    <span class="cell-muted">{{ m.devise }}</span>
-                                                </td>
-                                                <td>{{ m.provenance }}</td>
-                                                <td><span class="tag tag-neutral">{{ m.categorie ?: '—' }}</span></td>
-                                                <td class="cell-muted">
-                                                    {% if m.effectuePar %}
-                                                        {{ m.effectuePar.userIdentifier|split('@')|first }}
-                                                    {% else %}
-                                                        —
-                                                    {% endif %}
-                                                </td>
-                                            </tr>
-                                        {% else %}
-                                            <tr>
-                                                <td colspan="6">
-                                                    <div class="empty-pro">
-                                                        <i class="fas fa-vault"></i>
-                                                        <div class="title">Aucun mouvement enregistré</div>
-                                                        <div class="sub">Commencez par ajouter une entrée de fonds</div>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
                 {# ═══════════════════════════════════════════════════════════
                    ONGLET : DÉCAISSEMENTS — FILTRÉ COMPTABILITÉ UNIQUEMENT
-                   N'affiche que les décaissements faits par :
-                   ROLE_COMPTA / ROLE_CHEF_COMPTA / ROLE_ADJOINT_CHEF_COMPTA
-                   Les décaissements de la Caisse sont exclus.
                 ═══════════════════════════════════════════════════════════ #}
                 <div class="tab-pane fade" id="decaissements-pane" role="tabpanel">
                     <div class="section-heading">
@@ -1486,7 +1335,6 @@
                         </a>
                     </div>
 
-                    {# 🔒 Bandeau info : périmètre #}
                     <div class="alert alert-info border-0 rounded-3 small mb-3"
                          style="background: rgba(79, 70, 229, 0.06); color: var(--primary-dark);">
                         <i class="fas fa-circle-info me-1"></i>
@@ -1496,7 +1344,6 @@
                         Les décaissements faits par la <strong>Caisse</strong> ne sont pas visibles ici.
                     </div>
 
-                    {# KPIs filtrés compta #}
                     <div class="row g-3 mb-4">
                         <div class="col-6 col-lg-4">
                             <div class="stat-tile is-accent">
@@ -1530,7 +1377,6 @@
                         </div>
                     </div>
 
-                    {# Tableau historique #}
                     <div class="table-responsive">
                         <table class="table table-pro">
                             <thead>
@@ -1709,7 +1555,7 @@
                                             {% elseif devis.statut == 'ATTENTE_CHEF_COMPTABLE' %}
                                                 <span class="tag tag-neutral"><i class="fas fa-user-shield"></i>Chef compta</span>
 
-                                            {% elseif devis.statut == 'ATTENTE_DIR' %}
+                                            {% elseif devis.statut == 'ATTENTE_DIRECTEUR' %}
                                                 {% set viseur = null %}
                                                 {% set dateVisa = null %}
                                                 {% set codeRoleVisa = 'CHEF_COMPTA' %}
@@ -1830,13 +1676,13 @@
                                                         </form>
 
                                                         <form method="POST" action="{{ path('app_devis_aiguiller', {'id': devis.id}) }}"
-                                                              onsubmit="return confirm('⚠️ Confirmer le décaissement direct ?\n\nVérification du solde en cours...');">
+                                                              onsubmit="return confirm('⚠️ Confirmer le décaissement direct ?');">
                                                             <input type="hidden" name="choix_procedure" value="decaisser_direct">
                                                             <button type="submit" class="decision-item">
                                                                 <div class="icon-wrap icon-green"><i class="fas fa-hand-holding-usd"></i></div>
                                                                 <div class="item-text">
                                                                     <strong>Décaissement direct</strong>
-                                                                    <small>Payer immédiatement (vérif. solde)</small>
+                                                                    <small>Payer immédiatement</small>
                                                                 </div>
                                                             </button>
                                                         </form>
@@ -1862,7 +1708,7 @@
                                                     </button>
                                                 </form>
 
-                                            {% elseif devis.statut == 'ATTENTE_DIR' and is_granted('ROLE_DG') %}
+                                            {% elseif devis.statut == 'ATTENTE_DIRECTEUR' and is_granted('ROLE_DG') %}
                                                 <form method="POST" action="{{ path('app_devis_valider_dg', {'id': devis.id}) }}" class="d-flex gap-2 justify-content-end">
                                                     <input type="number" step="0.01" name="nouveau_montant" class="form-pro"
                                                            style="max-width:100px;" value="{{ devis.montant }}" required>
@@ -1928,7 +1774,128 @@
 
                 {# ONGLET 3 : INVENTAIRE #}
                 <div class="tab-pane fade" id="inventaire-pane" role="tabpanel">
-                    <div class="section-heading">
+                    
+                    {# ═══════════════════════════════════════════════════════ #}
+                    {# ✅ SECTION : FICHE DE STOCK (S.I / S.F)                #}
+                    {# ═══════════════════════════════════════════════════════ #}
+                    <div class="card-pro mb-5" style="border: 2px solid var(--primary-light);">
+                        <div class="card-pro-body">
+                            {# ✅ MODIFICATION 1 : bouton Initialiser / Régulariser ajouté à droite du titre #}
+                            <div class="section-heading mb-3">
+                                <div>
+                                    <h5><i class="fas fa-file-invoice"></i>Fiche de Stock (Période)</h5>
+                                    <small>Mouvements comptables : Stock Initial + Entrées − Sorties ± Ajustements = Stock Final</small>
+                                    <br><small>
+                                        {% if ouvertureStock|default(null) %}
+                                            <i class="fas fa-flag-checkered text-success"></i> Stock initial : inventaire
+                                            <a href="{{ path('app_inventaire_show', {id: ouvertureStock.id}) }}">{{ ouvertureStock.numero }}</a>
+                                            du {{ ouvertureStock.dateValidation|date('d/m/Y H:i') }}
+                                        {% else %}
+                                            <i class="fas fa-triangle-exclamation text-warning"></i>
+                                            <strong>Aucun stock initial fixé</strong> — faites l'<a href="{{ path('app_inventaire_index') }}">inventaire d'ouverture</a>.
+                                        {% endif %}
+                                    </small>
+                                </div>
+                                <div class="d-flex gap-2 flex-wrap no-print">
+                                    <a href="{{ path('app_stock_mouvements') }}" class="btn-pro btn-pro-primary btn-pro-sm">
+                                        <i class="fas fa-right-left"></i>Mouvements &amp; exports PDF / Excel
+                                    </a>
+                                    <a href="{{ path('app_inventaire_index') }}" class="btn-pro btn-pro-ghost btn-pro-sm">
+                                        <i class="fas fa-clipboard-list"></i>Inventaire
+                                    </a>
+                                    <a href="{{ path('app_stock_initialisation') }}" class="btn-pro btn-pro-ghost btn-pro-sm">
+                                        <i class="fas fa-magic"></i>Régulariser
+                                    </a>
+                                </div>
+                            </div>
+
+                            {# ✅ FIX : #inventaire-pane pour rester sur l'onglet Stock après génération #}
+                            {# ✅ MODIFICATION 2 : hidden inputs category + subCategory pour préserver les filtres #}
+                            <form method="GET" action="{{ path('app_dashboard') }}#inventaire-pane" class="row g-2 align-items-end mb-4 p-3" style="background:var(--ink-50); border-radius:12px;">
+                                {% if app.request.get('category') %}
+                                    <input type="hidden" name="category" value="{{ app.request.get('category') }}">
+                                {% endif %}
+                                {% if app.request.get('subCategory') %}
+                                    <input type="hidden" name="subCategory" value="{{ app.request.get('subCategory') }}">
+                                {% endif %}
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-bold text-secondary mb-1">Du</label>
+                                    <input type="date" name="fiche_debut" class="form-pro w-100" value="{{ fiche_debut|default('') }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-bold text-secondary mb-1">Au</label>
+                                    <input type="date" name="fiche_fin" class="form-pro w-100" value="{{ fiche_fin|default('') }}">
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="submit" class="btn-pro btn-pro-primary w-100 justify-content-center">
+                                        <i class="fas fa-search"></i>Générer la fiche
+                                    </button>
+                                </div>
+                            </form>
+
+                            {# Tableau de la fiche de stock #}
+                            <div class="table-responsive">
+                                <table class="table table-pro table-bordered align-middle text-center">
+                                    <thead style="background: var(--ink-100);">
+                                        <tr>
+                                            <th class="text-start">Article</th>
+                                            <th>Grammage</th>
+                                            <th>Dimension</th>
+                                            <th>S.I</th>
+                                            <th class="text-danger">Sorties</th>
+                                            <th class="text-success">Entrées</th>
+                                            <th class="text-warning" title="Corrections et régularisations (±)">Ajust.</th>
+                                            <th class="text-primary">S.F</th>
+                                            <th title="Écart entre le stock enregistré et le solde du journal des mouvements">Journal</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for ligne in ficheStock|default([]) %}
+                                            <tr>
+                                                <td class="text-start cell-strong">
+                                                    {{ ligne.article.nom }}
+                                                    {% if ligne.attribut and ligne.attribut.couleur %}
+                                                        <br><small class="text-muted">{{ ligne.attribut.couleur }}</small>
+                                                    {% endif %}
+                                                </td>
+                                                <td>{{ ligne.attribut ? ligne.attribut.grammage|default('—') : '—' }}</td>
+                                                <td>{{ ligne.attribut ? ligne.attribut.dimension|default('—') : '—' }}</td>
+                                                <td class="fw-bold">{{ ligne.stockInitial }}</td>
+                                                {# ✅ FIX : affichage conditionnel pour éviter "-0" et "+0" #}
+                                                <td class="text-danger">{{ ligne.sorties > 0 ? '-' ~ ligne.sorties : '0' }}</td>
+                                                <td class="text-success">{{ ligne.entrees > 0 ? '+' ~ ligne.entrees : '0' }}</td>
+                                                <td class="text-warning">{{ ligne.ajustements|default(0) > 0 ? '+' ~ ligne.ajustements : ligne.ajustements|default(0) }}</td>
+                                                <td class="fw-bold text-primary fs-5">{{ ligne.stockFinal }}</td>
+                                                <td>
+                                                    {% if ligne.ecartJournal|default(0) == 0 %}
+                                                        <span class="text-success" title="Stock enregistré = solde du journal"><i class="fas fa-check-circle"></i></span>
+                                                    {% else %}
+                                                        <a href="{{ path('app_stock_initialisation') }}" class="text-danger fw-bold text-decoration-none"
+                                                           title="Stock enregistré : {{ ligne.attribut.quantite }} — solde du journal : {{ ligne.soldeJournal }}. Cliquez pour régulariser.">
+                                                            <i class="fas fa-exclamation-triangle"></i> {{ ligne.ecartJournal > 0 ? '+' ~ ligne.ecartJournal : ligne.ecartJournal }}
+                                                        </a>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% else %}
+                                            <tr>
+                                                <td colspan="9">
+                                                    <div class="empty-pro">
+                                                        <i class="fas fa-box-open"></i>
+                                                        <div class="title">Aucun mouvement sur cette période</div>
+                                                        <div class="sub">Modifiez les dates pour voir l'historique.</div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    {# FIN SECTION FICHE DE STOCK #}
+
+                    <div class="section-heading mt-5">
                         <div>
                             <h5><i class="fas fa-warehouse"></i>État du stock</h5>
                             <small>Inventaire temps réel des articles</small>
@@ -1943,7 +1910,10 @@
                         </div>
                     </div>
 
+                    {# ✅ MODIFICATION 3 : hidden inputs fiche_debut + fiche_fin pour préserver les dates #}
                     <form method="GET" class="mb-3 d-flex flex-wrap gap-2">
+                        <input type="hidden" name="fiche_debut" value="{{ fiche_debut|default('') }}">
+                        <input type="hidden" name="fiche_fin" value="{{ fiche_fin|default('') }}">
                         <select name="category" class="form-pro form-select" style="max-width:220px;" onchange="this.form.submit()">
                             <option value="">Toutes les catégories</option>
                             {% for cat in categories %}
@@ -1997,9 +1967,9 @@
                                         <td>{{ attr.dimension ?: '—' }}</td>
                                         <td>{{ attr.article.machine ? attr.article.machine.nom : '—' }}</td>
                                     {% endif %}
-                                    <td class="text-center cell-strong">{{ attr.article.quantite }}</td>
+                                    <td class="text-center cell-strong">{{ attr.quantite }}</td>
                                     <td>
-                                        {% if attr.article.quantite <= attr.article.seuilAlerte %}
+                                        {% if attr.quantite <= attr.article.seuilAlerte %}
                                             <span class="tag tag-danger"><span class="dot" style="background:var(--danger);"></span>Bas</span>
                                         {% else %}
                                             <span class="tag tag-success"><span class="dot" style="background:var(--success);"></span>Correct</span>
@@ -2251,9 +2221,29 @@
         });
 
         const urlParams = new URLSearchParams(window.location.search);
+
+        // Si on filtre les devis, on ouvre l'onglet Devis
         if (urlParams.has('date_debut') || urlParams.has('date_fin')) {
             const devisTab = document.querySelector('#devis-tab');
             if (devisTab) bootstrap.Tab.getOrCreateInstance(devisTab).show();
+        }
+
+        // ✅ FIX : si on génère la fiche de stock, on reste sur l'onglet Stock
+        if (urlParams.has('fiche_debut') || urlParams.has('fiche_fin')) {
+            const stockTab = document.querySelector('#inventaire-tab');
+            if (stockTab) bootstrap.Tab.getOrCreateInstance(stockTab).show();
+        }
+
+        // ✅ Filet de sécurité : hash dans l'URL
+        if (window.location.hash === '#inventaire-pane') {
+            const stockTab = document.querySelector('#inventaire-tab');
+            if (stockTab) bootstrap.Tab.getOrCreateInstance(stockTab).show();
+        }
+
+        // ✅ Si on arrive depuis la page d'initialisation, on reste sur l'onglet Stock
+        if (urlParams.has('stock_init') || urlParams.has('initialisation')) {
+            const stockTab = document.querySelector('#inventaire-tab');
+            if (stockTab) bootstrap.Tab.getOrCreateInstance(stockTab).show();
         }
 
         const btn = document.getElementById('show-attributs-btn');
@@ -2306,6 +2296,26 @@
             document.getElementById('motifRejet').focus();
         }, { once: true });
     }
+
+    // ✅ AJOUT : fonction exportToExcel() pour le bouton "Exporter" de la section Stock
+    function exportToExcel() {
+        const table = document.querySelector('#inventaire-pane table');
+        if (!table) return;
+        const rows = Array.from(table.querySelectorAll('tr'));
+        const csv = rows.map(r =>
+            Array.from(r.querySelectorAll('th, td'))
+                 .map(c => '"' + c.innerText.replace(/"/g, '""').trim() + '"')
+                 .join(';')
+        ).join('\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'stock_' + new Date().toISOString().slice(0, 10) + '.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    }
 </script>
+{% include '_notifications.html.twig' with { floating_bell: false } %}
 </body>
 </html>

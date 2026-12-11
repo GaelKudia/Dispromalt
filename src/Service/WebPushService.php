@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Entity\Devis;
 use App\Entity\User;
 use App\Repository\PushSubscriptionRepository;
 use Psr\Log\LoggerInterface;
@@ -16,56 +17,110 @@ class WebPushService
         private readonly LoggerInterface $logger
     ) {}
 
-    /**
-     * Envoie une notification push à tous les navigateurs d'un utilisateur.
-     *
-     * @return int Nombre de notifications envoyées avec succès
-     */
     public function sendNotification(User $user, string $title, string $body, array $options = []): int
     {
         $subscriptions = $this->repository->findBy(['user' => $user]);
-
         if (empty($subscriptions)) {
+            $this->logger->warning('Aucun abonnement push pour cet utilisateur', ['user_id' => $user->getId()]);
             return 0;
         }
 
+        $payload = array_merge(['title' => $title, 'body' => $body], $options);
+        // TTL 24 h : un téléphone en veille ou hors ligne reçoit le message à son réveil
+        // (avec le TTL 0 par défaut, le message était perdu si l'appareil n'était pas joignable).
+        // Urgence haute : livraison immédiate même en mode économie d'énergie (Android Doze).
         $notification = Notification::create()
-            ->setTitle($title)
-            ->setBody($body);
-
-        if (isset($options['icon'])) {
-            $notification = $notification->setIcon($options['icon']);
-        }
-        if (isset($options['badge'])) {
-            $notification = $notification->setBadge($options['badge']);
-        }
-        if (isset($options['data'])) {
-            $notification = $notification->setData($options['data']);
-        }
+            ->withPayload(json_encode($payload))
+            ->withTTL(86400)
+            ->highUrgency();
 
         $sentCount = 0;
-
         foreach ($subscriptions as $entity) {
+            $endpoint = $entity->getEndpoint();
+
+            if (empty($entity->getPublicKey()) || empty($entity->getAuthToken())) {
+                $this->logger->error('Abonnement push incomplet (clés manquantes)', [
+                    'subscription_id' => $entity->getId(),
+                    'endpoint'        => substr((string) $endpoint, 0, 80),
+                ]);
+                continue;
+            }
+
             try {
                 $report = $this->webPush->send($notification, $entity->toWebPushSubscription());
 
                 if ($report->isSuccess()) {
                     $entity->setLastUsedAt(new \DateTimeImmutable());
                     $sentCount++;
+                    $this->logger->info('Notification push envoyée', [
+                        'subscription_id' => $entity->getId(),
+                        'endpoint'        => substr((string) $endpoint, 0, 80),
+                    ]);
                 } elseif ($report->isSubscriptionExpired()) {
                     $this->repository->remove($entity);
-                    $this->logger->info('Abonnement push expiré supprimé', ['endpoint' => $entity->getEndpoint()]);
+                    $this->logger->info('Abonnement push expiré supprimé', [
+                        'endpoint' => substr((string) $endpoint, 0, 80),
+                    ]);
+                } elseif ($report->getStatusCode() === 403) {
+                    // RFC 8292 §4.2 : 403 = la clé VAPID du serveur ne correspond pas à celle de
+                    // l'abonnement (clés changées). Cet abonnement ne recevra plus jamais rien :
+                    // on le supprime, le navigateur se réabonne avec la nouvelle clé.
+                    $this->repository->remove($entity);
+                    $this->logger->warning('Abonnement push créé avec une ancienne clé VAPID supprimé', [
+                        'subscription_id' => $entity->getId(),
+                        'endpoint'        => substr((string) $endpoint, 0, 80),
+                    ]);
+                } else {
+                    $this->logger->error('Échec envoi push (rapport)', [
+                        'subscription_id' => $entity->getId(),
+                        'endpoint'        => substr((string) $endpoint, 0, 80),
+                        'http_status'     => $report->getStatusCode(),
+                        'error_message'   => $report->getErrorMessage(),
+                        'client_error'    => $report->isClientError(),
+                        'server_error'    => $report->isServerError(),
+                        'transport_error' => $report->isTransportError(),
+                        'retryable'       => $report->isRetryable(),
+                    ]);
                 }
             } catch (\Throwable $e) {
-                $this->logger->error('Échec envoi push', [
-                    'endpoint' => $entity->getEndpoint(),
-                    'error' => $e->getMessage(),
+                $this->logger->error('Échec envoi push (exception)', [
+                    'subscription_id' => $entity->getId(),
+                    'endpoint'        => substr((string) $endpoint, 0, 80),
+                    'error'           => $e->getMessage(),
                 ]);
             }
         }
 
         $this->repository->getEntityManager()->flush();
+        $this->logger->info('Bilan envoi push', [
+            'user_id' => $user->getId(),
+            'total'   => count($subscriptions),
+            'success' => $sentCount,
+        ]);
 
         return $sentCount;
+    }
+
+    public function notifyDevisDecaisse(Devis $devis): int
+    {
+        $user = $devis->getUser();
+        if (!$user) {
+            $this->logger->warning('Devis #' . $devis->getId() . ' sans utilisateur, notification ignorée.');
+            return 0;
+        }
+
+        $montant = number_format((float) $devis->getMontant(), 2, ',', ' ') . ' ' . $devis->getDevise();
+        $title   = '💰 Votre devis a été décaissé';
+        $body    = sprintf('Devis #%d — %s. Vous pouvez venir retirer l\'argent à la caisse.', $devis->getId(), $montant);
+
+        return $this->sendNotification($user, $title, $body, [
+            'icon'  => '/assets/images/logo.png',
+            'badge' => '/assets/images/icons/32.png',
+            'data'  => [
+                'type'    => 'devis_decaisse',
+                'devisId' => $devis->getId(),
+                'url'     => '/dashboard?tab=caisse',
+            ],
+        ]);
     }
 }

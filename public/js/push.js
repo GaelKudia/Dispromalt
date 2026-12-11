@@ -41,8 +41,49 @@
         btn.appendChild(text);
     }
 
+    async function fetchPublicKey() {
+        const resp = await fetch('/api/push/public-key', {
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' },
+        });
+        if (!resp.ok) {
+            throw new Error('Impossible de récupérer la clé publique (' + resp.status + ')');
+        }
+        const { publicKey } = await resp.json();
+        if (!publicKey) {
+            throw new Error('Clé VAPID absente côté serveur (WEBPUSH_PUBLIC_KEY).');
+        }
+        return publicKey;
+    }
+
+    async function subscriptionMatchesServerKey(subscription) {
+        const current = subscription.options && subscription.options.applicationServerKey;
+        if (!current) return true; // navigateur qui n'expose pas la clé : on ne peut pas comparer
+        const expected = urlBase64ToUint8Array(await fetchPublicKey());
+        const actual = new Uint8Array(current);
+        return actual.length === expected.length && actual.every((v, i) => v === expected[i]);
+    }
+
+    async function sendSubscription(subscription) {
+        const sendResp = await fetch('/api/push/subscribe', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+            },
+            body: JSON.stringify(subscription.toJSON()),
+        });
+
+        if (!sendResp.ok) {
+            const err = await sendResp.text();
+            throw new Error('Erreur serveur : ' + sendResp.status + ' — ' + err);
+        }
+    }
+
     // Fonction principale déclenchée au clic sur le bouton
-    async function subscribeUser(btn) {
+    // silent = true : réabonnement automatique (pas d'alerte en cas de succès)
+    async function subscribeUser(btn, silent = false) {
         try {
             // 1. Demander la permission
             const permission = await Notification.requestPermission();
@@ -59,14 +100,7 @@
             let subscription = await registration.pushManager.getSubscription();
 
             // 4. Récupérer la clé publique VAPID depuis l'API Symfony
-            const resp = await fetch('/api/push/public-key', {
-                credentials: 'same-origin',
-                headers: { Accept: 'application/json' },
-            });
-            if (!resp.ok) {
-                throw new Error('Impossible de récupérer la clé publique (' + resp.status + ')');
-            }
-            const { publicKey } = await resp.json();
+            const publicKey = await fetchPublicKey();
 
             // 5. S'abonner si pas déjà fait
             if (!subscription) {
@@ -77,27 +111,15 @@
             }
 
             // 6. Envoyer l'abonnement au serveur Symfony
-            const sendResp = await fetch('/api/push/subscribe', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                },
-                body: JSON.stringify(subscription.toJSON()),
-            });
-
-            if (!sendResp.ok) {
-                const err = await sendResp.text();
-                throw new Error('Erreur serveur : ' + sendResp.status + ' — ' + err);
-            }
+            await sendSubscription(subscription);
 
             // 7. Succès : On cache le bouton complètement
             btn.style.display = 'none';
-            alert('✅ Notifications activées avec succès !');
+            if (!silent) alert('✅ Notifications activées avec succès !');
             
         } catch (err) {
             console.error('Erreur push :', err);
+            if (silent) return;
             alert('❌ Erreur lors de l\'activation : ' + err.message);
         }
     }
@@ -116,15 +138,24 @@
             return;
         }
 
-        // Vérifier si l'utilisateur a déjà accordé la permission et s'il est abonné
+        // Vérifier si le navigateur est déjà abonné, et si cet abonnement est encore valable
         try {
             const registration = await navigator.serviceWorker.getRegistration('/');
-            
-            if (registration) {
+
+            if (registration && Notification.permission === 'granted') {
                 const sub = await registration.pushManager.getSubscription();
                 if (sub) {
-                    // L'utilisateur est DÉJÀ abonné : on cache le bouton immédiatement
-                    btn.style.display = 'none';
+                    if (await subscriptionMatchesServerKey(sub)) {
+                        // Abonnement valable : on le (ré)associe à l'utilisateur connecté
+                        // (poste partagé, base réinitialisée…) puis on cache le bouton.
+                        await sendSubscription(sub);
+                        btn.style.display = 'none';
+                        return;
+                    }
+                    // La clé VAPID du serveur a changé : l'ancien abonnement ne peut plus
+                    // recevoir de messages. On le supprime puis on se réabonne en silence.
+                    await sub.unsubscribe();
+                    await subscribeUser(btn, true);
                     return;
                 }
             }

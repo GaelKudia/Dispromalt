@@ -1,0 +1,432 @@
+# ============================================================
+# PR PIPELINE : SAST + SCA + BUILD + DAST
+#
+#   TESTS (PHPUnit)              ─┐
+#   SAST  (Semgrep + Gitleaks)  ─┤
+#   SCA   (composer audit + Trivy fs + SBOM) ─┼─► BUILD (Docker + Trivy image)
+#                                              │        │
+#                                              │        ▼
+#                                              │   DAST (ZAP baseline sur
+#                                              │   l'image lancée dans le CI)
+#                                              ▼
+#                                         PR GATE
+#
+# Le DAST ne touche PAS la production : l'image de la PR est
+# démarrée localement dans le runner avec une MariaDB jetable.
+# ============================================================
+
+name: PR Security Pipeline
+
+on:
+  pull_request:
+    branches:
+      - staging   # audit sécurité des branches de travail
+      - main      # re-vérification lors du merge staging -> main
+  push:
+    branches:
+      - staging   # après merge dans staging : audit + PR auto vers main
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pr-pipeline-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE_REF: dispromalt:pr-${{ github.sha }}
+
+jobs:
+
+  # ==========================================================
+  # 1. SAST
+  # ==========================================================
+  sast-semgrep:
+    name: SAST - Semgrep
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Install Semgrep
+        run: |
+          set -euo pipefail
+          python3 -m pip install --upgrade pip
+          python3 -m pip install semgrep==1.99.0
+
+      - name: Run Semgrep
+        run: |
+          set -euo pipefail
+          semgrep scan \
+            --config auto \
+            --config p/php \
+            --exclude vendor --exclude var --exclude public/assets \
+            --sarif --output semgrep.sarif \
+            --error .
+
+      - name: Upload Semgrep report
+        if: always()
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
+        with:
+          name: sast-semgrep-${{ github.run_id }}
+          path: semgrep.sarif
+          if-no-files-found: ignore
+          retention-days: 7
+
+  sast-gitleaks:
+    name: SAST - Gitleaks (secrets)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ==========================================================
+  # 1 bis. TESTS (PHPUnit : unitaires + intégration MariaDB)
+  # ==========================================================
+  tests:
+    name: Tests - PHPUnit
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    services:
+      mariadb:
+        image: mariadb:10.6
+        env:
+          MARIADB_ROOT_PASSWORD: test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Installation des dépendances et tests
+        run: |
+          set -euo pipefail
+          # Base jetable du service MariaDB ; Doctrine ajoute le suffixe _test (when@test)
+          docker run --rm --network host -v "$PWD":/app -w /app \
+            -e DATABASE_URL="mysql://root:test@127.0.0.1:3306/app?serverVersion=10.6.0-MariaDB&charset=utf8mb4" \
+            --entrypoint sh composer:2 -c '
+              set -e
+              php -v | head -1
+              # gd : exigé par pwa.yaml (pwa.image_processor.gd) ; intl : comme en prod
+              apk add --no-cache $PHPIZE_DEPS libpng-dev libjpeg-turbo-dev freetype-dev icu-dev > /dev/null
+              docker-php-ext-configure gd --with-jpeg --with-freetype > /dev/null
+              docker-php-ext-install -j"$(nproc)" pdo_mysql gd intl > /dev/null
+              composer install --no-interaction --no-progress --prefer-dist --no-scripts --ignore-platform-req=ext-*
+              php bin/console doctrine:database:create --if-not-exists --env=test
+              php vendor/bin/phpunit --testdox
+            '
+
+  # ==========================================================
+  # 2. SCA
+  # ==========================================================
+  sca:
+    name: SCA - Dépendances
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Composer validate
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD":/app -w /app composer:2 \
+            validate --no-check-publish --no-check-all
+
+      - name: Composer audit (advisories PHP)
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD":/app -w /app composer:2 \
+            audit --locked --no-interaction --format=plain
+
+      - name: Trivy SCA (composer.lock, importmap…)
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        env:
+          TRIVY_SKIP_VERSION_CHECK: "true"
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
+          exit-code: "1"
+
+      - name: Génération SBOM (CycloneDX)
+        if: always()
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        env:
+          TRIVY_SKIP_VERSION_CHECK: "true"
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: cyclonedx
+          output: sbom.cdx.json
+
+      - name: Upload SBOM
+        if: always()
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
+        with:
+          name: sca-sbom-${{ github.run_id }}
+          path: sbom.cdx.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ==========================================================
+  # 3. BUILD
+  # ==========================================================
+  build:
+    name: Build - Docker + scan image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Build Docker image
+        run: |
+          set -euo pipefail
+          docker buildx build --pull --load --tag "$IMAGE_REF" .
+          docker image inspect "$IMAGE_REF" > /dev/null
+
+      - name: Symfony lint (Twig, YAML, container)
+        run: |
+          set -euo pipefail
+          docker run --rm "$IMAGE_REF" php bin/console lint:twig templates --env=prod --no-debug
+          docker run --rm "$IMAGE_REF" php bin/console lint:yaml config --parse-tags --env=prod --no-debug
+          docker run --rm "$IMAGE_REF" php bin/console lint:container --env=prod --no-debug
+
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        env:
+          TRIVY_SKIP_VERSION_CHECK: "true"
+        with:
+          image-ref: ${{ env.IMAGE_REF }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          trivyignores: .trivyignore.yaml
+          exit-code: "1"
+
+      - name: Export image for DAST
+        run: |
+          set -euo pipefail
+          docker save "$IMAGE_REF" | gzip > image.tar.gz
+
+      - name: Upload image
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
+        with:
+          name: pr-image-${{ github.run_id }}
+          path: image.tar.gz
+          retention-days: 1
+
+  # ==========================================================
+  # 4. DAST (sur l'image de la PR, dans le runner)
+  # ==========================================================
+  dast:
+    name: DAST - OWASP ZAP baseline
+    runs-on: ubuntu-24.04
+    needs: build
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout (règles ZAP)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Download image
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4.1.8
+        with:
+          name: pr-image-${{ github.run_id }}
+
+      - name: Start MariaDB + application
+        run: |
+          set -euo pipefail
+          docker load < image.tar.gz
+          docker network create dast
+
+          docker run -d --name db --network dast \
+            -e MARIADB_DATABASE=app \
+            -e MARIADB_USER=app \
+            -e MARIADB_PASSWORD=app \
+            -e MARIADB_RANDOM_ROOT_PASSWORD=1 \
+            mariadb:10.6
+
+          for i in $(seq 1 30); do
+            if docker exec db healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1; then
+              echo "MariaDB prête"; break
+            fi
+            sleep 2
+          done
+
+          docker run -d --name app --network dast -p 8080:80 \
+            -e APP_ENV=prod \
+            -e APP_DEBUG=0 \
+            -e APP_SECRET="$(openssl rand -hex 32)" \
+            -e DATABASE_URL="mysql://app:app@db:3306/app?serverVersion=10.4.28-MariaDB&charset=utf8mb4" \
+            -e DEFAULT_URI="http://localhost:8080" \
+            -e MAILER_DSN="null://null" \
+            "$IMAGE_REF"
+
+          docker exec app php bin/console doctrine:migrations:migrate \
+              --no-interaction --allow-no-migration --env=prod \
+            || docker exec app php bin/console doctrine:schema:update --force --complete --env=prod \
+            || echo "::warning::Schéma BDD non initialisé, le DAST continue."
+
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/ | grep -qE '^(2|3|4)'; then
+              echo "Application joignable"; exit 0
+            fi
+            sleep 2
+          done
+
+          echo "::error::Application injoignable"
+          docker logs app
+          exit 1
+
+      - name: OWASP ZAP Baseline Scan
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.14.0
+        with:
+          target: http://localhost:8080
+          rules_file_name: .zap/rules.tsv
+          cmd_options: "-a -j -T 10"
+          allow_issue_writing: false
+          fail_action: false
+
+      - name: Logs applicatifs
+        if: always()
+        run: docker logs app 2>&1 | tail -n 200 || true
+
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
+        with:
+          name: dast-zap-report-${{ github.run_id }}
+          path: |
+            report_html.html
+            report_json.json
+            report_md.md
+          if-no-files-found: warn
+          retention-days: 7
+
+  # ==========================================================
+  # 5. GATE
+  # ==========================================================
+  pr-gate:
+    name: PR Gate
+    runs-on: ubuntu-24.04
+    if: always()
+    needs:
+      - sast-semgrep
+      - sast-gitleaks
+      - tests
+      - sca
+      - build
+      - dast
+    permissions: {}
+    steps:
+      - name: Verify results
+        env:
+          SEMGREP: ${{ needs.sast-semgrep.result }}
+          GITLEAKS: ${{ needs.sast-gitleaks.result }}
+          TESTS: ${{ needs.tests.result }}
+          SCA: ${{ needs.sca.result }}
+          BUILD: ${{ needs.build.result }}
+          DAST: ${{ needs.dast.result }}
+        run: |
+          set -euo pipefail
+          echo "SAST Semgrep  : $SEMGREP"
+          echo "SAST Gitleaks : $GITLEAKS"
+          echo "TESTS         : $TESTS"
+          echo "SCA           : $SCA"
+          echo "BUILD         : $BUILD"
+          echo "DAST          : $DAST"
+          for r in "$SEMGREP" "$GITLEAKS" "$TESTS" "$SCA" "$BUILD" "$DAST"; do
+            if [ "$r" != "success" ]; then
+              echo "❌ PR Gate échoué"; exit 1
+            fi
+          done
+          echo "✅ PR Gate OK"
+
+  # ==========================================================
+  # 6. PROMOTION : staging vert -> PR automatique vers main
+  #
+  # Ne merge JAMAIS : ouvre (ou met à jour) la PR staging -> main.
+  # Le merge vers la production reste manuel.
+  # ==========================================================
+  promote-to-main:
+    name: Ouvrir la PR staging -> main
+    runs-on: ubuntu-24.04
+    needs: pr-gate
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/staging' &&
+      needs.pr-gate.result == 'success'
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Créer ou mettre à jour la PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+
+          BODY="Promotion automatique de \`staging\` vers \`main\` (production).
+
+          ✅ SAST, SCA, Build et DAST sont passés sur \`${SHA}\`.
+          Rapport : ${RUN_URL}
+
+          ⚠️ Merge manuel uniquement, après revue."
+
+          EXISTING="$(gh pr list --base main --head staging --state open --json number --jq '.[0].number // empty')"
+
+          if [ -n "$EXISTING" ]; then
+            gh pr comment "$EXISTING" --body "🔄 staging mis à jour (\`${SHA}\`), pipeline vert : ${RUN_URL}"
+            echo "PR #$EXISTING mise à jour."
+          else
+            gh pr create --base main --head staging \
+              --title "Release : staging -> main" \
+              --body "$BODY"
+          fi

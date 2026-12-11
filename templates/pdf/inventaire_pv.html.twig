@@ -1,0 +1,93 @@
+{% extends 'pdf/_base.html.twig' %}
+
+{% block title %}PV d'inventaire {{ inv.numero }}{% endblock %}
+{% block titre_document %}Procès-verbal d'inventaire — {{ inv.typeLibelle }}{% endblock %}
+
+{% block filigrane %}{% if not inv.valide %}<div class="filigrane">{{ inv.statut == 'ANNULE' ? 'ANNULÉ' : 'PROJET' }}</div>{% endif %}{% endblock %}
+
+{% block reference %}
+    N° <strong>{{ inv.numero }}</strong><br>
+    Date de comptage : <strong>{{ inv.dateInventaire|date('d/m/Y') }}</strong><br>
+    Édité le {{ edite.le|date('d/m/Y à H:i') }}<br>
+    par {{ edite.par }}
+{% endblock %}
+
+{% macro signe(v) %}{% if v is null %}—{% elseif v > 0 %}+{{ v }}{% else %}{{ v }}{% endif %}{% endmacro %}
+
+{% block content %}
+{% import _self as m %}
+
+<table class="meta">
+    <tr><td class="l">Statut</td><td>
+        {% if inv.valide %}
+            <strong>Validé</strong> le {{ inv.dateValidation|date('d/m/Y à H:i') }} par {{ inv.validePar ? inv.validePar.userIdentifier : '—' }}
+        {% elseif inv.statut == 'ANNULE' %}
+            <strong>Annulé</strong> — aucun effet sur le stock
+        {% else %}
+            <strong>Projet en cours de comptage</strong> — chiffres provisoires, sans effet sur le stock
+        {% endif %}
+    </td></tr>
+    <tr><td class="l">Ouvert par</td><td>{{ inv.creePar ? inv.creePar.userIdentifier : '—' }} le {{ inv.createdAt|date('d/m/Y à H:i') }}</td></tr>
+    <tr><td class="l">Méthode</td><td>Comptage physique ligne à ligne{{ inv.comptageAveugle ? ' en aveugle (quantité théorique masquée aux compteurs)' : '' }} ; mouvements de stock gelés pendant le comptage.</td></tr>
+    <tr><td class="l">Effet</td><td>
+        {% if inv.ouverture %}
+            Les quantités comptées constituent le <strong>stock initial</strong> ; la date de validation devient le point de départ des fiches de stock.
+        {% else %}
+            Les écarts (compté − système) sont enregistrés au journal en ajustements « Inventaire ».
+        {% endif %}
+    </td></tr>
+    {% if inv.commentaire %}<tr><td class="l">Commentaire</td><td>{{ inv.commentaire|nl2br }}</td></tr>{% endif %}
+</table>
+
+<table class="synthese">
+    <tr>
+        <td><div class="v">{{ inv.nbLignes }}</div><div class="l">Lignes inventoriées</div></td>
+        <td><div class="v">{{ inv.nbComptees }}</div><div class="l">Lignes comptées</div></td>
+        <td><div class="v">{{ inv.totalSysteme }}</div><div class="l">Total système</div></td>
+        <td><div class="v">{{ inv.totalCompte }}</div><div class="l">Total compté</div></td>
+        <td><div class="v {{ inv.totalCompte - inv.totalSysteme < 0 ? 'neg' : 'pos' }}">{{ m.signe(inv.totalCompte - inv.totalSysteme) }}</div><div class="l">Écart global</div></td>
+        <td><div class="v {{ inv.nbEcarts ? 'neg' : '' }}">{{ inv.nbEcarts }}</div><div class="l">Lignes en écart</div></td>
+    </tr>
+</table>
+
+<h2>Détail par article</h2>
+<table class="data">
+    <thead><tr>
+        <th>N°</th><th>Catégorie</th><th>Article</th><th>Variante</th>
+        <th>Qté système</th><th>Qté comptée</th><th>Écart</th><th>Observation</th><th>Compté par</th><th>Le</th>
+    </tr></thead>
+    <tbody>
+    {% for l in inv.lignes %}
+        <tr class="{{ l.ecart is not null and l.ecart != 0 ? 'ecart' : '' }}">
+            <td class="c">{{ l.position }}</td>
+            <td>{{ l.categorie ?? '—' }}</td>
+            <td>{{ l.designation }}</td>
+            <td>{{ l.variante }}</td>
+            <td class="n">{{ l.quantiteSysteme }}</td>
+            <td class="n"><strong>{{ l.quantiteComptee ?? '—' }}</strong></td>
+            <td class="n {{ l.ecart is not null and l.ecart < 0 ? 'neg' : (l.ecart ? 'pos' : '') }}">{{ m.signe(l.ecart) }}</td>
+            <td class="small">{{ l.observation }}</td>
+            <td class="small">{{ l.comptePar ? l.comptePar.userIdentifier : '' }}</td>
+            <td class="c small">{{ l.dateComptage ? l.dateComptage|date('d/m/Y H:i') : '' }}</td>
+        </tr>
+    {% endfor %}
+    <tr class="total">
+        <td colspan="4">TOTAL</td>
+        <td class="n">{{ inv.totalSysteme }}</td>
+        <td class="n">{{ inv.totalCompte }}</td>
+        <td class="n">{{ m.signe(inv.totalCompte - inv.totalSysteme) }}</td>
+        <td colspan="3">{{ inv.nbEcarts }} ligne(s) en écart</td>
+    </tr>
+    </tbody>
+</table>
+
+<table class="signatures">
+    <tr>
+        <td><div class="t">Compté par (magasin)</div><div class="small muted">Nom, date et signature</div></td>
+        <td><div class="t">Contrôlé par (comptable)</div><div class="small muted">Nom, date et signature</div></td>
+        <td><div class="t">Validé par (chef comptable)</div>
+            <div class="small">{% if inv.valide %}{{ inv.validePar ? inv.validePar.userIdentifier : '' }} — {{ inv.dateValidation|date('d/m/Y H:i') }}{% endif %}</div>
+            <div class="small muted">Signature</div></td>
+    </tr>
+</table>
+{% endblock %}

@@ -74,7 +74,7 @@
         .row-pending { border-left: 4px solid #dc2626; background-color: #fef2f2 !important; }
         .row-pending:hover { background-color: #fee2e2 !important; }
 
-        /* 🔎 FILTRE UNIFIÉ */
+        /* FILTRE UNIFIÉ */
         .filter-bar {
             background: #f8fafc;
             border: 1px solid #e2e8f0;
@@ -85,39 +85,172 @@
         .filter-bar .form-control { font-size: 0.88rem; }
 
         /* ============================================
-           📱 RESPONSIVE NOTIFICATIONS (CENTRÉ SUR MOBILE)
+           RESPONSIVE NOTIFICATIONS (CENTRÉ SUR MOBILE)
         ============================================ */
-        
-        /* Par défaut (Desktop) */
         .notification-dropdown {
             width: 340px;
         }
 
-        /* Sur les téléphones (max 768px) */
         @media (max-width: 768px) {
-            /* On détache le menu de la cloche pour le centrer sur l'écran */
             .notification-dropdown {
                 position: fixed !important;
-                top: 75px !important; /* Juste en dessous de la navbar */
+                top: 75px !important;
                 left: 50% !important;
                 transform: translateX(-50%) !important;
-                width: 92vw !important; /* Prend 92% de la largeur de l'écran */
+                width: 92vw !important;
                 max-width: 380px !important;
-                max-height: 80vh; /* Évite de sortir de l'écran en bas */
+                max-height: 80vh;
                 overflow-y: auto;
                 margin: 0 !important;
                 box-shadow: 0 10px 40px rgba(0,0,0,0.2) !important;
                 border: 1px solid #e2e8f0 !important;
             }
-            
-            /* On réduit légèrement la cloche */
             .notification-bell {
-                width: 38px; 
-                height: 38px; 
+                width: 38px;
+                height: 38px;
             }
             .notification-bell i {
                 font-size: 0.9rem;
             }
+        }
+
+        /* ============================================================
+           TABLES → CARTES sur mobile (plus de scroll horizontal)
+           ============================================================ */
+        @media (max-width: 768px) {
+            .table-responsive {
+                overflow-x: visible !important;
+            }
+
+            .table-modern,
+            .table-modern thead,
+            .table-modern tbody,
+            .table-modern th,
+            .table-modern td,
+            .table-modern tr,
+            .table {
+                display: block !important;
+                width: 100% !important;
+            }
+
+            .table-modern thead,
+            .table thead {
+                display: none !important;
+            }
+
+            .table-modern tbody tr,
+            .table tbody tr {
+                margin-bottom: 1rem !important;
+                border: 1.5px solid #e2e8f0 !important;
+                border-radius: 14px !important;
+                padding: 0.85rem 1rem !important;
+                background: #fff !important;
+                box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06) !important;
+                overflow: hidden;
+            }
+
+            .table-modern tbody tr.row-pending,
+            .table tbody tr.row-pending {
+                border-left: 4px solid #dc2626 !important;
+                background: #fef2f2 !important;
+            }
+
+            .table-modern tbody td,
+            .table tbody td {
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+                gap: 0.75rem;
+                padding: 0.65rem 0 !important;
+                border: none !important;
+                border-bottom: 1px dashed #f1f5f9 !important;
+                font-size: 0.88rem !important;
+                background: transparent !important;
+                color: #1e293b;
+            }
+
+            .table-modern tbody td:last-child,
+            .table tbody td:last-child {
+                border-bottom: none !important;
+            }
+
+            .table-modern tbody td::before,
+            .table tbody td::before {
+                content: attr(data-label);
+                font-weight: 800;
+                color: #64748b;
+                text-transform: uppercase;
+                font-size: 0.68rem;
+                letter-spacing: 0.06em;
+                flex-shrink: 0;
+                white-space: nowrap;
+            }
+
+            .table-modern tbody td > *,
+            .table tbody td > * {
+                text-align: right;
+                word-break: break-word;
+            }
+
+            .table-modern tbody td[data-label="Action Coordon"],
+            .table-modern tbody td[data-label="Action"],
+            .table-modern tbody td[data-label="Actions"],
+            .table tbody td[data-label="Action Coordon"],
+            .table tbody td[data-label="Action"],
+            .table tbody td[data-label="Actions"] {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                padding-top: 0.85rem !important;
+            }
+
+            .table-modern tbody td[data-label="Action Coordon"]::before,
+            .table-modern tbody td[data-label="Action"]::before,
+            .table-modern tbody td[data-label="Actions"]::before,
+            .table tbody td[data-label="Action Coordon"]::before,
+            .table tbody td[data-label="Action"]::before,
+            .table tbody td[data-label="Actions"]::before {
+                margin-bottom: 0.35rem;
+            }
+
+            .table-modern tbody td form,
+            .table tbody td form {
+                width: 100%;
+                justify-content: stretch !important;
+            }
+
+            .table-modern tbody td form .btn,
+            .table-modern tbody td form .input-group,
+            .table tbody td form .btn,
+            .table tbody td form .input-group {
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+
+            .table-modern tbody td[colspan],
+            .table tbody td[colspan] {
+                display: block !important;
+                text-align: center !important;
+                border-bottom: none !important;
+                padding: 2rem 0.5rem !important;
+            }
+            .table-modern tbody td[colspan]::before,
+            .table tbody td[colspan]::before {
+                display: none !important;
+            }
+
+            /* Table dans la collapse alertes : fond légèrement coloré */
+            .alert .table tbody tr {
+                background: #fff !important;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .form-card { padding: 1.15rem; }
+            .hero-banner { padding: 1.25rem 1.15rem; border-radius: 18px; }
+            .hero-banner h1 { font-size: 1.25rem !important; }
+            .stat-card { padding: 1.1rem; }
+            .stat-card h3 { font-size: 1.6rem !important; }
+            .filter-bar { padding: 0.75rem; }
         }
     </style>
 </head>
@@ -131,19 +264,17 @@
         <a class="navbar-brand navbar-brand-modern text-white d-flex align-items-center" href="#">
             <img src="{{ asset('images/logo.png') }}" alt="Logo Dispromalt" style="height: 40px; width: auto; margin-right: 10px;">
             Dispro<span class="text-primary">malt</span>
-            <span class="fw-light fs-6 text-white-50 ms-2">| Coordonnateur</span>
+            <span class="fw-light fs-6 text-white-50 ms-2 d-none d-lg-inline">| Coordonnateur</span>
         </a>
         <div class="d-flex align-items-center gap-3">
             <div class="dropdown">
-                <button class="notification-bell" type="button" id="notificationsMenu" data-bs-toggle="dropdown" aria-expanded="false">
+                <button class="notification-bell" type="button" id="notificationsMenu" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-notif-open aria-expanded="false" aria-label="Notifications">
                     <i class="fas fa-bell"></i>
                     {% set totalNotifsCoordon = (reunionsDelegation is defined ? reunionsDelegation|length : 0) + (nbAlertesStock|default(0)) %}
-                    {% if totalNotifsCoordon > 0 %}
-                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.7rem;">{{ totalNotifsCoordon }}</span>
-                    {% endif %}
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.7rem;" data-notif-badge data-base="{{ totalNotifsCoordon }}" {% if totalNotifsCoordon == 0 %}hidden{% endif %}>{{ totalNotifsCoordon }}</span>
                 </button>
-                {# Notez l'ajout de la classe "notification-dropdown" ici #}
                 <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-3 p-2 mt-3 notification-dropdown">
+                    {% include '_notifications_section.html.twig' %}
                     {% if nbAlertesStock|default(0) > 0 %}
                         <li class="dropdown-header text-danger fw-bold small"><i class="fas fa-exclamation-triangle me-1"></i>Alertes Stock ({{ nbAlertesStock }})</li>
                         {% for art in articlesEnAlerte|slice(0, 5) %}
@@ -176,7 +307,7 @@
                 <span class="fw-bold">{{ userRole|default('Coordonnateur') }}</span>
             </div>
             <a href="/logout" class="btn btn-danger btn-sm fw-bold px-3 rounded-pill">
-                <i class="fas fa-sign-out-alt me-1"></i> Déconnexion
+                <i class="fas fa-sign-out-alt me-1"></i> <span class="d-none d-sm-inline">Déconnexion</span>
             </a>
         </div>
     </div>
@@ -281,7 +412,7 @@
                     <tbody>
                         {% for art in articlesEnAlerte %}
                             <tr>
-                                <td class="ps-3 fw-bold text-dark">
+                                <td data-label="Article" class="ps-3 fw-bold text-dark">
                                     <i class="fas fa-box text-danger me-2"></i>{{ art.nom }}
                                     {% if art.machine is defined and art.machine is not null %}
                                         {% if 'encre' in art.nom|lower or (art.subCategory is defined and art.subCategory and 'encre' in art.subCategory.nom|lower) %}
@@ -292,17 +423,17 @@
                                         {% endif %}
                                     {% endif %}
                                 </td>
-                                <td class="text-center"><span class="badge bg-danger">{{ art.quantite }}</span></td>
-                                <td class="text-center"><span class="badge bg-warning text-dark">{{ art.seuilAlerte }}</span></td>
-                                <td class="text-center">
+                                <td data-label="Stock" class="text-center"><span class="badge bg-danger">{{ art.quantite }}</span></td>
+                                <td data-label="Seuil" class="text-center"><span class="badge bg-warning text-dark">{{ art.seuilAlerte }}</span></td>
+                                <td data-label="Statut réappro" class="text-center">
                                     {% if art.reapprovisionnementEnCours %}
                                         <span class="badge bg-primary"><i class="fas fa-truck-loading me-1"></i>En cours</span>
                                     {% else %}
                                         <span class="badge bg-secondary"><i class="fas fa-hourglass-start me-1"></i>Non lancé</span>
                                     {% endif %}
                                 </td>
-                                <td>{% if art.dateReapprovisionnement %}<strong class="text-primary">{{ art.dateReapprovisionnement|date('d/m/Y') }}</strong>{% else %}<span class="text-muted">—</span>{% endif %}</td>
-                                <td class="text-muted small">{{ art.dateSignalementAlerte ? art.dateSignalementAlerte|date('d/m/Y H:i') : '—' }}</td>
+                                <td data-label="Date prévue">{% if art.dateReapprovisionnement %}<strong class="text-primary">{{ art.dateReapprovisionnement|date('d/m/Y') }}</strong>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                                <td data-label="Signalé le" class="text-muted small">{{ art.dateSignalementAlerte ? art.dateSignalementAlerte|date('d/m/Y H:i') : '—' }}</td>
                             </tr>
                         {% endfor %}
                     </tbody>
@@ -373,7 +504,6 @@
                         </div>
                     </div>
 
-                    {# 🔎 FILTRE #}
                     <form method="GET" action="{{ path('app_dashboard') }}" class="filter-bar row g-2 align-items-end mb-4">
                         <input type="hidden" name="tab" value="devis">
                         <div class="col-md-4">
@@ -401,30 +531,31 @@
                             <tbody>
                                 {% for devis in devisListe %}
                                     <tr class="{% if devis.statut == 'VALIDÉ_CHEF_SERVICE' %}row-pending{% endif %}">
-                                        <td class="fw-bold text-secondary">#{{ devis.id }}</td>
-                                        <td class="text-muted small">{{ devis.createdAt|date('d/m/Y') }}</td>
-                                        <td><span class="badge badge-soft badge-soft-secondary"><i class="fas fa-user me-1"></i>{{ devis.user ? devis.user.userIdentifier : devis.createdBy }}</span></td>
-                                        <td>
+                                        <td data-label="ID" class="fw-bold text-secondary">#{{ devis.id }}</td>
+                                        <td data-label="Date" class="text-muted small">{{ devis.createdAt|date('d/m/Y') }}</td>
+                                        <td data-label="Émetteur"><span class="badge badge-soft badge-soft-secondary"><i class="fas fa-user me-1"></i>{{ devis.user ? devis.user.userIdentifier : devis.createdBy }}</span></td>
+                                        <td data-label="Département">
                                             {% if devis.user and devis.user.service %}
                                                 <span class="badge badge-soft badge-soft-info"><i class="fas fa-building me-1"></i>{{ devis.user.service.nom }}</span>
                                             {% else %}
                                                 <span class="badge badge-soft badge-soft-secondary">—</span>
                                             {% endif %}
                                         </td>
-                                        <td class="fw-semibold text-dark">{{ devis.description }}</td>
-                                        <td>
-    {% if devis.statut == 'VALIDÉ_CHEF_SERVICE' %}<span class="badge badge-soft badge-soft-danger"><i class="fas fa-hourglass-half me-1"></i>À arbitrer</span>
-    {% elseif devis.statut == 'ATTENTE_COMPTA' %}<span class="badge badge-soft badge-soft-primary"><i class="fas fa-arrow-right me-1"></i>Chez le Comptable</span>
-    {% elseif devis.statut == 'ATTENTE_CHEF_SERVICE' %}<span class="badge badge-soft badge-soft-warning"><i class="fas fa-user-tie me-1"></i>Chez le Chef Compta</span>
-    {% elseif devis.statut == 'ATTENTE_DIR' %}<span class="badge badge-soft badge-soft-primary"><i class="fas fa-gavel me-1"></i>Chez le DG</span>
-    {% elseif devis.statut == 'ATTENTE_CAISSE' %}<span class="badge badge-soft badge-soft-info"><i class="fas fa-cash-register me-1"></i>Chez la Caisse</span>
-    {% elseif devis.statut == 'ATTENTE_DECAISSEMENT' %}<span class="badge badge-soft badge-soft-warning"><i class="fas fa-hand-holding-usd me-1"></i>À décaisser</span>
-    {% elseif devis.statut == 'DECAISSE' %}<span class="badge badge-soft badge-soft-success"><i class="fas fa-check-double me-1"></i>Décaissé</span>
-    {% elseif devis.statut == 'REJETE' %}<span class="badge badge-soft badge-soft-danger"><i class="fas fa-ban me-1"></i>Rejeté</span>
-    {% else %}<span class="badge badge-soft badge-soft-secondary">{{ devis.statut }}</span>
-    {% endif %}
-</td><td class="text-end font-monospace fw-bold text-dark">{{ devis.montant|number_format(2, ',', ' ') }} <span class="small text-muted">{{ devis.devise }}</span></td>
-                                        <td class="text-center">
+                                        <td data-label="Description" class="fw-semibold text-dark">{{ devis.description }}</td>
+                                        <td data-label="Statut">
+                                            {% if devis.statut == 'VALIDÉ_CHEF_SERVICE' %}<span class="badge badge-soft badge-soft-danger"><i class="fas fa-hourglass-half me-1"></i>À arbitrer</span>
+                                            {% elseif devis.statut == 'ATTENTE_COMPTA' %}<span class="badge badge-soft badge-soft-primary"><i class="fas fa-arrow-right me-1"></i>Chez le Comptable</span>
+                                            {% elseif devis.statut == 'ATTENTE_CHEF_COMPTABLE' %}<span class="badge badge-soft badge-soft-warning"><i class="fas fa-user-tie me-1"></i>Chez le Chef Compta</span>
+                                            {% elseif devis.statut == 'ATTENTE_DIRECTEUR' %}<span class="badge badge-soft badge-soft-primary"><i class="fas fa-gavel me-1"></i>Chez le DG</span>
+                                            {% elseif devis.statut == 'ATTENTE_CAISSE' %}<span class="badge badge-soft badge-soft-info"><i class="fas fa-cash-register me-1"></i>Chez la Caisse</span>
+                                            {% elseif devis.statut == 'ATTENTE_DECAISSEMENT' %}<span class="badge badge-soft badge-soft-warning"><i class="fas fa-hand-holding-usd me-1"></i>À décaisser</span>
+                                            {% elseif devis.statut == 'DECAISSE' %}<span class="badge badge-soft badge-soft-success"><i class="fas fa-check-double me-1"></i>Décaissé</span>
+                                            {% elseif devis.statut == 'REJETE' %}<span class="badge badge-soft badge-soft-danger"><i class="fas fa-ban me-1"></i>Rejeté</span>
+                                            {% else %}<span class="badge badge-soft badge-soft-secondary">{{ devis.statut }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td data-label="Montant" class="text-end font-monospace fw-bold text-dark">{{ devis.montant|number_format(2, ',', ' ') }} <span class="small text-muted">{{ devis.devise }}</span></td>
+                                        <td data-label="Action Coordon" class="text-center">
                                             {% if devis.statut == 'VALIDÉ_CHEF_SERVICE' %}
                                                 <form action="{{ path('app_coordonnateur_valider_devis', {'id': devis.id}) }}" method="POST" class="d-flex gap-2 justify-content-center align-items-center flex-wrap">
                                                     <div class="input-group input-group-sm" style="max-width: 130px;">
@@ -445,7 +576,7 @@
                                     </tr>
                                 {% else %}
                                     <tr>
-                                        <td colspan="8">
+                                        <td colspan="8" data-label="">
                                             <div class="empty-state">
                                                 <i class="fas fa-folder-open"></i>
                                                 <div class="fw-bold">Aucun devis sur cette période</div>
@@ -470,7 +601,6 @@
                         </div>
                     </div>
 
-                    {# 🔎 FILTRE #}
                     <form method="GET" action="{{ path('app_dashboard') }}" class="filter-bar row g-2 align-items-end mb-4">
                         <input type="hidden" name="tab" value="validation">
                         <div class="col-md-4">
@@ -506,15 +636,15 @@
                                     {% if demande.statut == 'Validé Chef' %}
                                         {% set hasPending = true %}
                                         <tr class="row-pending">
-                                            <td class="fw-bold text-secondary">#{{ demande.id }}</td>
-                                            <td><span class="badge badge-soft badge-soft-secondary">{{ demande.demandeur ? demande.demandeur.userIdentifier : 'Inconnu' }}</span></td>
-                                            <td class="fw-semibold text-dark">{{ demande.materiel }}</td>
-                                            <td class="text-center fw-bold text-primary font-monospace">{{ demande.quantite ?? 1 }}</td>
-                                            <td><span class="badge badge-soft badge-soft-secondary">{{ demande.departement }}</span></td>
-                                            <td class="text-muted small">{{ demande.createdAt ? demande.createdAt|date('d/m/Y H:i') : '' }}</td>
-                                            <td class="text-center">
+                                            <td data-label="ID" class="fw-bold text-secondary">#{{ demande.id }}</td>
+                                            <td data-label="Demandeur"><span class="badge badge-soft badge-soft-secondary">{{ demande.demandeur ? demande.demandeur.userIdentifier : 'Inconnu' }}</span></td>
+                                            <td data-label="Matériel" class="fw-semibold text-dark">{{ demande.materiel }}</td>
+                                            <td data-label="Quantité" class="text-primary font-monospace fw-bold">{{ demande.quantite ?? 1 }}</td>
+                                            <td data-label="Département"><span class="badge badge-soft badge-soft-secondary">{{ demande.departement }}</span></td>
+                                            <td data-label="Date" class="text-muted small">{{ demande.createdAt ? demande.createdAt|date('d/m/Y H:i') : '' }}</td>
+                                            <td data-label="Statut" class="text-center">
                                                 <span class="badge badge-soft badge-soft-primary">
-                                                    <i class="fas fa-hourglass-half me-1"></i>En attente de la comptabilité
+                                                    <i class="fas fa-hourglass-half me-1"></i>En attente comptabilité
                                                 </span>
                                             </td>
                                         </tr>
@@ -523,7 +653,7 @@
 
                                 {% if not hasPending %}
                                     <tr>
-                                        <td colspan="7">
+                                        <td colspan="7" data-label="">
                                             <div class="empty-state">
                                                 <i class="fas fa-check-circle" style="color:#10b981;"></i>
                                                 <div class="fw-bold">Aucune demande en attente sur cette période</div>
@@ -567,25 +697,24 @@
                                     {% if bon.statut == 'Créé' %}
                                         {% set hasBons = true %}
                                         <tr class="row-pending">
-                                            <td class="fw-bold text-secondary">#{{ bon.id }}</td>
-                                            <td>
+                                            <td data-label="ID" class="fw-bold text-secondary">#{{ bon.id }}</td>
+                                            <td data-label="Employé">
                                                 <span class="badge badge-soft badge-soft-secondary">
                                                     <i class="fas fa-user me-1"></i>{{ bon.nomEmploye }}
                                                 </span>
                                             </td>
-                                            <td><span class="badge badge-soft badge-soft-info">{{ bon.departement }}</span></td>
-                                            <td class="fw-semibold text-dark">
+                                            <td data-label="Département"><span class="badge badge-soft badge-soft-info">{{ bon.departement }}</span></td>
+                                            <td data-label="Motif" class="fw-semibold text-dark">
                                                 {{ bon.raison|default(bon.motif|default('—')) }}
                                             </td>
-                                            <td class="text-muted small">{{ bon.dateCreation ? bon.dateCreation|date('d/m/Y H:i') : '—' }}</td>
-                                            <td>
+                                            <td data-label="Date" class="text-muted small">{{ bon.dateCreation ? bon.dateCreation|date('d/m/Y H:i') : '—' }}</td>
+                                            <td data-label="Statut">
                                                 <span class="badge badge-soft badge-soft-danger">
                                                     <i class="fas fa-hourglass-half me-1"></i>En attente
                                                 </span>
                                             </td>
-                                            <td class="text-center">
-                                                <div class="d-flex justify-content-center gap-1">
-                                                    {# ✅ ACCORDER #}
+                                            <td data-label="Action" class="text-center">
+                                                <div class="d-flex justify-content-center gap-1 flex-wrap">
                                                     <form action="{{ path('app_bon_valider', {'id': bon.id}) }}" method="post" class="d-inline"
                                                           onsubmit="return confirm('Accorder ce bon de sortie ?');">
                                                         <button type="submit" class="btn btn-sm btn-success fw-bold rounded-pill px-3">
@@ -593,7 +722,6 @@
                                                         </button>
                                                     </form>
 
-                                                    {# ❌ REJETER #}
                                                     <form action="{{ path('app_bon_rejeter', {'id': bon.id}) }}" method="post" class="d-inline"
                                                           onsubmit="return confirm('Rejeter ce bon de sortie ?');">
                                                         <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
@@ -608,7 +736,7 @@
 
                                 {% if not hasBons %}
                                     <tr>
-                                        <td colspan="7">
+                                        <td colspan="7" data-label="">
                                             <div class="empty-state">
                                                 <i class="fas fa-check-circle" style="color:#10b981;"></i>
                                                 <div class="fw-bold">Aucun bon de sortie en attente</div>
@@ -637,11 +765,11 @@
                                         {% if bon.statut == 'Validé Coordon' or bon.statut == 'Rejeté Coordon' or bon.statut == 'Sortie effective' %}
                                             {% set hasHistory = true %}
                                             <tr>
-                                                <td class="fw-bold text-secondary">#{{ bon.id }}</td>
-                                                <td>{{ bon.nomEmploye }}</td>
-                                                <td><span class="badge badge-soft badge-soft-secondary">{{ bon.departement }}</span></td>
-                                                <td class="text-muted small">{{ bon.dateCreation ? bon.dateCreation|date('d/m/Y H:i') : '—' }}</td>
-                                                <td>
+                                                <td data-label="ID" class="fw-bold text-secondary">#{{ bon.id }}</td>
+                                                <td data-label="Employé">{{ bon.nomEmploye }}</td>
+                                                <td data-label="Département"><span class="badge badge-soft badge-soft-secondary">{{ bon.departement }}</span></td>
+                                                <td data-label="Date" class="text-muted small">{{ bon.dateCreation ? bon.dateCreation|date('d/m/Y H:i') : '—' }}</td>
+                                                <td data-label="Statut final">
                                                     {% if bon.statut == 'Validé Coordon' %}
                                                         <span class="badge badge-soft badge-soft-success"><i class="fas fa-check me-1"></i>Accordé</span>
                                                     {% elseif bon.statut == 'Rejeté Coordon' %}
@@ -655,7 +783,7 @@
                                     {% endfor %}
                                     {% if not hasHistory %}
                                         <tr>
-                                            <td colspan="5">
+                                            <td colspan="5" data-label="">
                                                 <div class="empty-state"><i class="fas fa-inbox"></i><div class="fw-bold">Aucun bon traité</div></div>
                                             </td>
                                         </tr>
@@ -677,7 +805,6 @@
                         </div>
                     </div>
 
-                    {# 🔎 FILTRE UNIFIÉ #}
                     <form method="GET" action="{{ path('app_dashboard') }}" class="filter-bar row g-2 align-items-end mb-4">
                         <input type="hidden" name="tab" value="report">
                         <div class="col-md-4">
@@ -705,11 +832,11 @@
                             <tbody>
                                 {% for rg in rapportGlobal %}
                                     <tr>
-                                        <td class="text-muted small font-monospace">{{ rg.createdAt|date('d/m/Y H:i') }}</td>
-                                        <td><span class="badge badge-soft badge-soft-secondary">{{ rg.departement }}</span></td>
-                                        <td><span class="badge badge-soft badge-soft-secondary">{{ rg.localisation|default('Direction')|upper }}</span></td>
-                                        <td class="fw-semibold text-dark">{{ rg.materiel }}</td>
-                                        <td class="text-center fw-bold font-monospace">
+                                        <td data-label="Date" class="text-muted small font-monospace">{{ rg.createdAt|date('d/m/Y H:i') }}</td>
+                                        <td data-label="Département"><span class="badge badge-soft badge-soft-secondary">{{ rg.departement }}</span></td>
+                                        <td data-label="Origine"><span class="badge badge-soft badge-soft-secondary">{{ rg.localisation|default('Direction')|upper }}</span></td>
+                                        <td data-label="Article" class="fw-semibold text-dark">{{ rg.materiel }}</td>
+                                        <td data-label="Quantité" class="text-center fw-bold font-monospace">
                                             {% if rg.materiel|lower == 'gilet' or rg.materiel|lower == 'gilets' %}
                                                 {% set p_rep = (rg.quantite / 25)|round(0, 'floor') %}
                                                 {% set r_rep = rg.quantite % 25 %}
@@ -718,8 +845,8 @@
                                                 {{ rg.quantite }}
                                             {% endif %}
                                         </td>
-                                        <td class="fw-bold text-secondary"><i class="fas fa-map-marker-alt text-primary me-1"></i>{{ rg.destination|default('Dépôt central')|upper }}</td>
-                                        <td class="text-center">
+                                        <td data-label="Destination" class="fw-bold text-secondary"><i class="fas fa-map-marker-alt text-primary me-1"></i>{{ rg.destination|default('Dépôt central')|upper }}</td>
+                                        <td data-label="État" class="text-center">
                                             {% if rg.statut == 'Livré par le Stock' %}
                                                 <span class="badge badge-soft badge-soft-success"><i class="fas fa-check me-1"></i>Confirmée</span>
                                             {% else %}
@@ -729,7 +856,7 @@
                                     </tr>
                                 {% else %}
                                     <tr>
-                                        <td colspan="7">
+                                        <td colspan="7" data-label="">
                                             <div class="empty-state">
                                                 <i class="fas fa-inbox"></i>
                                                 <div class="fw-bold">Aucun mouvement trouvé</div>
@@ -832,5 +959,6 @@
         });
     });
 </script>
+{% include '_notifications.html.twig' with { floating_bell: false } %}
 </body>
 </html>

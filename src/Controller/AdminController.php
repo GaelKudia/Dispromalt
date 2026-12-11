@@ -28,6 +28,10 @@ use App\Repository\VisiteRepository;
 use App\Repository\DevisRepository;
 use App\Repository\MouvementCaisseRepository;
 
+use App\Entity\MouvementStock;
+use App\Exception\StockException;
+use App\Service\StockMovementService;
+
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -930,7 +934,7 @@ class AdminController extends AbstractController
     // ═══════════════════════════════════════════════════════════
     #[Route('/admin/article/{id}/edit', name: 'app_admin_article_edit', methods: ['POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function editArticle(Request $request, Article $article, EntityManagerInterface $em): Response
+    public function editArticle(Request $request, Article $article, EntityManagerInterface $em, StockMovementService $stockService): Response
     {
         $token = (string) $request->request->get('_token', '');
         if (!$this->isCsrfTokenValid('edit_article_' . $article->getId(), $token)) {
@@ -953,12 +957,38 @@ class AdminController extends AbstractController
             return $this->redirectToRoute('app_admin_dashboard', ['_fragment' => 'pane-stock']);
         }
 
+        // Traçabilité : une quantité modifiée n'est plus écrasée directement, elle passe
+        // par le journal (AJUSTEMENT / CORRECTION signé par l'admin).
+        $ancienneQuantite = (int) ($article->getQuantite() ?? 0);
+        if ($quantite !== $ancienneQuantite) {
+            if ($article->getAttributs()->count() > 1) {
+                $this->addFlash('danger', '❌ « ' . $article->getNom() . ' » a plusieurs variantes : '
+                    . 'la quantité ne peut pas être corrigée globalement. Utilisez un réapprovisionnement ou la régularisation par variante.');
+                return $this->redirectToRoute('app_admin_dashboard', ['_fragment' => 'pane-stock']);
+            }
+            try {
+                $stockService->record(
+                    $article,
+                    null,
+                    MouvementStock::TYPE_AJUSTEMENT,
+                    MouvementStock::MOTIF_CORRECTION,
+                    $quantite,
+                    $this->getUser(),
+                    'Correction admin — article #' . $article->getId(),
+                    sprintf('Quantité corrigée par l\'administrateur : %d → %d', $ancienneQuantite, $quantite)
+                );
+            } catch (StockException $e) {
+                $this->addFlash('danger', '❌ ' . $e->getMessage());
+                return $this->redirectToRoute('app_admin_dashboard', ['_fragment' => 'pane-stock']);
+            }
+        }
+
         $article->setNom($nom);
-        $article->setQuantite($quantite);
         $article->setSeuilAlerte($seuil);
 
         $em->flush();
-        $this->addFlash('success', '📝 Article « ' . $nom . ' » mis à jour.');
+        $this->addFlash('success', '📝 Article « ' . $nom . ' » mis à jour.'
+            . ($quantite !== $ancienneQuantite ? ' Correction de quantité enregistrée au journal.' : ''));
         return $this->redirectToRoute('app_admin_dashboard', ['_fragment' => 'pane-stock']);
     }
 
@@ -969,6 +999,34 @@ class AdminController extends AbstractController
         $token = (string) $request->request->get('_token', '');
         if (!$this->isCsrfTokenValid('delete_article_' . $article->getId(), $token)) {
             $this->addFlash('danger', '❌ Token CSRF invalide.');
+            return $this->redirectToRoute('app_admin_dashboard', ['_fragment' => 'pane-stock']);
+        }
+
+        // Traçabilité : supprimer l'article effacerait son journal (ON DELETE CASCADE).
+        $nbMouvements = $em->getRepository(MouvementStock::class)->count(['article' => $article]);
+        if ($nbMouvements > 0) {
+            $this->addFlash('danger', sprintf(
+                '❌ Suppression refusée : « %s » possède %d mouvement(s) de stock au journal. '
+                . 'Un article ayant un historique doit être conservé pour la traçabilité (mettez sa quantité à 0 par une correction).',
+                $article->getNom(),
+                $nbMouvements
+            ));
+            return $this->redirectToRoute('app_admin_dashboard', ['_fragment' => 'pane-stock']);
+        }
+
+        $nbLignesInventaire = (int) $em->createQueryBuilder()
+            ->select('COUNT(l.id)')
+            ->from(\App\Entity\LigneInventaire::class, 'l')
+            ->join('l.attribut', 'attr')
+            ->where('attr.article = :article')
+            ->setParameter('article', $article)
+            ->getQuery()->getSingleScalarResult();
+        if ($nbLignesInventaire > 0) {
+            $this->addFlash('danger', sprintf(
+                '❌ Suppression refusée : « %s » figure dans %d ligne(s) d\'inventaire (procès-verbaux à conserver).',
+                $article->getNom(),
+                $nbLignesInventaire
+            ));
             return $this->redirectToRoute('app_admin_dashboard', ['_fragment' => 'pane-stock']);
         }
 

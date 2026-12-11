@@ -126,6 +126,21 @@ class ArticleAttribut
      * Ex : "Couleur: Bleu - Dimension: 120cm - Grammage: 80g"
      * Retourne "Standard" si tous les champs sont vides.
      */
+    /**
+     * Variante « Standard » : celle créée automatiquement pour un article
+     * enregistré SANS attribut (aucune caractéristique, couleur vide ou « Standard »).
+     */
+    public function estStandard(): bool
+    {
+        foreach ([$this->dimension, $this->grammage, $this->longueur, $this->kilogramme] as $valeur) {
+            if ($valeur !== null && trim($valeur) !== '') {
+                return false;
+            }
+        }
+
+        return $this->couleur === null || trim($this->couleur) === '' || $this->couleur === 'Standard';
+    }
+
     public function getValeur(): string
     {
         $details = [];
