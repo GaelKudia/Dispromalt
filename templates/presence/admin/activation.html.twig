@@ -1,0 +1,68 @@
+{% extends 'presence/_layout.html.twig' %}
+{% block title %}Activation du téléphone de {{ activation.agent.nom }}{% endblock %}
+
+{% block contenu %}
+<div class="carte p-4 mx-auto text-center" style="max-width: 520px;" id="activation"
+     data-url-etat="{{ path('app_admin_presence_activation_etat', {id: activation.id}) }}"
+     data-secondes="{{ secondes }}">
+    <h1 class="h5 fw-bold">Téléphone de {{ activation.agent.nom }}</h1>
+    <p class="text-muted small mb-3">Matricule {{ activation.agent.matricule }}</p>
+
+    {% if qr %}
+        <div id="bloc-attente">
+            <img src="{{ qr }}" alt="QR code d'activation" class="img-fluid border rounded-3 p-2 bg-white" style="max-width: 320px;">
+            <ol class="text-start small mt-3">
+                <li>L'agent ouvre l'<strong>appareil photo</strong> de son téléphone et vise ce QR.</li>
+                <li>Il touche le lien qui apparaît, puis <strong>« Activer ce téléphone »</strong>.</li>
+                <li>Sur iPhone : faire l'activation dans <strong>Safari</strong>, le navigateur qu'ouvre l'appareil photo.</li>
+            </ol>
+            <p class="small text-muted mb-0"><i class="fas fa-hourglass-half me-1"></i>Expire dans <span id="compte">{{ (secondes // 60) }} min</span></p>
+        </div>
+        <div id="bloc-ok" class="d-none">
+            <i class="fas fa-circle-check text-success" style="font-size: 4rem;"></i>
+            <p class="fw-bold mt-2">Téléphone activé.</p>
+        </div>
+        <div id="bloc-expire" class="d-none">
+            <i class="fas fa-clock text-danger" style="font-size: 4rem;"></i>
+            <p class="fw-bold mt-2">Code expiré. Recommencez l'activation.</p>
+        </div>
+    {% elseif activation.utiliseLe %}
+        <i class="fas fa-circle-check text-success" style="font-size: 4rem;"></i>
+        <p class="fw-bold mt-2">Téléphone activé le {{ activation.utiliseLe|date('d/m/Y à H:i') }}.</p>
+    {% else %}
+        <i class="fas fa-clock text-danger" style="font-size: 4rem;"></i>
+        <p class="fw-bold mt-2">Ce code n'est plus valable. Recommencez l'activation.</p>
+    {% endif %}
+
+    <a href="{{ path('app_admin_presences') }}" class="btn btn-outline-secondary mt-3">Retour à la liste</a>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+{% if qr %}
+<script>
+(() => {
+    const racine = document.getElementById('activation');
+    const url = racine.dataset.urlEtat;
+    let reste = parseInt(racine.dataset.secondes, 10);
+    const compte = document.getElementById('compte');
+    const afficher = (id) => {
+        ['bloc-attente', 'bloc-ok', 'bloc-expire'].forEach(b => document.getElementById(b).classList.toggle('d-none', b !== id));
+    };
+    const minuteur = setInterval(() => {
+        reste = Math.max(0, reste - 1);
+        compte.textContent = Math.floor(reste / 60) + ' min ' + String(reste % 60).padStart(2, '0') + ' s';
+    }, 1000);
+    const suivi = setInterval(async () => {
+        try {
+            const r = await fetch(url, {headers: {'Accept': 'application/json'}, cache: 'no-store'});
+            if (!r.ok) return;
+            const {etat} = await r.json();
+            if (etat === 'active') { afficher('bloc-ok'); clearInterval(suivi); clearInterval(minuteur); }
+            if (etat === 'expire') { afficher('bloc-expire'); clearInterval(suivi); clearInterval(minuteur); }
+        } catch (e) { /* réseau coupé : on réessaie au prochain tour */ }
+    }, 3000);
+})();
+</script>
+{% endif %}
+{% endblock %}

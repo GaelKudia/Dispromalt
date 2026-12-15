@@ -1,0 +1,35 @@
+{% extends 'presence/_layout.html.twig' %}
+{% block title %}Importer les agents{% endblock %}
+
+{% block contenu %}
+<div class="carte p-4 mx-auto" style="max-width: 760px;">
+    <h1 class="h5 fw-bold mb-3"><i class="fas fa-file-excel text-success me-2"></i>Importer la liste des agents</h1>
+    <ol class="small text-secondary">
+        <li>Téléchargez le <a href="{{ path('app_presence_agents_modele') }}">modèle Excel</a>, ou utilisez votre fichier avec ces en-têtes sur la première ligne :
+            <strong>Nom</strong>, <strong>Matricule</strong>, Fonction, Département, Mode.</li>
+        <li>Mode : <code>smartphone</code>, <code>guérite</code> ou <code>manuel</code> (site distant). Vide = smartphone.</li>
+        <li>Un matricule déjà connu met la fiche à jour ; un nouveau matricule crée l'agent.</li>
+        <li>Le département est rattaché au service de l'application qui porte le même nom.</li>
+        <li>Si une ligne est en erreur, <strong>rien n'est importé</strong> : corrigez le fichier et recommencez.</li>
+    </ol>
+
+    <form method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">
+        <input type="hidden" name="_token" value="{{ csrf_token('import_agents') }}">
+        <input type="file" name="fichier" accept=".xlsx,.csv" class="form-control" style="max-width: 420px;" required>
+        <button class="btn btn-success"><i class="fas fa-upload me-1"></i> Importer</button>
+        <a href="{{ path('app_presence_agents') }}" class="btn btn-outline-secondary">Retour</a>
+    </form>
+
+    {% if rapport %}
+        <hr>
+        {% if rapport.erreurs is not empty %}
+            <div class="alert alert-danger"><strong>Import annulé, rien n'a été enregistré :</strong>
+                <ul class="mb-0">{% for e in rapport.erreurs %}<li>{{ e }}</li>{% endfor %}</ul></div>
+        {% endif %}
+        {% if rapport.avertissements is not empty %}
+            <div class="alert alert-warning"><strong>À vérifier :</strong>
+                <ul class="mb-0">{% for a in rapport.avertissements %}<li>{{ a }}</li>{% endfor %}</ul></div>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

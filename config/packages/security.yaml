@@ -77,6 +77,15 @@ security:
         - { path: '^/api/push/status',      roles: IS_AUTHENTICATED_FULLY }   # ✅ AJOUT
 
         # ─────────────────────────────────────────────────────────────
+        # 📌 PRÉSENCES
+        #    - /pointage : pages du téléphone de l'agent, sans compte
+        #      (l'agent est reconnu par le jeton de son cookie)
+        #    - /presences : comptable désigné (ROLE_GESTION_PRESENCE)
+        # ─────────────────────────────────────────────────────────────
+        - { path: '^/pointage',  roles: PUBLIC_ACCESS }
+        - { path: '^/presences', roles: ROLE_GESTION_PRESENCE }
+
+        # ─────────────────────────────────────────────────────────────
         # 📌 DASHBOARD
         # ─────────────────────────────────────────────────────────────
         - {

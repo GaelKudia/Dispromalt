@@ -1,0 +1,10 @@
+{% extends 'presence/telephone/_layout.html.twig' %}
+{% block title %}Téléphone activé{% endblock %}
+
+{% block contenu %}
+    <i class="fas fa-circle-check text-success icone"></i>
+    <h1 class="h5 fw-bold mt-3">Téléphone activé</h1>
+    <p class="fs-5 fw-bold text-primary">{{ agent.nom }}</p>
+    <p class="small text-muted mb-0">Chaque jour ouvrable, scannez avec l'appareil photo le QR affiché à la guérite, avant 07:46.
+        De 07:46 à 08:00 l'arrivée compte comme un retard ; après 08:00 le pointage est fermé.</p>
+{% endblock %}

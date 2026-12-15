@@ -849,6 +849,11 @@
             </a>
 
             <div class="d-flex align-items-center gap-2">
+                {% if is_granted('ROLE_GESTION_PRESENCE') %}
+                <a href="{{ path('app_presence_agents') }}" class="btn-ghost-light text-decoration-none d-inline-flex" title="Gestion des présences">
+                    <i class="fas fa-user-clock"></i><span class="d-none d-md-inline">Présences</span>
+                </a>
+                {% endif %}
                 <a href="{{ path('app_historique_reappro') }}" class="btn-ghost-light text-decoration-none d-none d-md-inline-flex">
                     <i class="fas fa-clock-rotate-left"></i>Historique
                 </a>
