@@ -165,20 +165,6 @@ small, .small { font-size: .8125rem; }
 .alert-warning { background: var(--dp-ambre-pale); border-color: var(--dp-ambre); color: #6B4510; }
 .alert-info    { background: var(--dp-fleuve-pale); border-color: var(--dp-fleuve); color: var(--dp-fleuve-fonce); }
 
-/* ── Page seule (connexion, erreurs) : fond bleu de l'entreprise, un seul bloc blanc ── */
-.dp-simple {
-    min-height: 100vh; background: var(--dp-fleuve);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 2.5rem 1rem;
-}
-.dp-simple-marque { display: flex; align-items: center; gap: .6rem; color: #fff; text-decoration: none; font-weight: 600; font-size: 1.25rem; margin-bottom: 1.5rem; }
-.dp-simple-marque:hover { color: #fff; }
-.dp-simple-marque img { height: 40px; width: auto; }
-.dp-simple-bloc { width: 100%; max-width: 400px; background: var(--dp-surface); border-radius: var(--dp-rayon-zone); padding: 2rem; }
-.dp-simple-bloc h1 { font-size: 1.375rem; margin: 0 0 1.5rem; }
-.dp-simple-bloc .dp-simple-texte { color: var(--dp-encre-2); margin: -1rem 0 1.5rem; }
-.dp-simple-note { color: rgba(255, 255, 255, .82); font-size: .8125rem; text-align: center; max-width: 400px; margin: 1.25rem 0 0; }
-
 /* ── Petits écrans ─────────────────────────────────────────────────────── */
 @media (max-width: 640px) {
     .dp-barre { padding: 0 .75rem; gap: .5rem; }
