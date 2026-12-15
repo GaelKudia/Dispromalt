@@ -1,11 +1,15 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}New Category{% endblock %}
+{% block title %}Nouvelle catégorie · Dispromalt{% endblock %}
 
-{% block body %}
-    <h1>Create new Category</h1>
-
-    {{ include('category/_form.html.twig') }}
-
-    <a href="{{ path('app_category_index') }}">back to list</a>
+{% block main_content %}
+    <div class="dp-tete">
+        <div>
+            <a href="{{ path('app_category_index') }}" class="small text-decoration-none"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Catégories</a>
+            <h1 class="mt-1">Nouvelle catégorie</h1>
+        </div>
+    </div>
+    <div class="dp-zone" style="max-width: 560px;">
+        {{ include('category/_form.html.twig', {button_label: 'Ajouter la catégorie'}) }}
+    </div>
 {% endblock %}

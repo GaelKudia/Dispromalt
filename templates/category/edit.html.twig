@@ -1,13 +1,16 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Edit Category{% endblock %}
+{% block title %}Modifier {{ category.nom }} · Dispromalt{% endblock %}
 
-{% block body %}
-    <h1>Edit Category</h1>
-
-    {{ include('category/_form.html.twig', {'button_label': 'Update'}) }}
-
-    <a href="{{ path('app_category_index') }}">back to list</a>
-
+{% block main_content %}
+    <div class="dp-tete">
+        <div>
+            <a href="{{ path('app_category_index') }}" class="small text-decoration-none"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i> Catégories</a>
+            <h1 class="mt-1">Modifier « {{ category.nom }} »</h1>
+        </div>
+    </div>
+    <div class="dp-zone mb-3" style="max-width: 560px;">
+        {{ include('category/_form.html.twig', {button_label: 'Enregistrer les modifications'}) }}
+    </div>
     {{ include('category/_delete_form.html.twig') }}
 {% endblock %}

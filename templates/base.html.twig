@@ -7,218 +7,11 @@
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-
-    <style>
-        body { overflow-x: hidden; font-family: 'Source Sans Pro', sans-serif; background-color: #f4f6f9; }
-        .login-page { background-color: #e3f2fd !important; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
-
-        /* ═══════════════════════════════════════════════════════
-           SIDEBAR — Desktop
-        ═══════════════════════════════════════════════════════ */
-        .sidebar {
-            width: 250px;
-            height: 100vh;
-            position: fixed;
-            top: 0;
-            left: 0;
-            background-color: #343a40;
-            color: #c2c7d0;
-            z-index: 1040;
-            transition: transform 0.3s ease-in-out, width 0.3s ease-in-out;
-            overflow-y: auto;
-            overflow-x: hidden;
-        }
-        .sidebar .brand-link {
-            padding: 15px;
-            font-size: 1.25rem;
-            background-color: #22252a;
-            color: #fff;
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            border-bottom: 1px solid #4b545c;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .sidebar .brand-link img {
-            height: 40px;
-            width: auto;
-            object-fit: contain;
-            flex-shrink: 0;
-            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));
-        }
-        .sidebar .brand-link .brand-text {
-            display: inline-flex;
-            align-items: baseline;
-            font-weight: 800;
-            letter-spacing: -0.3px;
-        }
-        .sidebar .nav-link {
-            color: #c2c7d0;
-            padding: 10px 15px;
-            display: block;
-            text-decoration: none;
-            font-size: 0.94rem;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            transition: background-color 0.15s, color 0.15s;
-        }
-        .sidebar .nav-link i {
-            width: 20px;
-            text-align: center;
-            margin-right: 8px;
-        }
-        .sidebar .nav-link:hover,
-        .sidebar .nav-link.active {
-            background-color: rgba(255,255,255,0.1);
-            color: #fff;
-            border-left: 3px solid #0d6efd;
-        }
-        .sidebar .nav-section-title {
-            color: #8a939c;
-            font-size: 0.72rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            padding: 14px 15px 6px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        /* ═══════════════════════════════════════════════════════
-           MAIN WRAPPER
-        ═══════════════════════════════════════════════════════ */
-        .main-wrapper {
-            margin-left: 250px;
-            min-height: 100vh;
-            transition: margin-left 0.3s ease-in-out;
-        }
-
-        .main-wrapper.full-width {
-            margin-left: 0;
-        }
-
-        .top-navbar {
-            background-color: #fff;
-            border-bottom: 1px solid #dee2e6;
-            padding: 10px 20px;
-            position: sticky;
-            top: 0;
-            z-index: 1050;
-        }
-
-        .content-body { padding: 20px; }
-
-        .sidebar-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.55);
-            z-index: 1030;
-            opacity: 0;
-            visibility: hidden;
-            transition: opacity 0.3s ease, visibility 0.3s ease;
-        }
-        .sidebar-overlay.show {
-            opacity: 1;
-            visibility: visible;
-        }
-
-        @keyframes spinRefresh {
-            from { transform: rotate(0deg); }
-            to   { transform: rotate(360deg); }
-        }
-        .fa-sync-alt.fa-spin {
-            animation: spinRefresh 0.6s linear infinite;
-        }
-
-        @media (max-width: 992px) {
-            .sidebar {
-                transform: translateX(-100%);
-                z-index: 1045;
-                box-shadow: 2px 0 20px rgba(0,0,0,0.25);
-                width: 85vw;
-                max-width: 320px;
-            }
-            .sidebar.show {
-                transform: translateX(0);
-            }
-            .main-wrapper { margin-left: 0; }
-            .main-wrapper.full-width { margin-left: 0; }
-            .sidebar-overlay { display: block; }
-        }
-
-        @media (min-width: 993px) {
-            .sidebar-overlay { display: none !important; }
-        }
-
-        @media (max-width: 768px) {
-            .content-body { padding: 12px; }
-            .top-navbar { padding: 8px 12px; }
-            .content-body h1.h3,
-            .content-body h1.h2 {
-                font-size: 1.15rem !important;
-                line-height: 1.3;
-            }
-            .content-body h3 { font-size: 1.05rem; }
-            .content-body h4 { font-size: 1rem; }
-            .content-body h5 { font-size: 0.95rem; }
-
-            .card-body { padding: 1rem !important; }
-
-            .table { font-size: 0.82rem; }
-            .table th,
-            .table td { padding: 0.55rem 0.5rem; }
-
-            .badge {
-                font-size: 0.7rem;
-                padding: 0.35em 0.6em;
-            }
-            .btn {
-                font-size: 0.85rem;
-                padding: 0.5rem 0.85rem;
-            }
-
-            .form-label { font-size: 0.78rem; }
-            .form-control,
-            .form-select {
-                font-size: 0.9rem;
-                padding: 0.5rem 0.75rem;
-            }
-
-            .content-body .row > .col-12.d-flex.justify-content-between {
-                flex-direction: column;
-                align-items: flex-start !important;
-                gap: 10px;
-            }
-            .content-body .row > .col-12.d-flex .d-flex.gap-2 {
-                width: 100%;
-                flex-wrap: wrap;
-            }
-        }
-
-        @media (max-width: 576px) {
-            .content-body { padding: 10px; }
-            .container-fluid {
-                padding-left: 10px !important;
-                padding-right: 10px !important;
-            }
-            .sidebar .brand-link img { height: 34px; }
-            .sidebar .brand-link { font-size: 1.1rem; }
-        }
-
-        .table-responsive {
-            -webkit-overflow-scrolling: touch;
-        }
-    </style>
-
+    <link rel="preload" href="{{ asset('fonts/ibm-plex-sans/plex-sans-400.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ asset('styles/dispro.css') }}">
     {% block stylesheets %}{% endblock %}
-
     {# PWA #}
-    <meta name="theme-color" content="#317EFB">
+    <meta name="theme-color" content="#1B2333">
     <link rel="manifest" href="/manifest.json">
     <link rel="icon" type="image/png" sizes="32x32" href="/images/icons/32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/images/icons/192.png">
@@ -273,221 +66,81 @@
        « Sur l'écran d'accueil ».
        ═══════════════════════════════════════════════════════════════════ #}
 </head>
-<body class="{% if app.request.attributes.get('_route') == 'app_login' %}login-page{% endif %}">
-
-    {% if app.request.attributes.get('_route') == 'app_login' %}
-        {% block body %}{% endblock %}
-    {% else %}
-
-        <div class="sidebar-overlay" id="sidebarOverlay"></div>
-
-        <div class="sidebar" id="sidebar">
-            <a href="{{ path('app_dashboard') }}" class="brand-link">
-                <img src="{{ asset('images/logo.png') }}"
-                     alt="Logo Dispromalt">
-                <span class="brand-text">
-                    Dispro<span class="text-primary">malt</span>
-                </span>
-            </a>
-            <div class="p-3">
-                <nav class="nav flex-column">
-
-                    <a class="nav-link {% if app.request.attributes.get('_route') == 'app_dashboard' %}active{% endif %} mb-1 rounded"
-                       href="{{ path('app_dashboard') }}">
-                        <i class="fa-solid fa-gauge-high me-2"></i> Dashboard
-                    </a>
-
-                    <a class="nav-link {% if app.request.attributes.get('_route') starts with 'app_category' %}active{% endif %} mb-1 rounded"
-                       href="{{ path('app_category_index') }}">
-                        <i class="fa-solid fa-layer-group me-2"></i> Catégories
-                    </a>
-
-                    {% if is_granted('ROLE_CAISSIER') or is_granted('ROLE_ADMIN') %}
-                        <div class="nav-section-title">Espace Caisse</div>
-
-                        <a class="nav-link {% if app.request.attributes.get('_route') == 'app_caisse_mouvements' %}active{% endif %} mb-1 rounded"
-                           href="{{ path('app_caisse_mouvements') }}">
-                            <i class="fa-solid fa-cash-register me-2"></i> Mes mouvements
-                        </a>
-
-                        <a class="nav-link {% if app.request.attributes.get('_route') == 'app_caisse_entree' %}active{% endif %} mb-1 rounded"
-                           href="{{ path('app_caisse_entree') }}">
-                            <i class="fa-solid fa-arrow-down me-2"></i> Enregistrer une entrée
-                        </a>
-
-                        <a class="nav-link {% if app.request.attributes.get('_route') == 'app_caisse_historique' %}active{% endif %} mb-1 rounded"
-                           href="{{ path('app_caisse_historique') }}">
-                            <i class="fa-solid fa-clock-rotate-left me-2"></i> Historique entrées
-                        </a>
-
-                        <a class="nav-link {% if app.request.attributes.get('_route') == 'app_caisse_rdv_dg' %}active{% endif %} mb-1 rounded"
-                           href="{{ path('app_caisse_rdv_dg') }}">
-                            <i class="fa-solid fa-calendar-days me-2"></i> Planning RDV DG
-                        </a>
-
-                        <a class="nav-link {% if app.request.attributes.get('_route') == 'app_caisse_rdv_nouveau' %}active{% endif %} mb-1 rounded"
-                           href="{{ path('app_caisse_rdv_nouveau') }}">
-                            <i class="fa-solid fa-calendar-plus me-2"></i> Programmer Réunion
-                        </a>
-                    {% endif %}
-
-                    {% if is_granted('ROLE_COMPTA') or is_granted('ROLE_CHEF_COMPTA') %}
-                        <div class="nav-section-title">Comptabilité</div>
-
-                        <a class="nav-link {% if app.request.attributes.get('_route') == 'app_dashboard' %}active{% endif %} mb-1 rounded"
-                           href="{{ path('app_dashboard') }}">
-                            <i class="fa-solid fa-calculator me-2"></i> Tableau de bord compta
-                        </a>
-
-                        <a class="nav-link {% if app.request.attributes.get('_route') == 'app_historique_reappro' %}active{% endif %} mb-1 rounded"
-                           href="{{ path('app_historique_reappro') }}">
-                            <i class="fa-solid fa-clock-rotate-left me-2"></i> Historique réappro
-                        </a>
-                    {% endif %}
-
-                    <a class="nav-link {% if app.request.attributes.get('_route') == 'app_rapport' %}active{% endif %} mb-1 rounded"
-                       href="{{ path('app_rapport') }}">
-                        <i class="fa-solid fa-chart-line me-2"></i> Rapports
-                    </a>
-
-                </nav>
-            </div>
-        </div>
-
-        <div class="main-wrapper" id="mainWrapper">
-            <div class="top-navbar d-flex justify-content-between align-items-center shadow-sm">
-                <button class="btn btn-link text-dark p-1" id="toggleSidebar" aria-label="Ouvrir le menu">
-                    <i class="fa-solid fa-bars fs-5"></i>
+<body>
+{#
+   Deux façons d'utiliser ce gabarit :
+   - remplir « main_content » (ou « body ») : la page s'affiche dans le cadre commun
+     (barre du haut + menu) ;
+   - remplacer « page » : la page s'affiche seule (connexion, erreurs).
+#}
+{% block page %}
+    {% set route = app.request.attributes.get('_route') %}
+    <header class="dp-barre">
+        <a href="{{ path('app_dashboard') }}" class="dp-marque">
+            <img src="{{ asset('images/logo.png') }}" alt="">
+            <span>Dispromalt</span>
+        </a>
+        <span class="dp-espace">{% block espace %}{% endblock %}</span>
+        {% if app.user %}
+            <div class="dp-barre-actions">
+                <span class="dp-utilisateur" title="{{ app.user.userIdentifier }}">{{ app.user.userIdentifier }}</span>
+                <button type="button" id="btnRefreshPage" class="dp-bouton-barre" title="Actualiser la page">
+                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i><span class="dp-libelle">Actualiser</span>
                 </button>
-                {% if app.user %}
-                    <div class="d-flex align-items-center gap-2 gap-md-3">
-
-                        <button type="button"
-                                id="btnRefreshPage"
-                                class="btn btn-light btn-sm fw-bold rounded-pill px-3 border"
-                                title="Actualiser la page">
-                            <i class="fa-solid fa-sync-alt me-1"></i>
-                            <span class="d-none d-sm-inline">Actualiser</span>
-                        </button>
-
-                        <span class="text-muted small d-none d-sm-inline">
-                            <i class="fa-solid fa-user me-1"></i>{{ app.user.userIdentifier }}
-                        </span>
-                        <a href="{{ path('app_logout') }}" class="btn btn-primary btn-sm">
-                            <i class="fa-solid fa-power-off me-1"></i>
-                            <span class="d-none d-sm-inline">Déconnexion</span>
-                        </a>
-                    </div>
-                {% endif %}
+                <a href="{{ path('app_logout') }}" class="dp-bouton-barre">
+                    <i class="fa-solid fa-power-off" aria-hidden="true"></i><span class="dp-libelle">Déconnexion</span>
+                </a>
             </div>
+        {% endif %}
+    </header>
 
-            <div class="content-body">
-                {% for type, messages in app.flashes %}
-                    {% for message in messages %}
-                        <div class="alert alert-{{ type == 'error' ? 'danger' : type }} alert-dismissible fade show" role="alert">
-                            {{ message|raw }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
-                        </div>
-                    {% endfor %}
-                {% endfor %}
+    <nav class="dp-menu" aria-label="Menu">
+        {% block menu %}
+            <a href="{{ path('app_dashboard') }}" class="{{ route == 'app_dashboard' ? 'active' }}"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i> Tableau de bord</a>
+            <a href="{{ path('app_category_index') }}" class="{{ route starts with 'app_category' ? 'active' }}"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Catégories</a>
+            {% if is_granted('ROLE_CAISSIER') or is_granted('ROLE_ADMIN') %}
+                <span class="dp-menu-groupe">Caisse</span>
+                <a href="{{ path('app_caisse_mouvements') }}" class="{{ route == 'app_caisse_mouvements' ? 'active' }}"><i class="fa-solid fa-cash-register" aria-hidden="true"></i> Mes mouvements</a>
+                <a href="{{ path('app_caisse_entree') }}" class="{{ route == 'app_caisse_entree' ? 'active' }}"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i> Enregistrer une entrée</a>
+                <a href="{{ path('app_caisse_historique') }}" class="{{ route == 'app_caisse_historique' ? 'active' }}"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historique des entrées</a>
+                <a href="{{ path('app_caisse_rdv_dg') }}" class="{{ route == 'app_caisse_rdv_dg' ? 'active' }}"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Rendez-vous du DG</a>
+                <a href="{{ path('app_caisse_rdv_nouveau') }}" class="{{ route == 'app_caisse_rdv_nouveau' ? 'active' }}"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Programmer une réunion</a>
+            {% endif %}
+            {% if is_granted('ROLE_COMPTA') or is_granted('ROLE_CHEF_COMPTA') %}
+                <span class="dp-menu-groupe">Comptabilité</span>
+                <a href="{{ path('app_historique_reappro') }}" class="{{ route == 'app_historique_reappro' ? 'active' }}"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historique des réappros</a>
+            {% endif %}
+            <a href="{{ path('app_rapport') }}" class="{{ route == 'app_rapport' ? 'active' }}"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Rapports</a>
+        {% endblock %}
+    </nav>
 
-                {% block main_content %}{% endblock %}
-            </div>
-        </div>
-    {% endif %}
+    <main class="dp-contenu">
+        {% for type, messages in app.flashes %}
+            {% for message in messages %}
+                <div class="alert alert-{{ type == 'error' ? 'danger' : type }} alert-dismissible fade show" role="alert">
+                    {{ message|raw }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                </div>
+            {% endfor %}
+        {% endfor %}
+        {% block main_content %}{% block body %}{% endblock %}{% endblock %}
+    </main>
+{% endblock %}
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         (function () {
-            const toggleBtn = document.getElementById('toggleSidebar');
-            const sidebar   = document.getElementById('sidebar');
-            const overlay   = document.getElementById('sidebarOverlay');
-            const wrapper   = document.getElementById('mainWrapper');
-
-            if (!toggleBtn || !sidebar) return;
-
-            function isMobile() {
-                return window.matchMedia('(max-width: 992px)').matches;
-            }
-
-            function openSidebar() {
-                sidebar.classList.add('show');
-                if (overlay) overlay.classList.add('show');
-                document.body.style.overflow = 'hidden';
-            }
-
-            function closeSidebar() {
-                sidebar.classList.remove('show');
-                if (overlay) overlay.classList.remove('show');
-                document.body.style.overflow = '';
-            }
-
-            toggleBtn.addEventListener('click', function (e) {
-                e.preventDefault();
-
-                if (isMobile()) {
-                    if (sidebar.classList.contains('show')) {
-                        closeSidebar();
-                    } else {
-                        openSidebar();
-                    }
-                } else {
-                    if (sidebar.classList.contains('collapsed')) {
-                        sidebar.classList.remove('collapsed');
-                        sidebar.style.transform = 'translateX(0)';
-                        if (wrapper) wrapper.classList.remove('full-width');
-                    } else {
-                        sidebar.classList.add('collapsed');
-                        sidebar.style.transform = 'translateX(-100%)';
-                        if (wrapper) wrapper.classList.add('full-width');
-                    }
-                }
+            const bouton = document.getElementById('btnRefreshPage');
+            if (!bouton) return;
+            bouton.addEventListener('click', function () {
+                this.disabled = true;
+                this.querySelector('i')?.classList.add('fa-spin');
+                setTimeout(() => window.location.reload(), 300);
             });
-
-            if (overlay) {
-                overlay.addEventListener('click', closeSidebar);
-            }
-
-            sidebar.querySelectorAll('.nav-link').forEach(function (link) {
-                link.addEventListener('click', function () {
-                    if (isMobile()) closeSidebar();
-                });
-            });
-
-            document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape' && sidebar.classList.contains('show')) {
-                    closeSidebar();
-                }
-            });
-
-            let lastIsMobile = isMobile();
-            window.addEventListener('resize', function () {
-                const nowMobile = isMobile();
-                if (lastIsMobile !== nowMobile) {
-                    closeSidebar();
-                    sidebar.classList.remove('collapsed');
-                    sidebar.style.transform = '';
-                    if (wrapper) wrapper.classList.remove('full-width');
-                    lastIsMobile = nowMobile;
-                }
-            });
-
-            const btnRefresh = document.getElementById('btnRefreshPage');
-            if (btnRefresh) {
-                btnRefresh.addEventListener('click', function () {
-                    const icon = this.querySelector('i');
-                    if (icon) icon.classList.add('fa-spin');
-                    this.disabled = true;
-                    this.style.opacity = '0.7';
-                    setTimeout(() => window.location.reload(), 300);
-                });
-            }
         })();
     </script>
     {% block javascripts %}{% endblock %}
-
     {# Bouton d'activation des notifications #}
-
-{% include '_notifications.html.twig' %}
+    {% include '_notifications.html.twig' %}
 </body>
 </html>
