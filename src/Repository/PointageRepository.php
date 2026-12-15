@@ -45,4 +45,32 @@ class PointageRepository extends ServiceEntityRepository
 
         return $index;
     }
+
+    /** Nombre d'arrivées enregistrées (P ou R) pour un jour. */
+    public function compterArrivees(\DateTimeImmutable $jour): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->where('p.jour = :jour')
+            ->andWhere('p.statut IN (:statuts)')
+            ->setParameter('jour', $jour->setTime(0, 0), 'date_immutable')
+            ->setParameter('statuts', [Pointage::PRESENT, Pointage::RETARD])
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * Pointages d'un jour indexés par id d'agent.
+     *
+     * @return array<int, Pointage>
+     */
+    public function pourJourParAgent(\DateTimeImmutable $jour): array
+    {
+        $index = [];
+        foreach ($this->findBy(['jour' => $jour->setTime(0, 0)]) as $p) {
+            $index[$p->getAgent()->getId()] = $p;
+        }
+
+        return $index;
+    }
 }
