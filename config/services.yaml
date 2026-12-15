@@ -13,6 +13,12 @@ parameters:
     presence.heure_ouverture: '06:00'
     presence.heure_debut_retard: '07:46'
     presence.heure_fermeture: '08:00'
+    # Retenues (règles de la maquette validée), montants en centimes de USD :
+    # 3 USD par absence + 2,5 USD par tranche complète de 3 retards.
+    # Excusé, congé et malade : aucune retenue.
+    presence.retenue_absence_centimes: 300
+    presence.retards_par_tranche: 3
+    presence.retenue_tranche_retards_centimes: 250
 
 services:
     # default configuration for services in *this* file

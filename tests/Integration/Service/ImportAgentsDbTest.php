@@ -127,4 +127,31 @@ class ImportAgentsDbTest extends KernelTestCase
 
         self::assertNotEmpty($rapport['erreurs']);
     }
+
+    public function testSalairesDansTousLesFormatsCourants(): void
+    {
+        $rapport = $this->import()->importerLignes([
+            ['Nom', 'Matricule', 'Salaire (USD)'],
+            ['A', '1', '150'],
+            ['B', '2', '1,500'],
+            ['C', '3', '1 234,50'],
+            ['D', '4', '1,234.50 $'],
+            ['E', '5', ''],
+        ]);
+
+        self::assertSame([], $rapport['erreurs']);
+        $agents = $this->agents();
+        self::assertSame('150.00', $agents['1']->getSalaireMensuel());
+        self::assertSame('1500.00', $agents['2']->getSalaireMensuel(), '« 1,500 » = mille cinq cents');
+        self::assertSame('1234.50', $agents['3']->getSalaireMensuel());
+        self::assertSame('1234.50', $agents['4']->getSalaireMensuel());
+        self::assertNull($agents['5']->getSalaireMensuel());
+    }
+
+    public function testSalaireInvalideRefuse(): void
+    {
+        $rapport = $this->import()->importerLignes([['Nom', 'Matricule', 'Salaire'], ['A', '1', 'beaucoup'], ['B', '2', '-10']]);
+
+        self::assertCount(2, $rapport['erreurs']);
+    }
 }

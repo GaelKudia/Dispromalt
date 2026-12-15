@@ -54,6 +54,10 @@ class Agent
     #[ORM\Column(options: ['default' => true])]
     private bool $actif = true;
 
+    /** Salaire mensuel en USD (base du net de la période). Visible du seul comptable gestionnaire. */
+    #[ORM\Column(type: 'decimal', precision: 10, scale: 2, nullable: true)]
+    private ?string $salaireMensuel = null;
+
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
@@ -110,5 +114,24 @@ class Agent
     public function isActif(): bool { return $this->actif; }
     public function setActif(bool $actif): static { $this->actif = $actif; return $this; }
 
+    public function getSalaireMensuel(): ?string { return $this->salaireMensuel; }
+    public function setSalaireMensuel(?string $salaire): static
+    {
+        if ($salaire !== null && (!is_numeric($salaire) || (float) $salaire < 0)) {
+            throw new \InvalidArgumentException('Salaire invalide.');
+        }
+        $this->salaireMensuel = $salaire !== null ? number_format((float) $salaire, 2, '.', '') : null;
+        return $this;
+    }
+
+    /** Salaire en centimes (0 si non renseigné), pour des calculs sans erreur d'arrondi. */
+    public function getSalaireCentimes(): int
+    {
+        return $this->salaireMensuel !== null ? (int) round((float) $this->salaireMensuel * 100) : 0;
+    }
+
     public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
+
+    /** Premier jour suivi : avant, un jour sans pointage n'est pas compté absent. */
+    public function getDebutSuivi(): string { return $this->createdAt->format('Y-m-d'); }
 }

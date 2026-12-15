@@ -42,7 +42,7 @@
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
-            <tr><th>Nom</th><th>Matricule</th><th>Fonction</th><th>Département</th><th>Pointage</th><th>Téléphone</th><th class="text-end">Actions</th></tr>
+            <tr><th>Nom</th><th>Matricule</th><th>Fonction</th><th>Département</th><th class="text-end">Salaire</th><th>Pointage</th><th>Téléphone</th><th class="text-end">Actions</th></tr>
             </thead>
             <tbody>
             {% for a in agents %}
@@ -51,6 +51,7 @@
                     <td>{{ a.matricule }}</td>
                     <td>{{ a.fonction ?? '—' }}</td>
                     <td>{{ a.service ? a.service.nom : '—' }}</td>
+                    <td class="text-end text-nowrap">{{ a.salaireMensuel is not null ? a.salaireMensuel|number_format(2, ',', ' ') ~ ' $' : '—' }}</td>
                     <td>{{ m.badge_mode(a.modePointage) }}</td>
                     <td>
                         {% if a.modePointage == 'SMARTPHONE' %}
@@ -73,7 +74,7 @@
                     </td>
                 </tr>
             {% else %}
-                <tr><td colspan="7" class="text-center text-muted py-4">Aucun agent. Ajoutez-en un, ou importez la liste depuis Excel.</td></tr>
+                <tr><td colspan="8" class="text-center text-muted py-4">Aucun agent. Ajoutez-en un, ou importez la liste depuis Excel.</td></tr>
             {% endfor %}
             </tbody>
         </table>

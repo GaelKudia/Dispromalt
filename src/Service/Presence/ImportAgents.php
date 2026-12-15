@@ -16,7 +16,7 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
  * Import de la liste des agents depuis un fichier Excel (.xlsx) ou CSV.
  *
  * Première ligne = en-têtes, reconnus sans tenir compte des accents ni de la casse :
- *   Nom (obligatoire), Matricule (obligatoire), Fonction, Département (ou Service), Mode.
+ *   Nom (obligatoire), Matricule (obligatoire), Fonction, Département (ou Service), Mode, Salaire (USD).
  * Le matricule identifie l'agent : existant → mis à jour, inconnu → créé.
  * Le département est rattaché au service de l'application portant le même nom, s'il existe.
  * Mode : « smartphone », « guérite » ou « manuel » (site distant) ; vide → smartphone à la création,
@@ -39,6 +39,10 @@ class ImportAgents
         'departement'=> 'service',
         'dept'       => 'service',
         'service'    => 'service',
+        'salaire'    => 'salaire',
+        'salairemensuel' => 'salaire',
+        'salaireusd' => 'salaire',
+        'salairemensuelusd' => 'salaire',
         'mode'       => 'mode',
         'modedepointage' => 'mode',
     ];
@@ -179,15 +183,31 @@ class ImportAgents
                 }
             }
 
+            $salaire = null;
+            if ($valeur('salaire') !== '') {
+                $brut = str_replace([' ', "\u{a0}", '$', 'USD', 'usd'], '', $valeur('salaire'));
+                // « 1,500 » ou « 1,234,567.50 » : virgules = milliers ; « 1500,50 » : virgule décimale.
+                if (preg_match('/^\d{1,3}(,\d{3})+(\.\d+)?$/', $brut)) {
+                    $brut = str_replace(',', '', $brut);
+                } elseif (str_contains($brut, ',') && !str_contains($brut, '.')) {
+                    $brut = str_replace(',', '.', $brut);
+                }
+                if (!is_numeric($brut) || (float) $brut < 0 || (float) $brut >= 100000000) {
+                    $erreurs[] = sprintf('Ligne %d : salaire « %s » invalide.', $numero, $valeur('salaire'));
+                    continue;
+                }
+                $salaire = $brut;
+            }
+
             $fonction = $valeur('fonction');
-            $aEnregistrer[] = [$existants[$matricule] ?? null, $nom, $matricule, $fonction !== '' ? mb_substr($fonction, 0, 100) : null, $service, $mode];
+            $aEnregistrer[] = [$existants[$matricule] ?? null, $nom, $matricule, $fonction !== '' ? mb_substr($fonction, 0, 100) : null, $service, $mode, $salaire];
         }
 
         if ($erreurs !== []) {
             return self::rapport(erreurs: $erreurs, avertissements: $avertissements);
         }
 
-        foreach ($aEnregistrer as [$agent, $nom, $matricule, $fonction, $service, $mode]) {
+        foreach ($aEnregistrer as [$agent, $nom, $matricule, $fonction, $service, $mode, $salaire]) {
             /** @var Agent|null $agent */
             /** @var Service|null $service */
             if ($agent === null) {
@@ -206,6 +226,9 @@ class ImportAgents
             }
             if ($mode !== null) {
                 $agent->setModePointage($mode);
+            }
+            if ($salaire !== null) {
+                $agent->setSalaireMensuel($salaire);
             }
         }
         $this->em->flush();
@@ -231,13 +254,13 @@ class ImportAgents
         $feuille  = $classeur->getActiveSheet();
         $feuille->setTitle('Agents');
         $feuille->fromArray([
-            ['Nom', 'Matricule', 'Fonction', 'Département', 'Mode'],
-            ['NOM POSTNOM PRÉNOM', '001', 'COMPTABLE', 'Comptabilité', 'smartphone'],
+            ['Nom', 'Matricule', 'Fonction', 'Département', 'Mode', 'Salaire (USD)'],
+            ['NOM POSTNOM PRÉNOM', '001', 'COMPTABLE', 'Comptabilité', 'smartphone', ''],
         ]);
-        foreach (['A' => 32, 'B' => 12, 'C' => 24, 'D' => 28, 'E' => 14] as $col => $largeur) {
+        foreach (['A' => 32, 'B' => 12, 'C' => 24, 'D' => 28, 'E' => 14, 'F' => 16] as $col => $largeur) {
             $feuille->getColumnDimension($col)->setWidth($largeur);
         }
-        $feuille->getStyle('A1:E1')->getFont()->setBold(true);
+        $feuille->getStyle('A1:F1')->getFont()->setBold(true);
 
         return $classeur;
     }

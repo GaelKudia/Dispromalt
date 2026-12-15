@@ -1,0 +1,69 @@
+{% extends 'presence/_layout.html.twig' %}
+{% import 'presence/_macros.html.twig' as m %}
+{% block title %}Bilan individuel{% endblock %}
+{% set jours = ['', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'] %}
+
+{% block contenu %}
+{% include 'presence/_periode.html.twig' with {extra: agent ? {agent: agent.id} : {}} %}
+
+{% if ligne is null %}
+    <div class="carte p-4 text-center text-muted">Aucun agent enregistré.</div>
+{% else %}
+    {% set t = ligne.totaux %}
+    <form method="get" class="carte p-3 mb-3 d-flex flex-wrap gap-2 align-items-center">
+        <input type="hidden" name="mois" value="{{ bilan.mois }}"><input type="hidden" name="annee" value="{{ bilan.annee }}">
+        <select name="agent" class="form-select" style="max-width: 360px;" onchange="this.form.submit()">
+            {% for a in agents %}<option value="{{ a.id }}" {{ a == agent ? 'selected' }}>{{ a.nom }}{{ a.actif ? '' : ' (désactivé)' }}</option>{% endfor %}
+        </select>
+        <span class="text-muted small">{{ agent.matricule }} · {{ agent.fonction ?? '—' }} · {{ agent.service ? agent.service.nom : '—' }}</span>
+    </form>
+
+    <div class="row g-2 mb-3">
+        {% for k, lib in {P: 'Présent', R: 'Retard', A: 'Absent', E: 'Excusé', C: 'Congé', M: 'Malade', N: 'Non pointé'} %}
+            <div class="col-6 col-md-3 col-xl"><div class="kpi"><b>{{ t[k] }}</b><span>{{ lib }}</span></div></div>
+        {% endfor %}
+        <div class="col-6 col-md-3 col-xl"><div class="kpi"><b>{{ ligne.taux|number_format(1, ',', ' ') }} %</b><span>Taux de présence</span></div></div>
+    </div>
+    <div class="row g-2 mb-3">
+        <div class="col-md-4"><div class="kpi"><b>{{ m.usd(ligne.salaireCentimes) }}</b><span>Salaire mensuel</span></div></div>
+        <div class="col-md-4"><div class="kpi"><b class="text-danger">{{ m.usd(ligne.retenueCentimes) }}</b><span>Retenue (absences + retards)</span></div></div>
+        <div class="col-md-4"><div class="kpi"><b class="text-success">{{ m.usd(ligne.netCentimes) }}</b><span>Net de la période</span></div></div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="carte overflow-hidden">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Date</th><th>Statut</th><th>Arrivée</th><th>Origine</th></tr></thead>
+                    <tbody>
+                    {% for cle, c in ligne.cases %}
+                        {% set d = date(cle) %}
+                        <tr>
+                            <td class="text-nowrap">{{ jours[d|date('N', false)] }} {{ d|date('d/m', false) }}</td>
+                            <td>{% if c.statut %}<span class="pastille st-{{ c.statut }}" {{ c.deduit ? 'style="opacity:.6"' }}>{{ c.statut }}</span> {{ {P: 'Présent', R: 'Retard', A: 'Absent', E: 'Excusé', C: 'Congé', M: 'Malade'}[c.statut] }}{{ c.deduit ? ' (aucun pointage)' }}{% else %}<span class="text-muted">Non pointé</span>{% endif %}</td>
+                            <td>{{ c.pointage and c.pointage.heureArrivee ? c.pointage.heureArrivee|date('H:i', false) : '—' }}</td>
+                            <td class="small text-muted">{{ c.pointage ? {'QR': 'Scan QR', 'GUERITE': 'Guérite', 'MANUEL': 'Comptable'}[c.pointage.source] : (c.deduit ? 'Aucun pointage' : '') }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="carte p-3">
+                <h2 class="h6 fw-bold">Corrections sur la période</h2>
+                {% for mo in modifications %}
+                    <div class="small border-bottom py-1">
+                        {{ mo.jour|date('d/m', false) }} :
+                        {% if mo.ancienStatut %}<span class="pastille st-{{ mo.ancienStatut }}">{{ mo.ancienStatut }}</span>{% else %}<em>vide</em>{% endif %}
+                        → {% if mo.nouveauStatut %}<span class="pastille st-{{ mo.nouveauStatut }}">{{ mo.nouveauStatut }}</span>{% else %}<em>vide</em>{% endif %}
+                        <span class="text-muted">par {{ mo.par ? mo.par.email : 'compte supprimé' }}, le {{ mo.le|date('d/m/Y H:i') }}</span>
+                    </div>
+                {% else %}
+                    <p class="small text-muted mb-0">Aucune correction : tous les statuts viennent des pointages.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

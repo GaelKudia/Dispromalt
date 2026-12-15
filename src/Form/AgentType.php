@@ -8,6 +8,7 @@ use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -48,6 +49,14 @@ class AgentType extends AbstractType
                     'Guérite (sans smartphone)' => Agent::MODE_GUERITE,
                     'Manuel par le comptable (site distant)' => Agent::MODE_MANUEL,
                 ],
+            ])
+            ->add('salaireMensuel', NumberType::class, [
+                'label' => 'Salaire mensuel (USD)',
+                'required' => false,
+                'scale' => 2,
+                'html5' => true,
+                'attr' => ['step' => '0.01', 'min' => '0'],
+                'constraints' => [new Assert\PositiveOrZero(), new Assert\LessThan(100000000)],
             ])
             ->add('actif', CheckboxType::class, [
                 'label' => 'Agent actif',

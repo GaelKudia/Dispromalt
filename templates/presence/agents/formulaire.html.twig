@@ -10,6 +10,8 @@
             <div class="col-md-4">{{ form_label(form.matricule, null, {label_attr: {class: 'form-label fw-semibold'}}) }}{{ form_widget(form.matricule, {attr: {class: 'form-control'}}) }}{{ form_errors(form.matricule) }}</div>
             <div class="col-md-8">{{ form_label(form.fonction, null, {label_attr: {class: 'form-label fw-semibold'}}) }}{{ form_widget(form.fonction, {attr: {class: 'form-control'}}) }}{{ form_errors(form.fonction) }}</div>
         </div>
+        <div class="mb-3">{{ form_label(form.salaireMensuel, null, {label_attr: {class: 'form-label fw-semibold'}}) }}{{ form_widget(form.salaireMensuel, {attr: {class: 'form-control'}}) }}{{ form_errors(form.salaireMensuel) }}
+            <div class="form-text">Base du net de la période (salaire − retenues).</div></div>
         <div class="mb-3">{{ form_label(form.service, null, {label_attr: {class: 'form-label fw-semibold'}}) }}{{ form_widget(form.service, {attr: {class: 'form-select'}}) }}</div>
         <div class="mb-3">
             {{ form_label(form.modePointage, null, {label_attr: {class: 'form-label fw-semibold'}}) }}{{ form_widget(form.modePointage, {attr: {class: 'form-select'}}) }}

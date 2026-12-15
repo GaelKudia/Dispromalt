@@ -92,6 +92,7 @@ class PresenceAgentController extends AbstractController
             'service'      => $agent->getService(),
             'modePointage' => $agent->getModePointage(),
             'actif'        => $agent->isActif(),
+            'salaireMensuel' => $agent->getSalaireMensuel() !== null ? (float) $agent->getSalaireMensuel() : null,
         ]);
         $form->handleRequest($request);
 
@@ -173,7 +174,8 @@ class PresenceAgentController extends AbstractController
         $agent->setFonction($fonction !== '' ? $fonction : null)
               ->setService($d['service'] ?? null)
               ->setModePointage($d['modePointage'])
-              ->setActif((bool) ($d['actif'] ?? false));
+              ->setActif((bool) ($d['actif'] ?? false))
+              ->setSalaireMensuel(isset($d['salaireMensuel']) ? (string) $d['salaireMensuel'] : null);
     }
 
     /** Un agent désactivé ou qui ne pointe plus par smartphone perd son téléphone. */
