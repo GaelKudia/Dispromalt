@@ -11,6 +11,8 @@ security:
         ROLE_ACCUEIL:              ROLE_USER
         ROLE_RECEPTION:            ROLE_USER
         ROLE_DG:                   ROLE_USER
+        ROLE_GESTION_PRESENCE:     ROLE_USER   # comptable désigné par l'admin : grille, calendrier, bilans
+        ROLE_BORNE:                ROLE_USER   # compte de l'écran de guérite : affiche le QR de pointage
         ROLE_ADMIN:
             - ROLE_DG
             - ROLE_COORDON
@@ -21,6 +23,7 @@ security:
             - ROLE_GUERITE
             - ROLE_ACCUEIL
             - ROLE_RECEPTION
+            - ROLE_GESTION_PRESENCE
             - ROLE_ALLOWED_TO_SWITCH
 
     password_hashers:
