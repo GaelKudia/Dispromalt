@@ -1,4 +1,5 @@
-{# En-tête commun : choix de la période (du 26 au 25) et export Excel. Attend « bilan ». #}
+{# En-tête commun : choix de la période (du 26 au 25), export Excel et état de validation.
+   Attend « bilan », « validation », « periodeTermine », « avecMontants » (voir PresenceGrilleController::rendre). #}
 {% set moisNoms = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'] %}
 <div class="carte p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
     <div>
@@ -14,6 +15,8 @@
             {% for a in (bilan.annee - 2)..(bilan.annee + 1) %}<option {{ bilan.annee == a ? 'selected' }}>{{ a }}</option>{% endfor %}
         </select>
         <button class="btn btn-dark btn-sm">Afficher</button>
-        <a href="{{ path('app_presence_export', {mois: bilan.mois, annee: bilan.annee}) }}" class="btn btn-success btn-sm"><i class="fas fa-file-excel me-1"></i> Export Excel</a>
+        <a href="{{ path('app_presence_export', {mois: bilan.mois, annee: bilan.annee}) }}" class="btn btn-success btn-sm"><i class="fas fa-file-excel me-1"></i> Export Excel{{ avecMontants ? '' : ' (présences)' }}</a>
     </form>
 </div>
+
+{% include 'presence/_validation.html.twig' %}

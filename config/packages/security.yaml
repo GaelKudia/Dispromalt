@@ -80,10 +80,11 @@ security:
         # 📌 PRÉSENCES
         #    - /pointage : pages du téléphone de l'agent, sans compte
         #      (l'agent est reconnu par le jeton de son cookie)
-        #    - /presences : comptable désigné (ROLE_GESTION_PRESENCE)
+        #    - /presences : comptable désigné (ROLE_GESTION_PRESENCE) ; le coordonnateur
+        #      y lit les présences (sans montants) et valide les périodes
         # ─────────────────────────────────────────────────────────────
         - { path: '^/pointage',  roles: PUBLIC_ACCESS }
-        - { path: '^/presences', roles: ROLE_GESTION_PRESENCE }
+        - { path: '^/presences', roles: [ROLE_GESTION_PRESENCE, ROLE_COORDON] }   # coordonnateur : lecture et validation
 
         # ─────────────────────────────────────────────────────────────
         # 📌 DASHBOARD

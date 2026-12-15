@@ -15,8 +15,11 @@ class ExportPresence
 {
     private const MOIS = ['', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
-    /** @param array<string, mixed> $bilan résultat de BilanPresence::calculer() */
-    public function classeur(array $bilan): Spreadsheet
+    /**
+     * @param array<string, mixed> $bilan résultat de BilanPresence::calculer()
+     * @param bool $avecMontants false pour le coordonnateur : ni salaires, ni retenues, ni net
+     */
+    public function classeur(array $bilan, bool $avecMontants = true): Spreadsheet
     {
         $classeur = new Spreadsheet();
         $classeur->removeSheetByIndex(0);
@@ -32,7 +35,10 @@ class ExportPresence
         }
         $T = $bilan['total'];
         $g[] = ['TOTAL (' . count($bilan['lignes']) . ')', '', '', '', $T['P'], $T['R'], $T['A'], $T['E'], $T['C'], $T['M'], $T['N'], '', '', $usd($T['salaireCentimes']), $usd($T['retenueCentimes']), $usd($T['netCentimes'])];
-        $this->feuille($classeur, 'Bilan général', $periode, $g, ['N', 'O', 'P']);
+        if (!$avecMontants) {
+            $g = array_map(static fn (array $ligne) => array_slice($ligne, 0, 13), $g);
+        }
+        $this->feuille($classeur, 'Bilan général', $periode, $g, $avecMontants ? ['N', 'O', 'P'] : []);
 
         // ── Pointage ──
         $q = [array_merge(['Agent'], array_map(static fn ($j) => $j->format('d/m'), $bilan['jours']), ['P', 'R', 'A', 'E', 'C', 'M'])];
@@ -42,14 +48,16 @@ class ExportPresence
         }
         $this->feuille($classeur, 'Pointage', $periode, $q);
 
-        // ── Retenues ──
+        // ── Retenues (comptable seulement) ──
         $r = $bilan['regles'];
-        $rt = [['Agent', 'Département', 'Absences', 'Retenue absences USD', 'Retards', sprintf('Tranches de %d retards', $r['retardsParTranche']), 'Retenue retards USD', 'Total retenu USD']];
-        foreach ($bilan['lignes'] as $l) {
-            $rt[] = [$l['agent']->getNom(), $l['agent']->getService()?->getNom() ?? '', $l['totaux']['A'], $usd($l['retenueAbsencesCentimes']), $l['totaux']['R'], $l['tranchesRetard'], $usd($l['retenueRetardsCentimes']), $usd($l['retenueCentimes'])];
+        if ($avecMontants) {
+            $rt = [['Agent', 'Département', 'Absences', 'Retenue absences USD', 'Retards', sprintf('Tranches de %d retards', $r['retardsParTranche']), 'Retenue retards USD', 'Total retenu USD']];
+            foreach ($bilan['lignes'] as $l) {
+                $rt[] = [$l['agent']->getNom(), $l['agent']->getService()?->getNom() ?? '', $l['totaux']['A'], $usd($l['retenueAbsencesCentimes']), $l['totaux']['R'], $l['tranchesRetard'], $usd($l['retenueRetardsCentimes']), $usd($l['retenueCentimes'])];
+            }
+            $rt[] = ['TOTAL', '', $T['A'], $usd($T['retenueAbsencesCentimes']), $T['R'], '', $usd($T['retenueRetardsCentimes']), $usd($T['retenueCentimes'])];
+            $this->feuille($classeur, 'Retenues', sprintf('%s — %s USD par absence + %s USD par tranche de %d retards', $periode, number_format($r['absenceCentimes'] / 100, 2, ',', ' '), number_format($r['trancheCentimes'] / 100, 2, ',', ' '), $r['retardsParTranche']), $rt, ['D', 'G', 'H']);
         }
-        $rt[] = ['TOTAL', '', $T['A'], $usd($T['retenueAbsencesCentimes']), $T['R'], '', $usd($T['retenueRetardsCentimes']), $usd($T['retenueCentimes'])];
-        $this->feuille($classeur, 'Retenues', sprintf('%s — %s USD par absence + %s USD par tranche de %d retards', $periode, number_format($r['absenceCentimes'] / 100, 2, ',', ' '), number_format($r['trancheCentimes'] / 100, 2, ',', ' '), $r['retardsParTranche']), $rt, ['D', 'G', 'H']);
 
         // ── Une feuille par agent ──
         foreach ($bilan['lignes'] as $i => $l) {
@@ -58,9 +66,12 @@ class ExportPresence
             $lignes = [
                 ['Agent', $a->getNom()], ['Matricule', $a->getMatricule()], ['Fonction', $a->getFonction() ?? ''], ['Département', $a->getService()?->getNom() ?? ''],
                 ['Présent', $t['P']], ['Retard', $t['R']], ['Absent', $t['A']], ['Excusé', $t['E']], ['Congé', $t['C']], ['Malade', $t['M']], ['Non pointé', $t['N']],
-                ['Présence %', round($l['taux'], 1)], ['Salaire USD', $usd($l['salaireCentimes'])], ['Retenue USD', $usd($l['retenueCentimes'])], ['Net USD', $usd($l['netCentimes'])],
-                [], ['Date', 'Statut', 'Heure d\'arrivée'],
+                ['Présence %', round($l['taux'], 1)],
             ];
+            if ($avecMontants) {
+                array_push($lignes, ['Salaire USD', $usd($l['salaireCentimes'])], ['Retenue USD', $usd($l['retenueCentimes'])], ['Net USD', $usd($l['netCentimes'])]);
+            }
+            array_push($lignes, [], ['Date', 'Statut', 'Heure d\'arrivée']);
             foreach ($l['cases'] as $cle => $c) {
                 $heure = $c['pointage']?->getHeureArrivee()?->format('H:i') ?? '';
                 $lignes[] = [(new \DateTimeImmutable($cle))->format('d/m/Y'), BilanPresence::libelle($c['statut']) . ($c['deduit'] ? ' (sans pointage)' : ''), $heure];

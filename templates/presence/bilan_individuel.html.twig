@@ -24,11 +24,13 @@
         {% endfor %}
         <div class="col-6 col-md-3 col-xl"><div class="kpi"><b>{{ ligne.taux|number_format(1, ',', ' ') }} %</b><span>Taux de présence</span></div></div>
     </div>
+    {% if avecMontants %}
     <div class="row g-2 mb-3">
         <div class="col-md-4"><div class="kpi"><b>{{ m.usd(ligne.salaireCentimes) }}</b><span>Salaire mensuel</span></div></div>
         <div class="col-md-4"><div class="kpi"><b class="text-danger">{{ m.usd(ligne.retenueCentimes) }}</b><span>Retenue (absences + retards)</span></div></div>
         <div class="col-md-4"><div class="kpi"><b class="text-success">{{ m.usd(ligne.netCentimes) }}</b><span>Net de la période</span></div></div>
     </div>
+    {% endif %}
 
     <div class="row g-3">
         <div class="col-lg-7">

@@ -12,6 +12,9 @@ use App\Repository\PointageRepository;
 use App\Service\Presence\CalendrierPresence;
 use App\Service\Presence\CorrectionPointage;
 use App\Service\Presence\HorairePointage;
+use App\Service\Presence\ValidationPresence;
+use App\Repository\ValidationPeriodeRepository;
+use App\Service\NotificationService;
 use App\Tests\Integration\OutilsBaseDeDonnees;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -33,9 +36,11 @@ class CorrectionPointageDbTest extends KernelTestCase
     {
         $c = static::getContainer();
         $calendrier = new CalendrierPresence($c->get(JourCalendrierRepository::class));
-        $horaire = new HorairePointage(new MockClock(new \DateTimeImmutable('2026-12-15 10:00:00', new \DateTimeZone('Africa/Kinshasa'))), $calendrier, 'Africa/Kinshasa', '06:00', '07:46', '08:00');
+        $horloge = new MockClock(new \DateTimeImmutable('2026-12-15 10:00:00', new \DateTimeZone('Africa/Kinshasa')));
+        $horaire = new HorairePointage($horloge, $calendrier, 'Africa/Kinshasa', '06:00', '07:46', '08:00');
+        $validation = new ValidationPresence($this->em(), $c->get(ValidationPeriodeRepository::class), $calendrier, $horaire, $c->get(NotificationService::class), $horloge);
 
-        return new CorrectionPointage($this->em(), $c->get(PointageRepository::class), $c->get(AgentRepository::class), $calendrier, $horaire);
+        return new CorrectionPointage($this->em(), $c->get(PointageRepository::class), $c->get(AgentRepository::class), $calendrier, $horaire, $validation);
     }
 
     private function agent(string $nom = 'AGENT', string $depuis = '2026-11-01'): Agent

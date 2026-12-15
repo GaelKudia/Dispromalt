@@ -20,6 +20,7 @@
     .case.hors-suivi { background: #f1f5f9; }
     .case.envoi { opacity: .35; }
     .tot { font-weight: 700; min-width: 30px; }
+    .lecture .case { cursor: default; } .lecture .case:hover { outline: none; } .lecture th.jour { cursor: default; }
 </style>
 {% endblock %}
 
@@ -28,7 +29,10 @@
 
 <div class="carte p-3 mb-3 d-flex flex-wrap justify-content-between gap-2 align-items-center">
     {{ m.legende() }}
-    <div class="small text-muted">Cliquez une case pour changer le statut · cliquez une date pour marquer présents les agents sans pointage · <span class="pastille st-A" style="opacity:.55;border:1px dashed">A</span> = absent faute de pointage</div>
+    <div class="small text-muted">
+        {% if modifiable %}Cliquez une case pour changer le statut · cliquez une date pour marquer présents les agents sans pointage ·{% else %}<i class="fas fa-eye me-1"></i>Consultation seulement ·{% endif %}
+        <span class="pastille st-A" style="opacity:.55;border:1px dashed">A</span> = absent faute de pointage
+    </div>
 </div>
 
 <div id="erreur" class="alert alert-danger d-none"></div>
@@ -36,14 +40,14 @@
 {% if bilan.lignes is empty %}
     <div class="carte p-4 text-center text-muted">Aucun agent. Ajoutez vos agents dans l'onglet « Agents ».</div>
 {% else %}
-<div class="carte grille" id="grille" data-url="{{ path('app_presence_grille_case') }}" data-jeton="{{ csrf_token('grille_presence') }}" data-aujourdhui="{{ bilan.aujourdhui }}">
+<div class="carte grille {{ modifiable ? '' : 'lecture' }}" id="grille" data-modifiable="{{ modifiable ? '1' : '0' }}" data-url="{{ path('app_presence_grille_case') }}" data-jeton="{{ modifiable ? csrf_token('grille_presence') : '' }}" data-aujourdhui="{{ bilan.aujourdhui }}">
     <table>
         <thead>
         <tr>
             <th>Agent</th>
             {% for j in bilan.jours %}
                 {% set cle = j|date('Y-m-d', false) %}
-                <th class="jour {{ cle == bilan.aujourdhui ? 'aujourdhui' }}" data-jour="{{ cle }}" title="Marquer présents les agents sans pointage le {{ j|date('d/m', false) }}">
+                <th class="jour {{ cle == bilan.aujourdhui ? 'aujourdhui' }}" data-jour="{{ cle }}" {% if modifiable %}title="Marquer présents les agents sans pointage le {{ j|date('d/m', false) }}"{% endif %}>
                     {{ initiales[j|date('N', false)] }}<br>{{ j|date('d/m', false) }}
                 </th>
             {% endfor %}
@@ -67,10 +71,12 @@
     </table>
 </div>
 
+{% if modifiable %}
 <form method="post" action="{{ path('app_presence_grille_tous_presents', {mois: bilan.mois, annee: bilan.annee}) }}" id="form-tous-presents" class="d-none">
     <input type="hidden" name="_token" value="{{ csrf_token('grille_presence') }}">
     <input type="hidden" name="jour">
 </form>
+{% endif %}
 {% endif %}
 {% endblock %}
 
@@ -78,7 +84,7 @@
 <script>
 (() => {
     const grille = document.getElementById('grille');
-    if (!grille) return;
+    if (!grille || grille.dataset.modifiable !== '1') return; // coordonnateur, ou période verrouillée
     const aujourdhui = grille.dataset.aujourdhui;
     const CYCLE = ['', 'P', 'R', 'A', 'E', 'C', 'M'];
     const CYCLE_FUTUR = ['', 'E', 'C', 'M']; // pas de P / R / A pour un jour à venir

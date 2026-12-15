@@ -5,16 +5,18 @@
 {% block contenu %}
 {% include 'presence/_periode.html.twig' %}
 {% set r = bilan.regles %}
+{% if avecMontants %}
 <div class="carte p-3 mb-3 small text-muted">
     Retenue = {{ m.usd(r.absenceCentimes) }} par absence + {{ m.usd(r.trancheCentimes) }} par tranche de {{ r.retardsParTranche }} retards.
     Excusé, congé et malade : aucune retenue. Un retard compte comme jour présent ; un agent malade n'est pas compté présent.
 </div>
+{% endif %}
 
 <div class="carte overflow-auto" style="max-height: 72vh;">
     <table class="table table-sm table-hover align-middle mb-0">
         <thead class="sticky-top"><tr>
             <th>Agent</th><th>Département</th><th>P</th><th>R</th><th>A</th><th>E</th><th>C</th><th>M</th><th>Non pointé</th><th>Présence</th>
-            <th class="text-end">Salaire</th><th class="text-end">Retenue</th><th class="text-end">Net</th>
+            {% if avecMontants %}<th class="text-end">Salaire</th><th class="text-end">Retenue</th><th class="text-end">Net</th>{% endif %}
         </tr></thead>
         <tbody>
         {% for l in bilan.lignes %}
@@ -24,21 +26,25 @@
                 <td class="small">{{ l.agent.service ? l.agent.service.nom : '' }}</td>
                 <td>{{ t.P }}</td><td>{{ t.R }}</td><td>{{ t.A }}</td><td>{{ t.E }}</td><td>{{ t.C }}</td><td>{{ t.M }}</td><td>{{ t.N }}</td>
                 <td>{{ l.taux|number_format(1, ',', ' ') }} %</td>
+                {% if avecMontants %}
                 <td class="text-end text-nowrap">{{ m.usd(l.salaireCentimes) }}</td>
                 <td class="text-end text-nowrap text-danger">{{ m.usd(l.retenueCentimes) }}</td>
                 <td class="text-end text-nowrap fw-semibold">{{ m.usd(l.netCentimes) }}</td>
+                {% endif %}
             </tr>
         {% else %}
-            <tr><td colspan="13" class="text-center text-muted py-4">Aucun agent enregistré.</td></tr>
+            <tr><td colspan="{{ avecMontants ? 13 : 10 }}" class="text-center text-muted py-4">Aucun agent enregistré.</td></tr>
         {% endfor %}
         </tbody>
         {% set T = bilan.total %}
         <tfoot class="fw-bold"><tr>
             <td>TOTAL ({{ bilan.lignes|length }})</td><td></td>
             <td>{{ T.P }}</td><td>{{ T.R }}</td><td>{{ T.A }}</td><td>{{ T.E }}</td><td>{{ T.C }}</td><td>{{ T.M }}</td><td>{{ T.N }}</td><td></td>
+            {% if avecMontants %}
             <td class="text-end text-nowrap">{{ m.usd(T.salaireCentimes) }}</td>
             <td class="text-end text-nowrap text-danger">{{ m.usd(T.retenueCentimes) }}</td>
             <td class="text-end text-nowrap">{{ m.usd(T.netCentimes) }}</td>
+            {% endif %}
         </tr></tfoot>
     </table>
 </div>

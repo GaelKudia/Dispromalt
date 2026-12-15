@@ -7,6 +7,7 @@ use App\Entity\User;
 use App\Repository\JourCalendrierRepository;
 use App\Service\Presence\CalendrierPresence;
 use App\Service\Presence\HorairePointage;
+use App\Service\Presence\ValidationPresence;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -48,7 +49,7 @@ class PresenceCalendrierController extends AbstractController
     }
 
     #[Route('/enregistrer', name: 'app_presence_calendrier_enregistrer', methods: ['POST'])]
-    public function enregistrer(Request $request, JourCalendrierRepository $jours, EntityManagerInterface $em): Response
+    public function enregistrer(Request $request, JourCalendrierRepository $jours, EntityManagerInterface $em, ValidationPresence $validation): Response
     {
         $dateBrute = (string) $request->request->get('date', '');
         $date      = \DateTimeImmutable::createFromFormat('!Y-m-d', $dateBrute);
@@ -59,6 +60,8 @@ class PresenceCalendrierController extends AbstractController
             $this->addFlash('danger', 'Jeton de sécurité invalide, recommencez.');
         } elseif ($date === false || $date->format('Y-m-d') !== $dateBrute) {
             $this->addFlash('danger', 'Date invalide.');
+        } elseif ($validation->estVerrouille($date)) {
+            $this->addFlash('danger', 'Ce jour appartient à une période soumise ou validée par le coordonnateur : le calendrier ne peut plus changer.');
         } else {
             $existant = $jours->entre($date, $date)[$date->format('Y-m-d')] ?? null;
             if ($existant !== null) {
@@ -79,12 +82,14 @@ class PresenceCalendrierController extends AbstractController
     }
 
     #[Route('/{id}/supprimer', name: 'app_presence_calendrier_supprimer', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function supprimer(JourCalendrier $jour, Request $request, EntityManagerInterface $em): Response
+    public function supprimer(JourCalendrier $jour, Request $request, EntityManagerInterface $em, ValidationPresence $validation): Response
     {
         $annee = $jour->getJour()->format('Y');
 
         if (!$this->isCsrfTokenValid('supprimer_jour_' . $jour->getId(), (string) $request->request->get('_token'))) {
             $this->addFlash('danger', 'Jeton de sécurité invalide, recommencez.');
+        } elseif ($validation->estVerrouille($jour->getJour())) {
+            $this->addFlash('danger', 'Ce jour appartient à une période soumise ou validée par le coordonnateur : le calendrier ne peut plus changer.');
         } else {
             $em->remove($jour);
             $em->flush();

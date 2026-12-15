@@ -1,0 +1,75 @@
+{# Bandeau du circuit de validation de la période : comptable → coordonnateur (→ admin pour rouvrir). #}
+{% set statut = validation ? validation.statut : null %}
+{% set champs %}
+    <input type="hidden" name="_token" value="{{ csrf_token('validation_periode') }}">
+    <input type="hidden" name="mois" value="{{ bilan.mois }}"><input type="hidden" name="annee" value="{{ bilan.annee }}">
+{% endset %}
+
+<div class="carte p-3 mb-3 border-start border-4 {{ statut == 'VALIDEE' ? 'border-success' : (statut == 'SOUMISE' ? 'border-primary' : (statut in ['RENVOYEE', 'ROUVERTE'] ? 'border-warning' : 'border-secondary')) }}" id="validation-periode">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            {% if statut == 'VALIDEE' %}
+                <strong class="text-success"><i class="fas fa-lock me-1"></i> Période validée</strong>
+                <span class="text-muted small">par {{ validation.decisionPar ? validation.decisionPar.email : '—' }} le {{ validation.decisionLe|date('d/m/Y à H:i') }} · plus aucune modification possible</span>
+            {% elseif statut == 'SOUMISE' %}
+                <strong class="text-primary"><i class="fas fa-hourglass-half me-1"></i> En attente du coordonnateur</strong>
+                <span class="text-muted small">soumise par {{ validation.soumisePar ? validation.soumisePar.email : '—' }} le {{ validation.soumiseLe|date('d/m/Y à H:i') }} · verrouillée en attendant sa décision</span>
+            {% elseif statut == 'RENVOYEE' %}
+                <strong class="text-warning-emphasis"><i class="fas fa-rotate-left me-1"></i> Renvoyée par le coordonnateur</strong>
+                <span class="small">« {{ validation.motif }} »</span>
+                <span class="text-muted small">— {{ validation.decisionPar ? validation.decisionPar.email : '' }}, {{ validation.decisionLe|date('d/m/Y') }}</span>
+            {% elseif statut == 'ROUVERTE' %}
+                <strong class="text-warning-emphasis"><i class="fas fa-lock-open me-1"></i> Rouverte par l'administrateur</strong>
+                <span class="small">« {{ validation.motif }} »</span>
+            {% else %}
+                <strong><i class="fas fa-pen me-1"></i> Période en cours</strong>
+                <span class="text-muted small">{{ periodeTermine ? 'terminée : à soumettre au coordonnateur' : 'pourra être soumise au coordonnateur après le ' ~ bilan.fin|date('d/m/Y', false) }}</span>
+            {% endif %}
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            {# Comptable : soumettre #}
+            {% if is_granted('ROLE_GESTION_PRESENCE') and statut not in ['SOUMISE', 'VALIDEE'] %}
+                <form method="post" action="{{ path('app_presence_periode_soumettre') }}" onsubmit="return confirm('Soumettre la période au coordonnateur ? Elle ne sera plus modifiable tant qu\'il ne l\'aura pas renvoyée.');">
+                    {{ champs }}
+                    <button class="btn btn-primary btn-sm" {{ periodeTermine ? '' : 'disabled' }}><i class="fas fa-paper-plane me-1"></i> Soumettre au coordonnateur</button>
+                </form>
+            {% endif %}
+
+            {# Coordonnateur : valider ou renvoyer #}
+            {% if is_granted('ROLE_COORDON') and statut == 'SOUMISE' %}
+                <form method="post" action="{{ path('app_presence_periode_valider') }}" onsubmit="return confirm('Valider définitivement les présences de cette période ?');">
+                    {{ champs }}
+                    <button class="btn btn-success btn-sm"><i class="fas fa-check me-1"></i> Valider la période</button>
+                </form>
+                <button class="btn btn-outline-warning btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#renvoi"><i class="fas fa-rotate-left me-1"></i> Renvoyer au comptable</button>
+            {% endif %}
+
+            {# Administrateur : rouvrir #}
+            {% if is_granted('ROLE_ADMIN') and statut == 'VALIDEE' %}
+                <button class="btn btn-outline-danger btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#reouverture"><i class="fas fa-lock-open me-1"></i> Rouvrir</button>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if is_granted('ROLE_COORDON') and statut == 'SOUMISE' %}
+        <form method="post" action="{{ path('app_presence_periode_renvoyer') }}" class="collapse mt-3" id="renvoi">
+            {{ champs }}
+            <label class="form-label small fw-bold">Ce que le comptable doit corriger</label>
+            <div class="input-group">
+                <input type="text" name="motif" maxlength="500" required class="form-control" placeholder="Ex. : vérifier les absences du service Décopub le 14/12">
+                <button class="btn btn-warning">Confirmer le renvoi</button>
+            </div>
+        </form>
+    {% endif %}
+    {% if is_granted('ROLE_ADMIN') and statut == 'VALIDEE' %}
+        <form method="post" action="{{ path('app_presence_periode_rouvrir') }}" class="collapse mt-3" id="reouverture">
+            {{ champs }}
+            <label class="form-label small fw-bold">Motif de la réouverture</label>
+            <div class="input-group">
+                <input type="text" name="motif" maxlength="500" required class="form-control">
+                <button class="btn btn-danger">Rouvrir la période</button>
+            </div>
+        </form>
+    {% endif %}
+</div>

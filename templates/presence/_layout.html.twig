@@ -44,11 +44,13 @@
 <div class="container-fluid px-3 px-lg-4 pb-5">
     {% set route = app.request.attributes.get('_route') %}
     <ul class="nav onglets gap-1 mb-3 flex-wrap">
-        {% if is_granted('ROLE_GESTION_PRESENCE') %}
+        {% if is_granted('ROLE_GESTION_PRESENCE') or is_granted('ROLE_COORDON') %}
             {% set periode = app.request.query.has('mois') ? {mois: app.request.query.get('mois'), annee: app.request.query.get('annee')} : {} %}
             <li class="nav-item"><a class="nav-link {{ route == 'app_presence_grille' ? 'active' }}" href="{{ path('app_presence_grille', periode) }}"><i class="fas fa-table-cells me-1"></i> Pointage</a></li>
             <li class="nav-item"><a class="nav-link {{ route == 'app_presence_bilan_individuel' ? 'active' }}" href="{{ path('app_presence_bilan_individuel', periode) }}"><i class="fas fa-user me-1"></i> Bilan individuel</a></li>
             <li class="nav-item"><a class="nav-link {{ route == 'app_presence_bilan_general' ? 'active' }}" href="{{ path('app_presence_bilan_general', periode) }}"><i class="fas fa-list-check me-1"></i> Bilan général</a></li>
+        {% endif %}
+        {% if is_granted('ROLE_GESTION_PRESENCE') %}
             <li class="nav-item"><a class="nav-link {{ route == 'app_presence_retenues' ? 'active' }}" href="{{ path('app_presence_retenues', periode) }}"><i class="fas fa-coins me-1"></i> Retenues</a></li>
             <li class="nav-item"><a class="nav-link {{ route starts with 'app_presence_agent' ? 'active' }}" href="{{ path('app_presence_agents') }}"><i class="fas fa-users me-1"></i> Agents</a></li>
             <li class="nav-item"><a class="nav-link {{ route starts with 'app_presence_calendrier' ? 'active' }}" href="{{ path('app_presence_calendrier') }}"><i class="fas fa-calendar-days me-1"></i> Calendrier</a></li>

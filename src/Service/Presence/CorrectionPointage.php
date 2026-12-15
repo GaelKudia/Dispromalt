@@ -14,7 +14,8 @@ use App\Repository\PointageRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Corrections du comptable dans la grille. Chaque changement est inscrit au journal
+ * Corrections du comptable dans la grille, impossibles une fois la période soumise ou validée.
+ * Chaque changement est inscrit au journal
  * (ModificationPointage). L'heure d'arrivée d'un scan ou de la guérite est conservée.
  */
 class CorrectionPointage
@@ -28,6 +29,7 @@ class CorrectionPointage
         private readonly AgentRepository $agents,
         private readonly CalendrierPresence $calendrier,
         private readonly HorairePointage $horaire,
+        private readonly ValidationPresence $validation,
     ) {
     }
 
@@ -41,6 +43,7 @@ class CorrectionPointage
         if ($statut !== null && !isset(Pointage::STATUTS[$statut])) {
             throw new PresenceException(sprintf('Statut inconnu : « %s ».', $statut));
         }
+        $this->validation->verifierModifiable($jour);
         if (!$this->calendrier->estOuvrable($jour)) {
             throw new PresenceException(sprintf('Le %s n\'est pas un jour ouvrable.', $jour->format('d/m/Y')));
         }
@@ -81,6 +84,7 @@ class CorrectionPointage
         $jour = $jour->setTime(0, 0);
         $cle  = $jour->format('Y-m-d');
 
+        $this->validation->verifierModifiable($jour);
         if (!$this->calendrier->estOuvrable($jour)) {
             throw new PresenceException(sprintf('Le %s n\'est pas un jour ouvrable.', $jour->format('d/m/Y')));
         }

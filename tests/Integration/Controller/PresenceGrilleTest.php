@@ -152,13 +152,20 @@ class PresenceGrilleTest extends WebTestCase
         self::assertEqualsWithDelta(108.0, $classeur->getSheetByName('Bilan général')->getCell('P4')->getValue(), 0.001);
     }
 
-    public function testAccesReserveAuComptableDesigne(): void
+    public function testAccesReserveAuComptableDesigneEtAuCoordonnateur(): void
     {
-        $this->client->loginUser($this->creerUtilisateur('coordon@test.local', ['ROLE_COORDON']));
-
+        // Un comptable non désigné n'a accès à rien
+        $this->client->loginUser($this->creerUtilisateur('compta@test.local', ['ROLE_COMPTA']));
         foreach (['/presences/grille', '/presences/bilan-general', '/presences/retenues', '/presences/export.xlsx'] as $url) {
             $this->client->request('GET', $url);
             self::assertResponseStatusCodeSame(403, $url);
         }
+
+        // Le coordonnateur lit les présences, mais pas les retenues (voir PresenceValidationTest)
+        $this->client->loginUser($this->creerUtilisateur('coordon@test.local', ['ROLE_COORDON']));
+        $this->client->request('GET', '/presences/grille');
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/presences/retenues');
+        self::assertResponseStatusCodeSame(403);
     }
 }
