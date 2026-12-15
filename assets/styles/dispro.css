@@ -141,7 +141,7 @@ small, .small { font-size: .8125rem; }
 .btn-light   { --bs-btn-bg: var(--dp-surface); --bs-btn-border-color: var(--dp-trait); --bs-btn-hover-bg: var(--dp-trait-doux); }
 
 /* ── Champs ────────────────────────────────────────────────────────────── */
-.form-control, .form-select { border-color: var(--dp-trait); border-radius: var(--dp-rayon); }
+.form-control, .form-select { background-color: var(--dp-surface); border-color: var(--dp-trait); border-radius: var(--dp-rayon); }
 .form-control:focus, .form-select:focus { border-color: var(--dp-fleuve); box-shadow: 0 0 0 3px rgba(31, 95, 175, .18); }
 .form-label { font-weight: 500; font-size: .875rem; color: var(--dp-encre); margin-bottom: .3rem; }
 .form-text { color: var(--dp-encre-3); }
@@ -165,32 +165,19 @@ small, .small { font-size: .8125rem; }
 .alert-warning { background: var(--dp-ambre-pale); border-color: var(--dp-ambre); color: #6B4510; }
 .alert-info    { background: var(--dp-fleuve-pale); border-color: var(--dp-fleuve); color: var(--dp-fleuve-fonce); }
 
-/* ── Page seule (connexion, erreurs) ───────────────────────────────────── */
-.dp-seul { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--dp-papier); }
-.dp-seul-marque {
-    background: var(--dp-encre); color: #fff; padding: 3rem clamp(1.5rem, 5vw, 4.5rem);
-    display: flex; flex-direction: column; justify-content: space-between;
-    position: relative; overflow: hidden;
+/* ── Page seule (connexion, erreurs) : fond bleu de l'entreprise, un seul bloc blanc ── */
+.dp-simple {
+    min-height: 100vh; background: var(--dp-fleuve);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 2.5rem 1rem;
 }
-/* Le fil d'orge : un trait vertical qui tient la colonne de marque */
-.dp-seul-marque::after { content: ''; position: absolute; top: 0; right: 0; width: 4px; height: 100%; background: var(--dp-orge); }
-.dp-seul-marque .dp-marque img { height: 44px; }
-.dp-seul-marque .dp-marque { font-size: 1.375rem; }
-.dp-seul-titre { font-size: clamp(1.75rem, 3.2vw, 2.6rem); font-weight: 600; line-height: 1.15; letter-spacing: -.02em; color: #fff; max-width: 16ch; margin: 0; }
-.dp-seul-texte { color: #AEB5C4; max-width: 42ch; margin: 1rem 0 0; line-height: 1.6; }
-.dp-seul-pied { color: #7F889B; font-size: .8125rem; }
-.dp-seul-formulaire { display: flex; align-items: center; justify-content: center; padding: 3rem 1.5rem; }
-.dp-seul-boite { width: 100%; max-width: 380px; }
-.dp-seul-boite h1 { font-size: 1.5rem; margin: 0 0 .35rem; }
-.dp-seul-boite > p { color: var(--dp-encre-2); margin: 0 0 1.75rem; }
-
-@media (max-width: 860px) {
-    .dp-seul { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-    .dp-seul-marque { padding: 1.25rem 1.5rem; flex-direction: row; align-items: center; }
-    .dp-seul-marque::after { top: auto; bottom: 0; width: 100%; height: 3px; }
-    .dp-seul-titre, .dp-seul-texte, .dp-seul-pied { display: none; }
-    .dp-seul-formulaire { align-items: flex-start; padding-top: 2.5rem; }
-}
+.dp-simple-marque { display: flex; align-items: center; gap: .6rem; color: #fff; text-decoration: none; font-weight: 600; font-size: 1.25rem; margin-bottom: 1.5rem; }
+.dp-simple-marque:hover { color: #fff; }
+.dp-simple-marque img { height: 40px; width: auto; }
+.dp-simple-bloc { width: 100%; max-width: 400px; background: var(--dp-surface); border-radius: var(--dp-rayon-zone); padding: 2rem; }
+.dp-simple-bloc h1 { font-size: 1.375rem; margin: 0 0 1.5rem; }
+.dp-simple-bloc .dp-simple-texte { color: var(--dp-encre-2); margin: -1rem 0 1.5rem; }
+.dp-simple-note { color: rgba(255, 255, 255, .82); font-size: .8125rem; text-align: center; max-width: 400px; margin: 1.25rem 0 0; }
 
 /* ── Petits écrans ─────────────────────────────────────────────────────── */
 @media (max-width: 640px) {
