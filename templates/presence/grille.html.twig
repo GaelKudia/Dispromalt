@@ -1,0 +1,136 @@
+{% extends 'presence/_layout.html.twig' %}
+{% import 'presence/_macros.html.twig' as m %}
+{% block title %}Pointage{% endblock %}
+{% set initiales = ['', 'L', 'M', 'M', 'J', 'V', 'S', 'D'] %}
+
+{% block stylesheets %}
+<style>
+    .grille { overflow: auto; max-height: 72vh; }
+    .grille table { border-collapse: separate; border-spacing: 0; }
+    .grille th, .grille td { border-bottom: 1px solid #e2e8f0; padding: 4px 5px; text-align: center; white-space: nowrap; background: #fff; }
+    .grille thead th { position: sticky; top: 0; z-index: 2; font-size: .72rem; }
+    .grille th:first-child, .grille td:first-child { position: sticky; left: 0; z-index: 1; text-align: left; min-width: 210px; }
+    .grille thead th:first-child { z-index: 3; }
+    .grille th.jour { cursor: pointer; } .grille th.jour:hover { background: #eef2ff; }
+    .grille th.aujourdhui { background: #dbeafe; }
+    .case { width: 34px; height: 28px; border: 0; border-radius: 6px; font-weight: 800; }
+    .case:not([class*="st-"]) { background: transparent; } /* les cases remplies gardent le fond de leur statut */
+    .case:hover { outline: 2px solid #94a3b8; }
+    .case.deduit { opacity: .55; border: 1px dashed currentColor; }
+    .case.hors-suivi { background: #f1f5f9; }
+    .case.envoi { opacity: .35; }
+    .tot { font-weight: 700; min-width: 30px; }
+    .lecture .case { cursor: default; } .lecture .case:hover { outline: none; } .lecture th.jour { cursor: default; }
+</style>
+{% endblock %}
+
+{% block contenu %}
+{% include 'presence/_periode.html.twig' %}
+
+<div class="carte p-3 mb-3 d-flex flex-wrap justify-content-between gap-2 align-items-center">
+    {{ m.legende() }}
+    <div class="small text-muted">
+        {% if modifiable %}Cliquez une case pour changer le statut · cliquez une date pour marquer présents les agents sans pointage ·{% else %}<i class="fas fa-eye me-1"></i>Consultation seulement ·{% endif %}
+        <span class="pastille st-A" style="opacity:.55;border:1px dashed">A</span> = absent faute de pointage
+    </div>
+</div>
+
+<div id="erreur" class="alert alert-danger d-none"></div>
+
+{% if bilan.lignes is empty %}
+    <div class="carte p-4 text-center text-muted">Aucun agent. Ajoutez vos agents dans l'onglet « Agents ».</div>
+{% else %}
+<div class="carte grille {{ modifiable ? '' : 'lecture' }}" id="grille" data-modifiable="{{ modifiable ? '1' : '0' }}" data-url="{{ path('app_presence_grille_case') }}" data-jeton="{{ modifiable ? csrf_token('grille_presence') : '' }}" data-aujourdhui="{{ bilan.aujourdhui }}">
+    <table>
+        <thead>
+        <tr>
+            <th>Agent</th>
+            {% for j in bilan.jours %}
+                {% set cle = j|date('Y-m-d', false) %}
+                <th class="jour {{ cle == bilan.aujourdhui ? 'aujourdhui' }}" data-jour="{{ cle }}" {% if modifiable %}title="Marquer présents les agents sans pointage le {{ j|date('d/m', false) }}"{% endif %}>
+                    {{ initiales[j|date('N', false)] }}<br>{{ j|date('d/m', false) }}
+                </th>
+            {% endfor %}
+            <th>P</th><th>R</th><th>A</th><th>E</th><th>C</th><th>M</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for l in bilan.lignes %}
+            <tr data-agent="{{ l.agent.id }}">
+                <td><span class="fw-semibold">{{ l.agent.nom }}</span>{% if not l.agent.actif %} <span class="badge text-bg-light border">désactivé</span>{% endif %}</td>
+                {% for cle, c in l.cases %}
+                    {% set horsSuivi = c.statut is null and cle < l.agent.debutSuivi and cle <= bilan.aujourdhui %}
+                    <td><button type="button" class="case {{ c.statut ? 'st-' ~ c.statut }} {{ c.deduit ? 'deduit' }} {{ horsSuivi ? 'hors-suivi' }}"
+                                data-jour="{{ cle }}" data-statut="{{ c.deduit ? '' : c.statut }}"
+                                title="{{ c.pointage and c.pointage.heureArrivee ? 'Arrivée ' ~ c.pointage.heureArrivee|date('H:i', false) ~ ' · ' }}{{ c.pointage ? {'QR': 'scan du QR', 'GUERITE': 'guérite', 'MANUEL': 'saisie du comptable'}[c.pointage.source] : (c.deduit ? 'aucun pointage' : '') }}">{{ c.statut }}</button></td>
+                {% endfor %}
+                {% for k in ['P', 'R', 'A', 'E', 'C', 'M'] %}<td class="tot" data-tot="{{ k }}">{{ l.totaux[k] }}</td>{% endfor %}
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if modifiable %}
+<form method="post" action="{{ path('app_presence_grille_tous_presents', {mois: bilan.mois, annee: bilan.annee}) }}" id="form-tous-presents" class="d-none">
+    <input type="hidden" name="_token" value="{{ csrf_token('grille_presence') }}">
+    <input type="hidden" name="jour">
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block javascripts %}
+<script>
+(() => {
+    const grille = document.getElementById('grille');
+    if (!grille || grille.dataset.modifiable !== '1') return; // coordonnateur, ou période verrouillée
+    const aujourdhui = grille.dataset.aujourdhui;
+    const CYCLE = ['', 'P', 'R', 'A', 'E', 'C', 'M'];
+    const CYCLE_FUTUR = ['', 'E', 'C', 'M']; // pas de P / R / A pour un jour à venir
+    const erreur = document.getElementById('erreur');
+
+    const recompter = (tr) => {
+        const t = {P: 0, R: 0, A: 0, E: 0, C: 0, M: 0};
+        tr.querySelectorAll('.case').forEach(b => { if (t[b.textContent.trim()] !== undefined) t[b.textContent.trim()]++; });
+        tr.querySelectorAll('[data-tot]').forEach(td => td.textContent = t[td.dataset.tot]);
+    };
+
+    grille.addEventListener('click', async (e) => {
+        const th = e.target.closest('th.jour');
+        if (th) {
+            if (th.dataset.jour > aujourdhui) { alert('Ce jour n\'est pas encore passé.'); return; }
+            if (!confirm('Marquer PRÉSENTS, le ' + th.dataset.jour.split('-').reverse().join('/') + ', tous les agents qui n\'ont aucun pointage ?')) return;
+            const f = document.getElementById('form-tous-presents');
+            f.jour.value = th.dataset.jour;
+            f.submit();
+            return;
+        }
+
+        const b = e.target.closest('.case');
+        if (!b || b.classList.contains('envoi')) return;
+        const cycle = b.dataset.jour > aujourdhui ? CYCLE_FUTUR : CYCLE;
+        const suivant = cycle[(cycle.indexOf(b.dataset.statut || '') + 1) % cycle.length];
+
+        b.classList.add('envoi');
+        erreur.classList.add('d-none');
+        try {
+            const corps = new URLSearchParams({_token: grille.dataset.jeton, agent: b.closest('tr').dataset.agent, jour: b.dataset.jour, statut: suivant});
+            const r = await fetch(grille.dataset.url, {method: 'POST', body: corps, headers: {'Accept': 'application/json'}});
+            const d = await r.json();
+            if (!r.ok) throw new Error(d.erreur || 'Erreur ' + r.status);
+            b.className = 'case' + (d.statut ? ' st-' + d.statut : '') + (d.deduit ? ' deduit' : '');
+            b.textContent = d.statut || '';
+            b.dataset.statut = d.deduit ? '' : (d.statut || '');
+            b.title = d.deduit ? 'aucun pointage' : 'saisie du comptable';
+            recompter(b.closest('tr'));
+        } catch (err) {
+            erreur.textContent = err.message;
+            erreur.classList.remove('d-none');
+        } finally {
+            b.classList.remove('envoi');
+        }
+    });
+})();
+</script>
+{% endblock %}

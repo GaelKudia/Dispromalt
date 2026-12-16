@@ -34,6 +34,7 @@ class UserType extends AbstractType
                     'Adjoint Chef Comptable'   => 'ROLE_ADJOINT_CHEF_COMPTA',   // ✅ ajouté
                     'Réception'                => 'ROLE_RECEPTION',
                     'Agent Guérite'            => 'ROLE_GUERITE',
+                    'Borne de pointage (écran QR à la guérite)' => 'ROLE_BORNE',
                     'Caissier'                 => 'ROLE_CAISSIER',
                     'Directeur Général'        => 'ROLE_DG',
                     'Administrateur'           => 'ROLE_ADMIN',

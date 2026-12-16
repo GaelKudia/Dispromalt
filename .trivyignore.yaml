@@ -5,3 +5,13 @@ vulnerabilities:
       - "usr/local/bin/frankenphp"
     expired_at: "2027-01-08T23:59:59Z"
     statement: "Exception temporaire : go-jose/v3 v3.0.5 intégré au binaire FrankenPHP. Aucune version corrigée de go-jose/v3 n'existe (correctif uniquement en v4.1.6). Non atteignable ici : l'image tourne avec SERVER_NAME=':80' (HTTP seul, TLS géré par Coolify), Caddy n'analyse donc aucune JWK externe (pas d'ACME). Prolongée le 2026-12-08 ; à la prochaine expiration, vérifier si FrankenPHP a retiré go-jose/v3."
+  - id: CVE-2026-97044
+    paths:
+      - "usr/local/bin/frankenphp"
+    expired_at: "2027-01-08T23:59:59Z"
+    statement: "Exception temporaire : golang.org/x/net v0.63.0 intégré au binaire FrankenPHP 1.14.1, la dernière image publiée au 2026-12-16 (correctif en x/net 0.64.0, pas encore repris par FrankenPHP). Exposition réduite : HTTP seul derrière Coolify (SERVER_NAME=':80'), aucun reverse_proxy vers un backend externe. À retirer dès qu'une image FrankenPHP plus récente est publiée."
+  - id: CVE-2026-97047
+    paths:
+      - "usr/local/bin/frankenphp"
+    expired_at: "2027-01-08T23:59:59Z"
+    statement: "Même cause que CVE-2026-97044 : golang.org/x/net v0.63.0 dans FrankenPHP 1.14.1, en attente d'une image construite avec x/net 0.64.0. Concerne un backend malveillant ; l'application ne relaie aucune requête vers un backend externe via Caddy. À retirer dès qu'une image FrankenPHP plus récente est publiée."

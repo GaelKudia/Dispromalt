@@ -1,0 +1,27 @@
+{% extends 'presence/_layout.html.twig' %}
+{% block title %}{{ agent ? 'Modifier ' ~ agent.nom : 'Nouvel agent' }}{% endblock %}
+
+{% block contenu %}
+<div class="carte p-4 mx-auto" style="max-width: 640px;">
+    <h1 class="h5 fw-bold mb-3">{{ agent ? 'Modifier la fiche de ' ~ agent.nom : 'Nouvel agent' }}</h1>
+    {{ form_start(form) }}
+        <div class="mb-3">{{ form_label(form.nom, null, {label_attr: {class: 'form-label fw-semibold'}}) }}{{ form_widget(form.nom, {attr: {class: 'form-control'}}) }}{{ form_errors(form.nom) }}</div>
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">{{ form_label(form.matricule, null, {label_attr: {class: 'form-label fw-semibold'}}) }}{{ form_widget(form.matricule, {attr: {class: 'form-control'}}) }}{{ form_errors(form.matricule) }}</div>
+            <div class="col-md-8">{{ form_label(form.fonction, null, {label_attr: {class: 'form-label fw-semibold'}}) }}{{ form_widget(form.fonction, {attr: {class: 'form-control'}}) }}{{ form_errors(form.fonction) }}</div>
+        </div>
+        <div class="mb-3">{{ form_label(form.salaireMensuel, null, {label_attr: {class: 'form-label fw-semibold'}}) }}{{ form_widget(form.salaireMensuel, {attr: {class: 'form-control'}}) }}{{ form_errors(form.salaireMensuel) }}
+            <div class="form-text">Base du net de la période (salaire − retenues).</div></div>
+        <div class="mb-3">{{ form_label(form.service, null, {label_attr: {class: 'form-label fw-semibold'}}) }}{{ form_widget(form.service, {attr: {class: 'form-select'}}) }}</div>
+        <div class="mb-3">
+            {{ form_label(form.modePointage, null, {label_attr: {class: 'form-label fw-semibold'}}) }}{{ form_widget(form.modePointage, {attr: {class: 'form-select'}}) }}
+            <div class="form-text">Passer un agent en « Guérite » ou « Manuel » désactive son téléphone.</div>
+        </div>
+        <div class="form-check form-switch mb-4">{{ form_widget(form.actif, {attr: {class: 'form-check-input'}}) }}{{ form_label(form.actif, null, {label_attr: {class: 'form-check-label'}}) }}</div>
+        <div class="d-flex justify-content-between">
+            <a href="{{ path('app_presence_agents') }}" class="btn btn-outline-secondary">Annuler</a>
+            <button class="btn btn-primary"><i class="fas fa-save me-1"></i> Enregistrer</button>
+        </div>
+    {{ form_end(form) }}
+</div>
+{% endblock %}

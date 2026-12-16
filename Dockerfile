@@ -1,7 +1,7 @@
 # ============================================================
 # ÉTAPE 1 : BUILDER
 # ============================================================
-FROM dunglas/frankenphp:1.13.5-php8.4-alpine AS builder
+FROM dunglas/frankenphp:1.14.1-php8.4-alpine AS builder
 
 # Mise à jour des paquets système vulnérables
 RUN apk update \
@@ -63,7 +63,7 @@ RUN php bin/console asset-map:compile --env=prod --no-debug \
 # ============================================================
 # ÉTAPE 2 : PRODUCTION
 # ============================================================
-FROM dunglas/frankenphp:1.13.5-php8.4-alpine AS production
+FROM dunglas/frankenphp:1.14.1-php8.4-alpine AS production
 
 # Mise à jour de TOUS les paquets système de l'image finale (busybox, libxml2…) :
 # c'est cette image que Trivy scanne et qui part en production.

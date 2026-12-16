@@ -1,0 +1,107 @@
+{# Écran de la borne de pointage (guérite) : plein écran, lisible de loin, aucune saisie. #}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Borne de pointage - Dispromalt</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; height: 100%; }
+        body { background: #0f172a; color: #e2e8f0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+               display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2vh 3vw; }
+        .entete { display: flex; align-items: center; gap: 14px; margin-bottom: 2vh; }
+        .entete img { height: 48px; }
+        .entete h1 { font-size: clamp(1.3rem, 3vw, 2.2rem); margin: 0; font-weight: 700; }
+        .heure { font-size: clamp(2.5rem, 8vw, 5.5rem); font-weight: 800; letter-spacing: 2px; font-variant-numeric: tabular-nums; line-height: 1; }
+        .date { color: #94a3b8; font-size: clamp(1rem, 2vw, 1.4rem); margin-bottom: 2vh; }
+        .qr { background: #fff; border-radius: 22px; padding: 14px; display: inline-block; }
+        .qr img { width: min(56vh, 80vw); height: min(56vh, 80vw); display: block; }
+        .consigne { font-size: clamp(1.1rem, 2.4vw, 1.7rem); margin-top: 2vh; }
+        .barre { width: min(56vh, 80vw); height: 8px; background: #1e293b; border-radius: 6px; margin: 1.5vh auto 0; overflow: hidden; }
+        .barre div { height: 100%; background: #3b82f6; transition: width 1s linear; }
+        .retard { color: #fb923c; font-weight: 700; }
+        .ferme { font-size: clamp(1.6rem, 4vw, 3rem); font-weight: 700; margin: 4vh 0; }
+        .ferme i { display: block; font-size: clamp(4rem, 10vw, 7rem); margin-bottom: 2vh; color: #64748b; }
+        .compteur { color: #94a3b8; margin-top: 2vh; font-size: clamp(.95rem, 1.8vw, 1.2rem); }
+        .hors-ligne { position: fixed; top: 10px; right: 14px; color: #f87171; display: none; }
+    </style>
+</head>
+<body>
+    <div class="hors-ligne" id="hors-ligne"><i class="fas fa-wifi"></i> Connexion perdue, nouvelle tentative…</div>
+    <div class="entete">
+        <img src="{{ asset('images/logo.png') }}" alt="Dispromalt">
+        <h1>Pointage des arrivées</h1>
+    </div>
+    <div class="heure" id="heure">{{ etat.heure|slice(0, 5) }}</div>
+    <div class="date" id="date">{{ etat.date }}</div>
+
+    <div id="zone-qr" {{ etat.qr ? '' : 'hidden' }}>
+        <div class="qr"><img id="qr" src="{{ etat.qr }}" alt="QR code de pointage"></div>
+        <div class="barre"><div id="barre" style="width: 100%"></div></div>
+        <div class="consigne">Scannez ce code avec l'appareil photo de votre téléphone</div>
+        <div class="consigne retard" id="avis-retard" hidden>Arrivée comptée en retard à partir de maintenant</div>
+    </div>
+    <div class="ferme" id="zone-ferme" {{ etat.qr ? 'hidden' : '' }}>
+        <i class="fas fa-lock"></i><span id="message">{{ etat.message }}</span>
+    </div>
+
+    <div class="compteur"><i class="fas fa-user-check me-1"></i> <span id="arrivees">{{ etat.arrivees }}</span> arrivée(s) enregistrée(s) sur <span id="attendus">{{ etat.attendus }}</span> agents</div>
+
+<script>
+(() => {
+    const url = '{{ path('app_borne_etat') }}';
+    const debutRetard = '{{ horaire_debut_retard }}';
+    const el = (id) => document.getElementById(id);
+    let expireDans = {{ etat.expireDans }};
+    let minuteur = null;
+
+    const afficher = (e) => {
+        el('heure').textContent = e.heure.slice(0, 5);
+        el('date').textContent = e.date;
+        el('arrivees').textContent = e.arrivees;
+        el('attendus').textContent = e.attendus;
+        el('zone-qr').hidden = !e.qr;
+        el('zone-ferme').hidden = !!e.qr;
+        el('avis-retard').hidden = !(e.qr && e.heure.slice(0, 5) >= debutRetard);
+        if (e.qr) { el('qr').src = e.qr; }
+        el('message').textContent = e.message || '';
+        expireDans = e.expireDans;
+    };
+
+    const rafraichir = async () => {
+        clearTimeout(minuteur);
+        let attente = 5000;
+        try {
+            const r = await fetch(url, {headers: {'Accept': 'application/json'}, cache: 'no-store', redirect: 'manual'});
+            if (r.type === 'opaqueredirect' || r.status === 401 || r.status === 403) { window.location.reload(); return; }
+            if (!r.ok) throw new Error(r.status);
+            const e = await r.json();
+            afficher(e);
+            el('hors-ligne').style.display = 'none';
+            // Nouveau QR dès l'expiration du précédent, sinon contrôle toutes les 5 s.
+            if (e.qr) attente = Math.min(5000, e.expireDans * 1000 + 300);
+        } catch (err) {
+            el('hors-ligne').style.display = 'block';
+        }
+        minuteur = setTimeout(rafraichir, attente);
+    };
+
+    // Barre de durée de vie du QR
+    setInterval(() => {
+        expireDans = Math.max(0, expireDans - 1);
+        el('barre').style.width = (expireDans / {{ constant('App\\Service\\Presence\\JetonQrPointage::DUREE_SECONDES') }} * 100) + '%';
+    }, 1000);
+
+    // Garder l'écran allumé (navigateurs compatibles, en HTTPS)
+    const garderAllume = async () => { try { await navigator.wakeLock?.request('screen'); } catch (e) {} };
+    garderAllume();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { garderAllume(); rafraichir(); } });
+
+    minuteur = setTimeout(rafraichir, {{ etat.qr ? 'Math.min(5000, expireDans * 1000 + 300)' : 5000 }});
+})();
+</script>
+</body>
+</html>

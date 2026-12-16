@@ -1,0 +1,78 @@
+{# Mise en page des écrans de gestion des présences (comptable désigné, admin). #}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Présences{% endblock %} - Dispromalt</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        body { background: #f0f2f5; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        .navbar-presence { background: #0f172a; }
+        .navbar-presence .brand span { color: #60a5fa; }
+        .onglets .nav-link { color: #475569; font-weight: 600; border-radius: 9px; }
+        .onglets .nav-link.active { background: #1d4ed8; color: #fff; }
+        .carte { background: #fff; border: 0; border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.06); }
+        .table thead th { font-size: .75rem; text-transform: uppercase; letter-spacing: .4px; color: #475569; background: #f8fafc; white-space: nowrap; }
+        .badge-mode { font-weight: 600; }
+        /* Couleurs des statuts reprises de la maquette */
+        .st-P { background: #d1fadf; color: #05603a; } .st-R { background: #fee4e2; color: #b42318; }
+        .st-A { background: #dbeafe; color: #1849a9; } .st-E { background: #fef0c7; color: #93370d; }
+        .st-C { background: #ede0fb; color: #6b21a8; } .st-M { background: #ffe8d1; color: #9a3412; }
+        .pastille { display: inline-block; padding: 2px 9px; border-radius: 6px; font-weight: 800; }
+        .kpi { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #fff; }
+        .kpi b { display: block; font-size: 1.35rem; } .kpi span { color: #64748b; font-size: .8rem; }
+    </style>
+    {% block stylesheets %}{% endblock %}
+</head>
+<body>
+<nav class="navbar navbar-presence py-2 mb-3">
+    <div class="container-fluid px-3 px-lg-4">
+        <a class="navbar-brand text-white fw-bold brand d-flex align-items-center" href="{{ path('app_dashboard') }}">
+            <img src="{{ asset('images/logo.png') }}" alt="Logo Dispromalt" style="height: 34px; margin-right: 10px;">
+            Dispro<span>malt</span>
+            <span class="fw-light fs-6 text-white-50 ms-2 d-none d-md-inline">| Présences</span>
+        </a>
+        <div class="d-flex align-items-center gap-2">
+            <a href="{{ path('app_dashboard') }}" class="btn btn-outline-light btn-sm"><i class="fas fa-arrow-left me-1"></i><span class="d-none d-sm-inline">Tableau de bord</span></a>
+            <a href="{{ path('app_logout') }}" class="btn btn-danger btn-sm"><i class="fas fa-power-off"></i></a>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid px-3 px-lg-4 pb-5">
+    {% set route = app.request.attributes.get('_route') %}
+    <ul class="nav onglets gap-1 mb-3 flex-wrap">
+        {% if is_granted('ROLE_GESTION_PRESENCE') or is_granted('ROLE_COORDON') %}
+            {% set periode = app.request.query.has('mois') ? {mois: app.request.query.get('mois'), annee: app.request.query.get('annee')} : {} %}
+            <li class="nav-item"><a class="nav-link {{ route == 'app_presence_grille' ? 'active' }}" href="{{ path('app_presence_grille', periode) }}"><i class="fas fa-table-cells me-1"></i> Pointage</a></li>
+            <li class="nav-item"><a class="nav-link {{ route == 'app_presence_bilan_individuel' ? 'active' }}" href="{{ path('app_presence_bilan_individuel', periode) }}"><i class="fas fa-user me-1"></i> Bilan individuel</a></li>
+            <li class="nav-item"><a class="nav-link {{ route == 'app_presence_bilan_general' ? 'active' }}" href="{{ path('app_presence_bilan_general', periode) }}"><i class="fas fa-list-check me-1"></i> Bilan général</a></li>
+        {% endif %}
+        {% if is_granted('ROLE_GESTION_PRESENCE') %}
+            <li class="nav-item"><a class="nav-link {{ route == 'app_presence_retenues' ? 'active' }}" href="{{ path('app_presence_retenues', periode) }}"><i class="fas fa-coins me-1"></i> Retenues</a></li>
+            <li class="nav-item"><a class="nav-link {{ route starts with 'app_presence_agent' ? 'active' }}" href="{{ path('app_presence_agents') }}"><i class="fas fa-users me-1"></i> Agents</a></li>
+            <li class="nav-item"><a class="nav-link {{ route starts with 'app_presence_calendrier' ? 'active' }}" href="{{ path('app_presence_calendrier') }}"><i class="fas fa-calendar-days me-1"></i> Calendrier</a></li>
+        {% endif %}
+        {% if is_granted('ROLE_ADMIN') %}
+            <li class="nav-item"><a class="nav-link {{ route starts with 'app_admin_presence' ? 'active' }}" href="{{ path('app_admin_presences') }}"><i class="fas fa-mobile-screen me-1"></i> Téléphones &amp; gestionnaires</a></li>
+        {% endif %}
+    </ul>
+
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ type == 'error' ? 'danger' : type }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+            </div>
+        {% endfor %}
+    {% endfor %}
+
+    {% block contenu %}{% endblock %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+{% block javascripts %}{% endblock %}
+</body>
+</html>

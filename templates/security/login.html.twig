@@ -2,7 +2,12 @@
 
 {% block title %}Connexion - Dispromalt{% endblock %}
 
-{% block body %}
+{# Page de connexion d'origine, conservée telle quelle : elle n'utilise pas la feuille de style commune. #}
+{% block styles_communs %}
+    <style>body { overflow-x: hidden; font-family: 'Source Sans Pro', sans-serif; background-color: #e3f2fd; }</style>
+{% endblock %}
+
+{% block page %}
 <style>
     :root {
         --primary: #4f46e5;
