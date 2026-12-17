@@ -1,4 +1,15 @@
 {{ form_start(form) }}
-    {{ form_widget(form) }}
-    <button class="btn">{{ button_label|default('Save') }}</button>
+    {% for champ in form %}
+        {% if champ.vars.block_prefixes[1] != 'hidden' %}
+            <div class="mb-3">
+                {{ form_label(champ, null, {label_attr: {class: 'form-label'}}) }}
+                {{ form_widget(champ, {attr: {class: 'form-control'}}) }}
+                {{ form_errors(champ) }}
+            </div>
+        {% endif %}
+    {% endfor %}
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary">{{ button_label|default('Enregistrer') }}</button>
+        <a href="{{ path('app_category_index') }}" class="btn btn-light">Annuler</a>
+    </div>
 {{ form_end(form) }}

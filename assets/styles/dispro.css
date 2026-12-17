@@ -1,0 +1,175 @@
+/*
+ * Dispromalt — feuille de style commune.
+ *
+ * Un outil de bureau : sobre, lisible, chiffres alignés. Un seul élément fort,
+ * le fil « orge » (l'or du logo) : il marque l'onglet actif et le chiffre clé d'une page.
+ * Chargée après Bootstrap 5.3, dont elle reprend les variables (--bs-*) pour que les
+ * classes existantes (btn, table, badge, alert, form-control…) suivent sans réécriture.
+ */
+
+/* ── Police : IBM Plex Sans, servie par l'application (licence OFL, voir le dossier) ── */
+@font-face { font-family: 'Plex'; src: url('../fonts/ibm-plex-sans/plex-sans-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Plex'; src: url('../fonts/ibm-plex-sans/plex-sans-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Plex'; src: url('../fonts/ibm-plex-sans/plex-sans-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Plex'; src: url('../fonts/ibm-plex-sans/plex-sans-700.woff2') format('woff2'); font-weight: 700 900; font-style: normal; font-display: swap; }
+
+/* ── Jetons ─────────────────────────────────────────────────────────────── */
+:root {
+    --dp-papier: #F4F5F2;       /* fond */
+    --dp-surface: #FFFFFF;      /* zones de travail */
+    --dp-encre: #1B2333;        /* texte, barre du haut */
+    --dp-encre-2: #4A5468;      /* texte secondaire */
+    --dp-encre-3: #7A8396;      /* indications */
+    --dp-trait: #DADDD6;        /* filets et bordures */
+    --dp-trait-doux: #E9EBE6;
+    --dp-fleuve: #1F5FAF;       /* actions */
+    --dp-fleuve-fonce: #184C8C;
+    --dp-fleuve-pale: #E6EEF8;
+    --dp-orge: #C9971C;         /* accent de marque */
+    --dp-orge-pale: #F6EDD6;
+    --dp-vert: #1E7F4F;  --dp-vert-pale: #E3F1E9;
+    --dp-rouge: #B42318; --dp-rouge-pale: #FBE7E5;
+    --dp-ambre: #B7791F; --dp-ambre-pale: #FBF0DC;
+
+    --dp-rayon: 6px;            /* champs, boutons */
+    --dp-rayon-zone: 10px;      /* zones de contenu */
+    --dp-police: 'Plex', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+    /* Bootstrap suit les jetons */
+    --bs-body-font-family: var(--dp-police);
+    --bs-body-font-size: .9375rem;
+    --bs-body-line-height: 1.5;
+    --bs-body-color: var(--dp-encre);
+    --bs-body-bg: var(--dp-papier);
+    --bs-secondary-color: var(--dp-encre-2);
+    --bs-tertiary-bg: var(--dp-trait-doux);
+    --bs-border-color: var(--dp-trait);
+    --bs-border-radius: var(--dp-rayon);
+    --bs-border-radius-lg: var(--dp-rayon-zone);
+    --bs-link-color: var(--dp-fleuve);
+    --bs-link-color-rgb: 31, 95, 175;
+    --bs-link-hover-color: var(--dp-fleuve-fonce);
+    --bs-primary: var(--dp-fleuve);   --bs-primary-rgb: 31, 95, 175;
+    --bs-success: var(--dp-vert);     --bs-success-rgb: 30, 127, 79;
+    --bs-danger: var(--dp-rouge);     --bs-danger-rgb: 180, 35, 24;
+    --bs-warning: var(--dp-ambre);    --bs-warning-rgb: 183, 121, 31;
+    --bs-dark: var(--dp-encre);       --bs-dark-rgb: 27, 35, 51;
+    --bs-focus-ring-color: rgba(31, 95, 175, .35);
+}
+
+/* ── Base ───────────────────────────────────────────────────────────────── */
+body {
+    font-family: var(--dp-police);
+    background: var(--dp-papier);
+    color: var(--dp-encre);
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;   /* montants et dates alignés en colonne */
+}
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--dp-encre); font-weight: 600; letter-spacing: -.01em; line-height: 1.25; }
+h1, .h1 { font-size: 1.5rem; }
+h2, .h2 { font-size: 1.25rem; }
+h3, .h3 { font-size: 1.0625rem; }
+.text-muted { color: var(--dp-encre-2) !important; }
+small, .small { font-size: .8125rem; }
+:focus-visible { outline: 2px solid var(--dp-fleuve); outline-offset: 2px; }
+::selection { background: var(--dp-orge-pale); }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ── Barre du haut ─────────────────────────────────────────────────────── */
+.dp-barre {
+    position: sticky; top: 0; z-index: 1030;
+    background: var(--dp-encre); color: #fff;
+    display: flex; align-items: center; gap: 1rem;
+    padding: 0 1.25rem; height: 56px;
+}
+.dp-marque { display: flex; align-items: center; gap: .6rem; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.0625rem; letter-spacing: -.01em; }
+.dp-marque:hover { color: #fff; }
+.dp-marque img { height: 30px; width: auto; }
+.dp-espace { color: #AEB5C4; font-weight: 400; font-size: .9375rem; padding-left: .9rem; border-left: 1px solid #3A4459; }
+.dp-barre-actions { margin-left: auto; display: flex; align-items: center; gap: .5rem; }
+.dp-utilisateur { color: #C9CFDA; font-size: .8125rem; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dp-barre .dp-bouton-barre {
+    display: inline-flex; align-items: center; gap: .4rem;
+    color: #fff; background: transparent; border: 1px solid #3A4459; border-radius: var(--dp-rayon);
+    padding: .3rem .7rem; font-size: .8125rem; font-weight: 500; text-decoration: none;
+}
+.dp-barre .dp-bouton-barre:hover { background: #26304A; color: #fff; }
+
+/* ── Menu de l'espace : le fil d'orge marque la page active ─────────────── */
+.dp-menu {
+    background: var(--dp-surface); border-bottom: 1px solid var(--dp-trait);
+    display: flex; flex-wrap: wrap; gap: 0 .25rem; padding: 0 1.25rem;
+}
+.dp-menu a {
+    display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap;
+    padding: .8rem .75rem .7rem; color: var(--dp-encre-2); text-decoration: none; font-weight: 500; font-size: .875rem;
+    border-bottom: 3px solid transparent;
+}
+.dp-menu a:hover { color: var(--dp-encre); }
+.dp-menu a.active, .dp-menu a[aria-current="page"] { color: var(--dp-encre); border-bottom-color: var(--dp-orge); font-weight: 600; }
+.dp-menu .dp-menu-groupe { align-self: center; color: var(--dp-encre-3); font-size: .75rem; padding: 0 .25rem 0 .9rem; border-left: 1px solid var(--dp-trait); margin-left: .5rem; white-space: nowrap; }
+
+/* ── Contenu ───────────────────────────────────────────────────────────── */
+.dp-contenu { max-width: 1320px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+.dp-tete { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 1rem; margin-bottom: 1.25rem; }
+.dp-tete h1 { margin: 0; }
+.dp-tete p { margin: .2rem 0 0; color: var(--dp-encre-2); }
+
+/* Une zone = un bloc de travail. Filet, pas d'ombre. */
+.dp-zone, .card {
+    background: var(--dp-surface); border: 1px solid var(--dp-trait); border-radius: var(--dp-rayon-zone);
+    box-shadow: none;
+}
+.dp-zone { padding: 1.25rem; }
+.card-header { background: transparent; border-bottom: 1px solid var(--dp-trait-doux); font-weight: 600; }
+
+/* Chiffre clé : le seul usage de l'orge dans le contenu */
+.dp-chiffre { border-left: 3px solid var(--dp-orge); padding: .1rem 0 .1rem .85rem; }
+.dp-chiffre b { display: block; font-size: 1.75rem; font-weight: 600; line-height: 1.1; }
+.dp-chiffre span { color: var(--dp-encre-2); font-size: .8125rem; }
+
+/* ── Boutons ───────────────────────────────────────────────────────────── */
+.btn { font-weight: 500; border-radius: var(--dp-rayon); box-shadow: none !important; }
+.btn-primary { --bs-btn-bg: var(--dp-fleuve); --bs-btn-border-color: var(--dp-fleuve); --bs-btn-hover-bg: var(--dp-fleuve-fonce); --bs-btn-hover-border-color: var(--dp-fleuve-fonce); --bs-btn-active-bg: var(--dp-fleuve-fonce); --bs-btn-disabled-bg: var(--dp-fleuve); --bs-btn-disabled-border-color: var(--dp-fleuve); }
+.btn-success { --bs-btn-bg: var(--dp-vert); --bs-btn-border-color: var(--dp-vert); --bs-btn-hover-bg: #186641; --bs-btn-hover-border-color: #186641; }
+.btn-danger  { --bs-btn-bg: var(--dp-rouge); --bs-btn-border-color: var(--dp-rouge); --bs-btn-hover-bg: #921C13; --bs-btn-hover-border-color: #921C13; }
+.btn-dark    { --bs-btn-bg: var(--dp-encre); --bs-btn-border-color: var(--dp-encre); }
+.btn-outline-primary { --bs-btn-color: var(--dp-fleuve); --bs-btn-border-color: var(--dp-fleuve); --bs-btn-hover-bg: var(--dp-fleuve); --bs-btn-hover-border-color: var(--dp-fleuve); }
+.btn-light   { --bs-btn-bg: var(--dp-surface); --bs-btn-border-color: var(--dp-trait); --bs-btn-hover-bg: var(--dp-trait-doux); }
+
+/* ── Champs ────────────────────────────────────────────────────────────── */
+.form-control, .form-select { background-color: var(--dp-surface); border-color: var(--dp-trait); border-radius: var(--dp-rayon); }
+.form-control:focus, .form-select:focus { border-color: var(--dp-fleuve); box-shadow: 0 0 0 3px rgba(31, 95, 175, .18); }
+.form-label { font-weight: 500; font-size: .875rem; color: var(--dp-encre); margin-bottom: .3rem; }
+.form-text { color: var(--dp-encre-3); }
+
+/* ── Tableaux : denses, filets horizontaux, en-têtes en casse normale ───── */
+.table { --bs-table-bg: transparent; --bs-table-striped-bg: #F7F8F5; --bs-table-hover-bg: #F1F3EE; border-color: var(--dp-trait-doux); }
+.table > thead th { font-size: .8125rem; font-weight: 600; color: var(--dp-encre-2); text-transform: none; letter-spacing: 0; background: transparent; border-bottom: 1px solid var(--dp-trait); white-space: nowrap; }
+.table > :not(caption) > * > * { padding: .6rem .75rem; }
+
+/* ── Statuts ───────────────────────────────────────────────────────────── */
+.badge { font-weight: 600; border-radius: 4px; }
+.dp-statut { display: inline-flex; align-items: center; gap: .35rem; font-size: .8125rem; font-weight: 600; padding: .15rem .5rem; border-radius: 4px; }
+.dp-statut.ok      { background: var(--dp-vert-pale);  color: var(--dp-vert); }
+.dp-statut.refus   { background: var(--dp-rouge-pale); color: var(--dp-rouge); }
+.dp-statut.attente { background: var(--dp-ambre-pale); color: #8A5A12; }
+.dp-statut.info    { background: var(--dp-fleuve-pale); color: var(--dp-fleuve-fonce); }
+
+.alert { border-radius: var(--dp-rayon); border-width: 0 0 0 3px; }
+.alert-success { background: var(--dp-vert-pale);  border-color: var(--dp-vert);  color: #14532F; }
+.alert-danger  { background: var(--dp-rouge-pale); border-color: var(--dp-rouge); color: #7A1810; }
+.alert-warning { background: var(--dp-ambre-pale); border-color: var(--dp-ambre); color: #6B4510; }
+.alert-info    { background: var(--dp-fleuve-pale); border-color: var(--dp-fleuve); color: var(--dp-fleuve-fonce); }
+
+/* ── Petits écrans ─────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+    .dp-barre { padding: 0 .75rem; gap: .5rem; }
+    .dp-espace, .dp-utilisateur { display: none; }
+    .dp-menu { padding: 0 .5rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+    .dp-contenu { padding: 1rem .75rem 2.5rem; }
+    .dp-bouton-barre .dp-libelle { display: none; }
+}

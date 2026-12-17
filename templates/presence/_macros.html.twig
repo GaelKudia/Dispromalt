@@ -1,0 +1,19 @@
+{% macro badge_mode(mode) %}
+    {% if mode == 'SMARTPHONE' %}<span class="badge badge-mode text-bg-primary"><i class="fas fa-mobile-screen me-1"></i>Smartphone</span>
+    {% elseif mode == 'GUERITE' %}<span class="badge badge-mode text-bg-warning"><i class="fas fa-door-open me-1"></i>Guérite</span>
+    {% else %}<span class="badge badge-mode text-bg-secondary"><i class="fas fa-pen me-1"></i>Manuel</span>{% endif %}
+{% endmacro %}
+
+{# Montant en centimes → « 1 234,50 $ » #}
+{% macro usd(centimes) %}{{ (centimes / 100)|number_format(2, ',', ' ') }} $ {% endmacro %}
+
+{% macro legende() %}
+    <div class="small">
+        <span class="pastille st-P">P</span> Présent
+        <span class="pastille st-R ms-2">R</span> Retard
+        <span class="pastille st-A ms-2">A</span> Absent
+        <span class="pastille st-E ms-2">E</span> Excusé
+        <span class="pastille st-C ms-2">C</span> Congé
+        <span class="pastille st-M ms-2">M</span> Malade
+    </div>
+{% endmacro %}

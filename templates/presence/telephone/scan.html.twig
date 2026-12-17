@@ -1,0 +1,20 @@
+{% extends 'presence/telephone/_layout.html.twig' %}
+{% block title %}Pointage{% endblock %}
+
+{% block contenu %}
+    {% if erreur %}
+        <i class="fas fa-circle-xmark text-danger icone"></i>
+        {% if agent %}<p class="fs-5 fw-bold text-primary mt-3 mb-1">{{ agent.nom }}</p>{% endif %}
+        <p class="fw-bold mt-2 mb-0">{{ erreur }}</p>
+    {% elseif not nouveau %}
+        <i class="fas fa-circle-info text-primary icone"></i>
+        <p class="fs-5 fw-bold text-primary mt-3 mb-1">{{ agent.nom }}</p>
+        <p class="fw-bold mb-0">Vous avez déjà pointé aujourd'hui{{ pointage.heureArrivee ? ' à ' ~ pointage.heureArrivee|date('H:i', false) }} ({{ pointage.libelleStatut }}).</p>
+    {% else %}
+        {% set retard = pointage.statut == 'R' %}
+        <i class="fas {{ retard ? 'fa-clock text-warning' : 'fa-circle-check text-success' }} icone"></i>
+        <p class="fs-5 fw-bold text-primary mt-3 mb-1">{{ agent.nom }}</p>
+        <p class="fs-4 fw-bold mb-1">Arrivée à {{ pointage.heureArrivee|date('H:i', false) }}</p>
+        <p class="fs-5 fw-bold {{ retard ? 'text-warning' : 'text-success' }} mb-0">{{ retard ? 'Retard' : 'Présent' }}</p>
+    {% endif %}
+{% endblock %}

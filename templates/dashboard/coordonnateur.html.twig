@@ -306,6 +306,9 @@
                 <i class="fas fa-user-check text-success me-2"></i>
                 <span class="fw-bold">{{ userRole|default('Coordonnateur') }}</span>
             </div>
+            <a href="{{ path('app_presence_grille') }}" class="btn btn-outline-light btn-sm fw-bold px-3 rounded-pill" title="Présences des agents">
+                <i class="fas fa-user-clock me-1"></i> <span class="d-none d-sm-inline">Présences</span>
+            </a>
             <a href="/logout" class="btn btn-danger btn-sm fw-bold px-3 rounded-pill">
                 <i class="fas fa-sign-out-alt me-1"></i> <span class="d-none d-sm-inline">Déconnexion</span>
             </a>

@@ -87,6 +87,11 @@ class DashboardController extends AbstractController
             return $this->redirectToRoute('app_admin_dashboard');
         }
 
+        // Compte de la borne de pointage : il n'a qu'un écran, le QR.
+        if ($this->isGranted('ROLE_BORNE')) {
+            return $this->redirectToRoute('app_borne');
+        }
+
         $roleLabel = 'Utilisateur';
         if ($this->isGranted('ROLE_STOCK')) {
             $roleLabel = 'Magasinier / Gestionnaire de stock';
