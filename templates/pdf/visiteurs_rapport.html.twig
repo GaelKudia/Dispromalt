@@ -1,0 +1,51 @@
+{% extends 'pdf/_base.html.twig' %}
+
+{% block title %}{{ titre }}{% endblock %}
+{% block titre_document %}{{ titre }}{% endblock %}
+
+{% block reference %}
+    Réf. <strong>{{ reference }}</strong><br>
+    Période : <strong>{{ filtre.periode }}</strong><br>
+    Édité le {{ edite.le|date('d/m/Y à H:i') }}<br>
+    par {{ edite.par }}
+{% endblock %}
+
+{% block content %}
+<table class="meta"><tr><td class="l">Filtres</td><td>{{ filtre.criteres }}</td></tr></table>
+
+<table class="synthese"><tr>
+    <td><div class="v">{{ total.recus }}</div><div class="l">Visiteurs reçus</div></td>
+    <td><div class="v">{{ total.presents }}</div><div class="l">Encore sur site</div></td>
+    <td><div class="v">{{ total.sortis }}</div><div class="l">Déjà sortis</div></td>
+    <td><div class="v">{{ total.societes }}</div><div class="l">Sociétés</div></td>
+</tr></table>
+
+{% for libelle, lignes in {'société': parSociete, 'département visité': parDepartement} %}
+    <h2>Par {{ libelle }}</h2>
+    <table class="data">
+        <thead><tr><th>{{ libelle|capitalize }}</th><th style="width: 22%;">Visiteurs reçus</th></tr></thead>
+        <tbody>
+        {% for l in lignes %}<tr><td>{{ l.libelle }}</td><td class="n">{{ l.nb }}</td></tr>
+        {% else %}<tr><td colspan="2" class="c muted">Aucun visiteur</td></tr>{% endfor %}
+        </tbody>
+    </table>
+{% endfor %}
+
+<h2>Liste des visiteurs</h2>
+{% if visiteurs|length < total.recus %}
+    <div class="note">Seuls les {{ visiteurs|length }} visiteurs les plus récents sont listés. La liste complète est dans le rapport Excel.</div>
+{% endif %}
+<table class="data">
+    <thead><tr><th style="width: 12%;">Arrivée</th><th>Visiteur</th><th>Société</th><th>Département</th><th>Motif</th><th>Téléphone</th><th style="width: 8%;">Statut</th></tr></thead>
+    <tbody>
+    {% for v in visiteurs %}
+        <tr>
+            <td>{{ v.dateArrivee ? v.dateArrivee|date('d/m/Y H:i') : '—' }}</td><td>{{ v.nomVisiteur }}</td><td>{{ v.societe ?: '—' }}</td>
+            <td>{{ v.departement }}</td><td>{{ v.motif }}</td><td>{{ v.telephone ?: '—' }}</td><td class="c">{{ v.statut == 'VALIDE' ? 'Présent' : 'Sorti' }}</td>
+        </tr>
+    {% else %}
+        <tr><td colspan="7" class="c muted">Aucun visiteur reçu</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

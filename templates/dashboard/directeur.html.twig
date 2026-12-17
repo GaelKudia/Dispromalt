@@ -553,6 +553,16 @@
         </div>
     </div>
 
+    {# VISITEURS DU JOUR #}
+    <a href="{{ path('app_visiteurs_rapport') }}" id="visiteurs-du-jour" class="stat-card stat-primary d-flex justify-content-between align-items-center text-decoration-none mb-4">
+        <span>
+            <span class="d-block text-muted text-uppercase fw-bold" style="font-size: 0.7rem; letter-spacing: 0.05em;">Visiteurs reçus aujourd'hui</span>
+            <span class="fw-bold text-dark" style="font-size: 2rem;">{{ visiteursDuJour.recus }}</span>
+            <span class="text-muted ms-2">{{ visiteursDuJour.presents }} encore sur site · {{ visiteursDuJour.societes }} société(s)</span>
+        </span>
+        <span class="fw-bold">Voir le rapport <i class="fas fa-arrow-right ms-1"></i></span>
+    </a>
+
     {# ALERTES STOCK BANNIÈRE #}
     {% if nbAlertesStock|default(0) > 0 %}
     <div class="alert-banner-stock mb-4">

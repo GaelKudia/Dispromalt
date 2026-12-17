@@ -133,7 +133,7 @@
         .app-shell {
             width: 100%;
             min-height: calc(100vh - 84px);
-            padding: clamp(1.2rem, 2.5vw, 2.5rem);
+            padding: 1.25rem;
             box-sizing: border-box;
         }
 
@@ -227,7 +227,7 @@
 
         .workspace {
             display: grid;
-            grid-template-columns: 260px 1fr;
+            grid-template-columns: 260px minmax(0, 1fr);
             gap: 1.5rem;
             align-items: start;
         }
@@ -452,7 +452,7 @@
         .empty-box h4 { font-weight: 800; color: var(--ink-900); margin-bottom: .5rem; letter-spacing: -.3px; }
         .empty-box p { color: var(--ink-400); font-size: .9rem; margin: 0 auto; max-width: 400px; }
 
-        .form-wrap { max-width: 680px; margin: 0 auto; }
+        .form-wrap { width: 100%; }
 
         .form-hero { text-align: center; margin-bottom: 2rem; }
         .form-hero-icon {
@@ -660,8 +660,9 @@
         }
         .filter-form .filter-field {
             flex: 1;
-            min-width: 200px;
+            min-width: 160px;
         }
+        .filter-form .filter-date { flex: 0 1 150px; min-width: 145px; }
         .filter-form .filter-field label {
             display: block;
             font-size: .72rem;
@@ -748,7 +749,7 @@
         }
 
         @media (max-width: 992px) {
-            .workspace { grid-template-columns: 1fr; gap: 1rem; }
+            .workspace { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
             .side-nav {
                 position: static; display: flex; overflow-x: auto;
                 gap: .35rem; padding: .5rem; scrollbar-width: none;
@@ -772,7 +773,7 @@
             .form-hero-icon { width: 56px; height: 56px; font-size: 1.3rem; }
             .dest-grid { grid-template-columns: 1fr; }
             .filter-form { flex-direction: column; align-items: stretch; }
-            .filter-form .filter-field { min-width: 0; }
+            .filter-form .filter-field { min-width: 0; flex: none; }
             .btn-filter { width: 100%; justify-content: center; }
             .btn-reset { width: 100%; }
         }
@@ -930,8 +931,8 @@
                         aria-controls="historique-pane" aria-selected="false">
                     <span class="side-tab-icon"><i class="fas fa-history"></i></span>
                     <span class="side-tab-text">Historique</span>
-                    {% if historiqueVisites|default([])|length > 0 %}
-                        <span class="side-tab-count">{{ historiqueVisites|length }}</span>
+                    {% if totalHistorique.recus > 0 %}
+                        <span class="side-tab-count">{{ totalHistorique.recus }}</span>
                     {% endif %}
                 </button>
 
@@ -992,6 +993,9 @@
                                                 <i class="fas fa-clock"></i>
                                                 <span>Enregistré à {{ v.dateArrivee ? v.dateArrivee|date('H:i') : 'N/A' }}</span>
                                             </div>
+                                            {% if v.societe %}
+                                                <div class="row-info"><i class="fas fa-briefcase"></i><span>{{ v.societe }}</span></div>
+                                            {% endif %}
                                             {% if v.telephone %}
                                                 <div class="row-info"><i class="fas fa-phone"></i><span>{{ v.telephone }}</span></div>
                                             {% endif %}
@@ -1040,6 +1044,9 @@
                                                 <i class="fas fa-clock"></i>
                                                 <span>Entrée à {{ v.dateArrivee ? v.dateArrivee|date('H:i') : 'N/A' }}</span>
                                             </div>
+                                            {% if v.societe %}
+                                                <div class="row-info"><i class="fas fa-briefcase"></i><span>{{ v.societe }}</span></div>
+                                            {% endif %}
                                             {% if v.telephone %}
                                                 <div class="row-info"><i class="fas fa-phone"></i><span>{{ v.telephone }}</span></div>
                                             {% endif %}
@@ -1084,6 +1091,11 @@
                                             {{ form_widget(formVisite.nomVisiteur, {'attr': {'class': 'form-control', 'placeholder': 'Ex: Jean Dupont'}}) }}
                                         </div>
                                         <div class="col-md-6">
+                                            <label class="field-label" for="{{ formVisite.societe.vars.id }}"><i class="fas fa-briefcase"></i>Société</label>
+                                            {{ form_widget(formVisite.societe, {'attr': {'class': 'form-control', 'placeholder': 'Facultatif', 'list': 'societes-connues'}}) }}
+                                            {{ form_errors(formVisite.societe) }}
+                                        </div>
+                                        <div class="col-12">
                                             <label class="field-label"><i class="fas fa-building"></i>Département visité <span class="req">*</span></label>
                                             {{ form_widget(formVisite.departement, {'attr': {'class': 'form-control', 'placeholder': 'Ex: Production'}}) }}
                                         </div>
@@ -1104,6 +1116,13 @@
                                             {{ form_widget(formVisite.pieceIdentite, {'attr': {'class': 'form-control', 'placeholder': 'CIN, Passeport, etc.'}}) }}
                                         </div>
                                     </div>
+                                    {% if formVisite.responsableDelegue is defined %}
+                                        <div class="mt-3">
+                                            <label class="field-label" for="{{ formVisite.responsableDelegue.vars.id }}"><i class="fas fa-share-alt"></i>Déléguer la visite à un responsable</label>
+                                            {{ form_widget(formVisite.responsableDelegue, {'attr': {'class': 'form-select'}}) }}
+                                            {{ form_errors(formVisite.responsableDelegue) }}
+                                        </div>
+                                    {% endif %}
                                     <button type="submit" class="btn-form-submit">
                                         <i class="fas fa-check-circle"></i>Enregistrer et accueillir
                                     </button>
@@ -1208,7 +1227,7 @@
 
                     {# ═══════════════════════════════════════════════════════
                        ✅ ONGLET 4 : HISTORIQUE DES PASSAGES
-                       Colonnes : # · Visiteur · Téléphone · Département ·
+                       Colonnes : # · Visiteur · Société · Téléphone · Département ·
                                   Motif · Arrivée · Statut
                     ═══════════════════════════════════════════════════════ #}
                     <div class="tab-pane fade"
@@ -1224,66 +1243,83 @@
                                 </div>
                                 <div>
                                     <h3 class="sec-head-title">Historique des passages</h3>
-                                    <p class="sec-head-sub">Tous les visiteurs passés par l'accueil — filtrables par date</p>
+                                    <p class="sec-head-sub">Visiteurs reçus {{ filtreHistorique.periode }}</p>
                                 </div>
                             </div>
                             <span class="chip-count grad">
-                                <i class="fas fa-list me-1"></i>{{ historiqueVisites|default([])|length }} entrée(s)
+                                <i class="fas fa-list me-1"></i>{{ totalHistorique.recus }} visiteur(s)
                             </span>
                         </div>
 
-                        {# 🔹 Filtre par date #}
+                        {# 🔹 Recherche par nom, société et période #}
                         <div class="filter-card">
                             <form method="get" action="{{ path('app_dashboard') }}" class="filter-form">
                                 <input type="hidden" name="tab" value="historique">
-
                                 <div class="filter-field">
-                                    <label for="date_historique">
-                                        <i class="fas fa-calendar-day me-1"></i>Choisir la date
-                                    </label>
-                                    <input type="date"
-                                           id="date_historique"
-                                           name="date_historique"
-                                           value="{{ date_historique|default('now'|date('Y-m-d')) }}">
+                                    <label for="histo_nom"><i class="fas fa-user me-1"></i>Nom du visiteur</label>
+                                    <input type="search" id="histo_nom" name="nom" value="{{ filtreHistorique.nom }}" placeholder="Ex: Dupont">
                                 </div>
-
-                                <button type="submit" class="btn-filter">
-                                    <i class="fas fa-search"></i> Filtrer
-                                </button>
-
-                                <a href="{{ path('app_dashboard', {'tab': 'historique'}) }}"
-                                   class="btn-reset"
-                                   title="Aujourd'hui">
+                                <div class="filter-field">
+                                    <label for="histo_societe"><i class="fas fa-briefcase me-1"></i>Société</label>
+                                    <input type="search" id="histo_societe" name="societe" value="{{ filtreHistorique.societe }}" placeholder="Toutes les sociétés" list="societes-connues">
+                                </div>
+                                <div class="filter-field filter-date">
+                                    <label for="histo_du">Du</label>
+                                    <input type="date" id="histo_du" name="du" value="{{ app.request.query.get('du') ? filtreHistorique.parametres.du|default('') }}">
+                                </div>
+                                <div class="filter-field filter-date">
+                                    <label for="histo_au">Au</label>
+                                    <input type="date" id="histo_au" name="au" value="{{ app.request.query.get('au') ? filtreHistorique.parametres.au|default('') }}">
+                                </div>
+                                <button type="submit" class="btn-filter"><i class="fas fa-search"></i> Rechercher</button>
+                                <a href="{{ path('app_dashboard', {'tab': 'historique'}) }}" class="btn-reset" title="Effacer les filtres" aria-label="Effacer les filtres">
                                     <i class="fas fa-rotate"></i>
                                 </a>
                             </form>
+                            <p class="small text-muted mb-0 mt-2">Sans date : les visiteurs d'aujourd'hui, ou tout l'historique si vous cherchez un nom ou une société.</p>
                         </div>
 
-                        {# 🔹 Statistiques du jour #}
-                        {% set totalHisto = historiqueVisites|default([])|length %}
-                        {% set totalPresents = historiqueVisites|default([])|filter(v => v.statut == 'VALIDE')|length %}
-                        {% set totalPartis = historiqueVisites|default([])|filter(v => v.statut == 'TERMINE')|length %}
+                        {# 🔹 Rapport et envoi au DG #}
+                        {% set envoi = filtreHistorique.pourEnvoi %}
+                        <div class="d-flex flex-wrap gap-2 mb-4">
+                            <a class="btn btn-outline-danger" href="{{ path('app_visiteurs_export', filtreHistorique.parametres|merge({'format': 'pdf'})) }}">
+                                <i class="fas fa-file-pdf me-1"></i>Rapport PDF
+                            </a>
+                            <a class="btn btn-outline-success" href="{{ path('app_visiteurs_export', filtreHistorique.parametres|merge({'format': 'excel'})) }}">
+                                <i class="fas fa-file-excel me-1"></i>Rapport Excel
+                            </a>
+                            <form method="post" action="{{ path('app_visiteurs_envoyer_dg') }}" id="envoyerDg">
+                                <input type="hidden" name="_token" value="{{ csrf_token('visiteurs_envoyer_dg') }}">
+                                {% for nom, valeur in envoi.parametres %}
+                                    <input type="hidden" name="{{ nom }}" value="{{ valeur }}">
+                                {% endfor %}
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-paper-plane me-1"></i>Envoyer au DG le total ({{ envoi.periode }})
+                                </button>
+                            </form>
+                        </div>
 
-                        {% if totalHisto > 0 %}
+                        {# 🔹 Statistiques de la période #}
+                        {% if totalHistorique.recus > 0 %}
                         <div class="histo-stats">
                             <div class="histo-stat">
                                 <div class="histo-stat-icon indigo"><i class="fas fa-users"></i></div>
                                 <div class="histo-stat-text">
-                                    <span class="histo-stat-value">{{ totalHisto }}</span>
-                                    <span class="histo-stat-label">Total passages</span>
+                                    <span class="histo-stat-value">{{ totalHistorique.recus }}</span>
+                                    <span class="histo-stat-label">Visiteurs reçus</span>
                                 </div>
                             </div>
                             <div class="histo-stat">
                                 <div class="histo-stat-icon emerald"><i class="fas fa-user-check"></i></div>
                                 <div class="histo-stat-text">
-                                    <span class="histo-stat-value">{{ totalPresents }}</span>
+                                    <span class="histo-stat-value">{{ totalHistorique.presents }}</span>
                                     <span class="histo-stat-label">Encore sur site</span>
                                 </div>
                             </div>
                             <div class="histo-stat">
                                 <div class="histo-stat-icon amber"><i class="fas fa-door-closed"></i></div>
                                 <div class="histo-stat-text">
-                                    <span class="histo-stat-value">{{ totalPartis }}</span>
+                                    <span class="histo-stat-value">{{ totalHistorique.sortis }}</span>
                                     <span class="histo-stat-label">Déjà sortis</span>
                                 </div>
                             </div>
@@ -1298,6 +1334,7 @@
                                         <tr>
                                             <th>#</th>
                                             <th>Visiteur</th>
+                                            <th>Société</th>
                                             <th>Téléphone</th>
                                             <th>Département</th>
                                             <th>Motif</th>
@@ -1306,10 +1343,10 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {% for v in historiqueVisites|default([]) %}
+                                        {% for v in historique.lignes %}
                                             <tr>
                                                 <td style="color: var(--ink-400); font-weight: 700; font-size:.78rem;">
-                                                    {{ loop.index }}
+                                                    {{ (historique.page - 1) * historique.parPage + loop.index }}
                                                 </td>
                                                 <td>
                                                     <div class="d-flex align-items-center gap-2">
@@ -1322,6 +1359,7 @@
                                                         </strong>
                                                     </div>
                                                 </td>
+                                                <td>{{ v.societe ?: '—' }}</td>
                                                 <td>
                                                     {% if v.telephone %}
                                                         <a href="tel:{{ v.telephone }}" class="phone-link">
@@ -1335,7 +1373,7 @@
                                                 <td style="color: var(--ink-500); font-size:.85rem;">{{ v.motif }}</td>
                                                 <td style="color: var(--ink-500); font-size:.82rem;">
                                                     <i class="far fa-clock me-1" style="color:var(--indigo-2);"></i>
-                                                    {{ v.dateArrivee ? v.dateArrivee|date('H:i') : '—' }}
+                                                    {{ v.dateArrivee ? v.dateArrivee|date('d/m/Y H:i') : '—' }}
                                                 </td>
                                                 <td>
                                                     {% if v.statut == 'VALIDE' %}
@@ -1353,14 +1391,14 @@
                                             </tr>
                                         {% else %}
                                             <tr>
-                                                <td colspan="7">
+                                                <td colspan="8">
                                                     <div class="empty-box" style="padding: 3.5rem 1rem;">
                                                         <div class="empty-illustration" style="width:90px;height:90px;font-size:1.9rem;">
                                                             <i class="fas fa-calendar-times"></i>
                                                         </div>
-                                                        <h4 style="font-size:1.05rem;">Aucun passage à cette date</h4>
+                                                        <h4 style="font-size:1.05rem;">Aucun visiteur trouvé</h4>
                                                         <p style="font-size:.85rem;">
-                                                            Modifiez la date du filtre pour consulter d'autres journées.
+                                                            Modifiez le nom, la société ou les dates de la recherche.
                                                         </p>
                                                     </div>
                                                 </td>
@@ -1370,6 +1408,10 @@
                                 </table>
                             </div>
                         </div>
+                        {% include '_visiteurs_pagination.html.twig' with {
+                            'liste': historique, 'route': 'app_dashboard',
+                            'parametres': filtreHistorique.parametres|merge({'tab': 'historique'})
+                        } only %}
                     </div>
 
                     {# ═══════════════════════════════════════════════════════
@@ -1419,6 +1461,18 @@
                                             'autocomplete': 'off',
                                             'required': 'required'
                                         }}) }}
+                                    </div>
+
+                                    <div class="field">
+                                        <label class="field-label" for="{{ formBon.raison.vars.id }}"><i class="fas fa-info-circle"></i>Motif de la sortie</label>
+                                        {{ form_widget(formBon.raison, {'attr': {'class': 'form-control'}}) }}
+                                        {{ form_errors(formBon.raison) }}
+                                    </div>
+
+                                    <div class="field">
+                                        <label class="field-label" for="{{ formBon.isAllerSansRetour.vars.id }}"><i class="fas fa-right-left"></i>Type de sortie</label>
+                                        {{ form_widget(formBon.isAllerSansRetour, {'attr': {'class': 'form-select'}}) }}
+                                        {{ form_errors(formBon.isAllerSansRetour) }}
                                     </div>
 
                                     <div class="field">
@@ -1500,6 +1554,7 @@
         </div>
     </div>
 
+    {% include '_societes_connues.html.twig' %}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
     document.addEventListener("DOMContentLoaded", function () {

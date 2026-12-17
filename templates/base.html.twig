@@ -255,12 +255,8 @@
                 console.warn('SW KO:', err);
             });
         });
-        var refreshing = false;
-        navigator.serviceWorker.addEventListener('controllerchange', function () {
-            if (refreshing) return;
-            refreshing = true;
-            window.location.reload();
-        });
+        // Pas de rechargement quand le Service Worker prend la main : il ne gère que les
+        // notifications, et recharger effaçait ce que l'utilisateur était en train de saisir.
     })();
     </script>
 

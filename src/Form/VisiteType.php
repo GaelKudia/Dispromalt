@@ -12,6 +12,7 @@ use Symfony\Component\Form\Extension\Core\Type\TelType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Length;
 
 class VisiteType extends AbstractType
 {
@@ -21,6 +22,12 @@ class VisiteType extends AbstractType
             ->add('nomVisiteur', TextType::class, [
                 'label' => 'Nom du visiteur',
                 'attr'  => ['placeholder' => 'Ex: Jean Dupont'],
+            ])
+            ->add('societe', TextType::class, [
+                'label'       => 'Société',
+                'required'    => false,
+                'constraints' => [new Length(max: 150)],
+                'attr'        => ['placeholder' => 'Facultatif', 'maxlength' => 150],
             ])
             ->add('departement', TextType::class, [
                 'label' => 'Département visité',
