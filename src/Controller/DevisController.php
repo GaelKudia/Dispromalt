@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Devis;
 use App\Form\DevisType;
+use App\Service\WorkflowNotifier;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -58,7 +59,7 @@ class DevisController extends AbstractController
     // 2. APERÇU + ENREGISTREMENT DÉFINITIF
     // ============================================================
     #[Route('/dashboard/devis/apercu', name: 'app_devis_apercu')]
-    public function apercuDevis(Request $request, EntityManagerInterface $em): Response
+    public function apercuDevis(Request $request, EntityManagerInterface $em, WorkflowNotifier $workflowNotifier): Response
     {
         $sessionData = $request->getSession()->get('devis_brouillon');
         if (!$sessionData) {
@@ -93,6 +94,9 @@ class DevisController extends AbstractController
 
             $request->getSession()->remove('devis_brouillon');
             $this->addFlash('success', '🚀 Votre devis a été envoyé au circuit de validation.');
+            if ($workflowNotifier->chefsDuService($this->getUser()->getService()?->getNom()) === []) {
+                $this->addFlash('warning', WorkflowNotifier::AVERTISSEMENT_SANS_CHEF);
+            }
 
             return $this->redirectToRoute('app_dashboard');
         }

@@ -16,6 +16,7 @@ use App\Repository\MouvementCaisseRepository;
 use App\Form\MouvementCaisseType;
 
 use App\Service\StockMovementService;
+use App\Service\WorkflowNotifier;
 use App\Exception\StockException;
 use App\Entity\MouvementStock;
 
@@ -43,6 +44,13 @@ use Symfony\Component\ExpressionLanguage\Expression;
 
 class DashboardController extends AbstractController
 {
+    /**
+     * Demandes que la comptabilité peut voir et accorder : jamais avant le chef de service.
+     * « Validé Coordon » n'est plus attribué (le coordonnateur est seulement informé) ; il reste
+     * accepté pour ne pas bloquer les anciennes demandes.
+     */
+    private const DEMANDE_STATUTS_POUR_COMPTA = ['Validé Chef', 'Validé Coordon'];
+
     #[Route('/', name: 'app_home')]
     public function home(): Response
     {
@@ -66,7 +74,8 @@ class DashboardController extends AbstractController
         MouvementCaisseRepository $mouvementRepo,
         \App\Service\StockMovementService $stockService,
         \App\Repository\MouvementStockRepository $mouvementStockRepo,
-        \App\Service\StockEtatService $stockEtat
+        \App\Service\StockEtatService $stockEtat,
+        WorkflowNotifier $workflowNotifier
     ): Response {
         $currentUser = $this->getUser();
         if (!$currentUser) {
@@ -171,18 +180,19 @@ class DashboardController extends AbstractController
         if ($this->isGranted('ROLE_CAISSIER')) {
             $currentUser = $this->getUser();
 
-            $devisCaisse = $em->getRepository(Devis::class)->createQueryBuilder('d')
-                ->where('d.statut = :attente')
-                ->orWhere('(d.statut = :decaisse AND d.decaissePar = :user)')
+            $devisAValider = $devisRepository->enAttente(Devis::STATUT_ATTENTE_CAISSE);
+
+            $devisCaisse = $devisRepository->avecSuivis($devisRepository->createQueryBuilder('d')
+                ->where('d.statut = :decaisse')
+                ->andWhere('d.decaissePar = :user')
                 ->andWhere('d.createdAt BETWEEN :start AND :end')
-                ->setParameter('attente',  Devis::STATUT_ATTENTE_CAISSE)
                 ->setParameter('decaisse', Devis::STATUT_DECAISSE)
                 ->setParameter('user',     $currentUser)
                 ->setParameter('start',    new \DateTime($dateDebutFiltre . ' 00:00:00'))
                 ->setParameter('end',      new \DateTime($dateFinFiltre   . ' 23:59:59'))
                 ->orderBy('d.id', 'DESC')
                 ->getQuery()
-                ->getResult();
+                ->getResult());
 
             $totalDevisUSD = 0;
             $totalDevisCDF = 0;
@@ -197,6 +207,7 @@ class DashboardController extends AbstractController
             }
 
             return $this->render('dashboard/caisse/index.html.twig', [
+                'devisAValider'   => $devisAValider,
                 'devisListe'      => $devisCaisse,
                 'totalDevisUSD'   => $totalDevisUSD,
                 'totalDevisCDF'   => $totalDevisCDF,
@@ -578,6 +589,10 @@ class DashboardController extends AbstractController
                 $em->persist($demande);
                 $em->flush();
 
+                if ($workflowNotifier->chefsDuService($userDept) === []) {
+                    $this->addFlash('warning', WorkflowNotifier::AVERTISSEMENT_SANS_CHEF);
+                }
+
                 $this->addFlash('success', sprintf(
                     '✅ Demande #%d enregistrée : %s × %d — statut « En attente »',
                     $demande->getId(),
@@ -608,25 +623,30 @@ class DashboardController extends AbstractController
             $bonsSortie = $bonSortieRepository->findBy(['departement' => $userDept], ['id' => 'DESC']);
             $bonsChefService = $bonSortieRepository->findBy(['statut' => 'ATTENTE_CHEF_SERVICE'], ['id' => 'DESC']);
 
+            $devisAValider = [];
             $devisServiceListe = [];
             $totalDevisUSD = 0;
             $totalDevisCDF = 0;
 
             if ($serviceChef) {
-                $devisServiceListe = $devisRepository->createQueryBuilder('dev')
+                $devisAValider = $devisRepository->enAttente(Devis::STATUT_ATTENTE_CHEF, $serviceChef);
+
+                $devisServiceListe = $devisRepository->avecSuivis($devisRepository->createQueryBuilder('dev')
                     ->leftJoin('dev.user', 'u')
                     ->where('u.service = :service OR dev.createdBy IN (
                         SELECT usr.email FROM App\Entity\User usr WHERE usr.service = :service
                     )')
+                    ->andWhere('dev.statut <> :attenteChef')
                     ->andWhere('dev.createdAt BETWEEN :start AND :end')
+                    ->setParameter('attenteChef', Devis::STATUT_ATTENTE_CHEF)
                     ->setParameter('service', $serviceChef)
                     ->setParameter('start', new \DateTime($dateDebutFiltre . ' 00:00:00'))
                     ->setParameter('end',   new \DateTime($dateFinFiltre   . ' 23:59:59'))
                     ->orderBy('dev.id', 'DESC')
                     ->getQuery()
-                    ->getResult();
+                    ->getResult());
 
-                foreach ($devisServiceListe as $d) {
+                foreach ([...$devisAValider, ...$devisServiceListe] as $d) {
                     if ($d->getDevise() === 'CDF') {
                         $totalDevisCDF += (float) $d->getMontant();
                     } else {
@@ -721,6 +741,7 @@ class DashboardController extends AbstractController
                 'bonsSortie'      => $bonsSortie,
                 'rapportGlobal'   => $rapportGlobal,
                 'articles'        => $articles,
+                'devisAValider'   => $devisAValider,
                 'devisListe'      => $devisServiceListe,
                 'totalDevisUSD'   => $totalDevisUSD,
                 'totalDevisCDF'   => $totalDevisCDF,
@@ -910,9 +931,20 @@ class DashboardController extends AbstractController
             $demandesCoordon = $demandeRepository->findBy(['statut' => 'Validé Chef'], ['id' => 'DESC']);
             $bonsSortie = $bonSortieRepository->findBy(['statut' => 'Créé'], ['id' => 'DESC']);
 
-            $statutsVisiblesParCoordon = [Devis::STATUT_VALIDE_CHEF, Devis::STATUT_ATTENTE_COMPTA, Devis::STATUT_REJETE];
+            $devisAValider = $devisRepository->enAttente(Devis::STATUT_VALIDE_CHEF);
 
-            $devisCoordon = $em->getRepository(Devis::class)->createQueryBuilder('d')
+            // Historique : tout ce qui a passé l'étape du coordonnateur.
+            $statutsVisiblesParCoordon = [
+                Devis::STATUT_ATTENTE_COMPTA,
+                Devis::STATUT_ATTENTE_CHEF_COMPTABLE,
+                Devis::STATUT_ATTENTE_DIR,
+                Devis::STATUT_ATTENTE_DECAISSEMENT,
+                Devis::STATUT_ATTENTE_CAISSE,
+                Devis::STATUT_DECAISSE,
+                Devis::STATUT_REJETE,
+            ];
+
+            $devisCoordon = $devisRepository->avecSuivis($em->getRepository(Devis::class)->createQueryBuilder('d')
                 ->leftJoin('d.user', 'u')->addSelect('u')
                 ->where('d.statut IN (:statuts)')
                 ->andWhere('d.createdAt BETWEEN :start AND :end')
@@ -920,11 +952,11 @@ class DashboardController extends AbstractController
                 ->setParameter('start', new \DateTime($dateDebutFiltre . ' 00:00:00'))
                 ->setParameter('end',   new \DateTime($dateFinFiltre   . ' 23:59:59'))
                 ->orderBy('d.id', 'DESC')
-                ->getQuery()->getResult();
+                ->getQuery()->getResult());
 
             $totalDevisUSD = 0;
             $totalDevisCDF = 0;
-            foreach ($devisCoordon as $d) {
+            foreach ([...$devisAValider, ...$devisCoordon] as $d) {
                 if ($d->getDevise() === 'CDF') {
                     $totalDevisCDF += (float) $d->getMontant();
                 } else {
@@ -953,6 +985,7 @@ class DashboardController extends AbstractController
             return $this->render('dashboard/coordonnateur.html.twig', [
                 'demandes'         => $demandesCoordon,
                 'bonsSortie'       => $bonsSortie,
+                'devisAValider'    => $devisAValider,
                 'devisListe'       => $devisCoordon,
                 'totalDevisUSD'    => $totalDevisUSD,
                 'totalDevisCDF'    => $totalDevisCDF,
@@ -1026,7 +1059,7 @@ class DashboardController extends AbstractController
                 ->orderBy('d.id', 'DESC')
                 ->getQuery()->getResult();
 
-            $devisListe = array_merge($devisActifs, $devisHistorique);
+            $devisListe = $devisRepository->avecSuivis(array_merge($devisActifs, $devisHistorique));
 
             $devisA_Aiguiller      = [];
             $devisPretsADecaisser  = [];
@@ -1104,7 +1137,7 @@ class DashboardController extends AbstractController
             return $this->render('dashboard/compta.html.twig', [
                 'demandes' => $demandeRepository->createQueryBuilder('d')
                     ->where('d.statut IN (:statuts)')
-                    ->setParameter('statuts', ['En attente', 'Validé Chef'])
+                    ->setParameter('statuts', self::DEMANDE_STATUTS_POUR_COMPTA)
                     ->orderBy('d.id', 'DESC')
                     ->getQuery()->getResult(),
                 'rapportGlobal'             => $rapportGlobal,
@@ -1391,7 +1424,7 @@ class DashboardController extends AbstractController
             'bonsSortie'     => $bonsSortie,
             'rapportGlobal'  => $rapportGlobal,
             'articles'       => $articles,
-            'devisListe'     => $devisListe,
+            'devisListe'     => $devisRepository->emisPar($currentUser),
             'totalDevisUSD'  => $totalDevisUSD,
             'totalDevisCDF'  => $totalDevisCDF,
             'userRole'       => $roleLabel,
@@ -1753,8 +1786,7 @@ class DashboardController extends AbstractController
     #[IsGranted('ROLE_COMPTA')]
     public function validerCompta(Demande $demande, EntityManagerInterface $em, StockMovementService $stockService): Response
     {
-        $statutsAcceptes = ['En attente', 'Validé Chef'];
-        if (!in_array($demande->getStatut(), $statutsAcceptes)) {
+        if (!in_array($demande->getStatut(), self::DEMANDE_STATUTS_POUR_COMPTA, true)) {
             $this->addFlash('danger', '❌ Cette demande ne peut pas être validée à cette étape (statut actuel : ' . $demande->getStatut() . ').');
             return $this->redirectToRoute('app_dashboard');
         }
@@ -1922,6 +1954,11 @@ class DashboardController extends AbstractController
             return $this->redirectToRoute('app_dashboard');
         }
 
+        if ($demande->getStatut() !== 'En attente') {
+            $this->addFlash('danger', '❌ Cette demande a déjà été traitée (statut actuel : ' . $demande->getStatut() . ').');
+            return $this->redirectToRoute('app_dashboard');
+        }
+
         $action = $request->request->get('action');
         if ($action === 'valider') {
             $demande->setStatut('Validé Chef');
@@ -1929,34 +1966,6 @@ class DashboardController extends AbstractController
         } elseif ($action === 'rejeter') {
             $demande->setStatut('Rejeté Chef');
             $this->addFlash('warning', '❌ La demande a été rejetée.');
-        } else {
-            $this->addFlash('danger', '❌ Action non reconnue.');
-            return $this->redirectToRoute('app_dashboard');
-        }
-
-        $em->flush();
-        return $this->redirectToRoute('app_dashboard');
-    }
-
-    #[Route('/dashboard/coordonnateur/traiter-demande/{id}', name: 'app_coordonnateur_valider_demande', methods: ['POST'])]
-    #[IsGranted('ROLE_COORDON')]
-    public function traiterDemandeCoordon(Request $request, Demande $demande, EntityManagerInterface $em): Response
-    {
-        if ($demande->getStatut() !== 'Validé Chef') {
-            $this->addFlash('danger', sprintf(
-                '❌ Cette demande ne peut pas être traitée à cette étape (statut actuel : %s).',
-                $demande->getStatut()
-            ));
-            return $this->redirectToRoute('app_dashboard');
-        }
-
-        $action = $request->request->get('action');
-        if ($action === 'valider') {
-            $demande->setStatut('Validé Coordon');
-            $this->addFlash('success', '✅ Demande validée et transmise à la comptabilité.');
-        } elseif ($action === 'rejeter') {
-            $demande->setStatut('Rejeté Coordon');
-            $this->addFlash('warning', '❌ La demande a été rejetée par le Coordonnateur.');
         } else {
             $this->addFlash('danger', '❌ Action non reconnue.');
             return $this->redirectToRoute('app_dashboard');

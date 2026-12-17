@@ -44,13 +44,13 @@ class DevisType extends AbstractType
                     'class'       => 'form-control',
                 ],
                 'constraints' => [
-                    new NotBlank(['message' => 'Le délai de travaux est obligatoire.']),
-                    new Positive(['message' => 'Le délai doit être un nombre positif.']),
-                    new Range([
-                        'min' => 1,
-                        'max' => 365,
-                        'notInRangeMessage' => 'Le délai doit être entre {{ min }} et {{ max }} jours.',
-                    ]),
+                    new NotBlank(message: 'Le délai de travaux est obligatoire.'),
+                    new Positive(message: 'Le délai doit être un nombre positif.'),
+                    new Range(
+                        min: 1,
+                        max: 365,
+                        notInRangeMessage: 'Le délai doit être entre {{ min }} et {{ max }} jours.',
+                    ),
                 ],
             ])
             ->add('devise', ChoiceType::class, [

@@ -26,3 +26,44 @@
     {% set s = map[code] ?? ['secondary', 'fa-clock', code] %}
     <span class="badge badge-soft badge-soft-{{ s[0] }}"><i class="fas {{ s[1] }} me-1"></i>{{ s[2] }}</span>
 {% endmacro %}
+
+{# Bouton « Suivi » : qui a fait passer le devis à chaque étape, et quand. #}
+{% macro suivi(devis) %}
+    {% set etapes = {
+        'ATTENTE_CHEF_COMPTA':    'Créé',
+        'VALIDÉ_CHEF_SERVICE':    'Validé par le chef de service',
+        'ATTENTE_COMPTA':         'Validé par le coordonnateur',
+        'ATTENTE_CHEF_COMPTABLE': 'Transmis au chef comptable',
+        'ATTENTE_DIRECTEUR':      'Visé par le chef comptable',
+        'ATTENTE_DECAISSEMENT':   'Approuvé par la direction',
+        'ATTENTE_CAISSE':         'Transmis à la caisse',
+        'DECAISSE':               'Décaissé',
+        'REJETE':                 'Rejeté',
+    } %}
+    <details class="suivi-devis text-start mt-1">
+        <summary class="small text-primary" style="cursor:pointer;">Suivi</summary>
+        {% if devis.suivis is empty %}
+            <small class="text-muted">Suivi non disponible : devis antérieur à cette fonction.</small>
+        {% else %}
+            <ul class="list-unstyled small mb-0">
+                {% for s in devis.suivis %}
+                    <li>{{ etapes[s.statut] ?? s.statut }} — {{ s.parIdentifiant ?? 'système' }}, {{ s.le|date('d/m/Y à H:i') }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </details>
+{% endmacro %}
+
+{# Onglets « À valider » / « Historique ». L'historique s'ouvre si l'utilisateur a filtré par date. #}
+{% macro onglets(nbAttente, libelle, historique) %}
+    <ul class="nav nav-pills gap-2 mb-3" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link{{ historique ? '' : ' active' }}" data-bs-toggle="pill" data-bs-target="#devis-a-valider" type="button" role="tab">
+                {{ libelle }} <span class="badge bg-danger ms-1">{{ nbAttente }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link{{ historique ? ' active' : '' }}" data-bs-toggle="pill" data-bs-target="#devis-historique" type="button" role="tab">Historique</button>
+        </li>
+    </ul>
+{% endmacro %}

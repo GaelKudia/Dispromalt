@@ -1,0 +1,50 @@
+---
+name: circuit-validation
+description: À lire AVANT toute modification des devis ou des demandes de matériel de Dispromalt (statuts, validations, tableaux de bord chef de service / coordonnateur / comptabilité / caisse, notifications, décaissement). Donne l'ordre obligatoire des validations.
+---
+
+# Circuit de validation
+
+Règles métier fixées par le responsable du projet. Aucune étape ne peut être sautée,
+ni à l'écran, ni par un appel direct à la route.
+
+## Devis
+
+Agent → Chef de service → Coordonnateur → Comptabilité
+
+| Étape | Statut (`App\Entity\Devis`) | Qui agit |
+|---|---|---|
+| Créé | `STATUT_ATTENTE_CHEF` | Chef du service de l'agent |
+| Validé chef | `STATUT_VALIDE_CHEF` | Coordonnateur |
+| Validé coordonnateur | `STATUT_ATTENTE_COMPTA` | Comptabilité (aiguillage) |
+
+Ensuite la comptabilité choisit : circuit complet (chef comptable → direction → comptabilité),
+caisse, décaissement direct ou rejet.
+
+Piège : `STATUT_ATTENTE_CHEF` vaut `'ATTENTE_CHEF_COMPTA'` en base, mais désigne le **chef de
+service**. Le chef comptable, c'est `STATUT_ATTENTE_CHEF_COMPTABLE`.
+
+## Demandes de matériel
+
+Agent → Chef de service → Comptabilité → Stock
+
+`En attente` → `Validé Chef` → `Validé Compta` → `Livré par le Stock`
+
+Le **coordonnateur est seulement informé** (notification et liste en lecture seule) : il ne
+valide pas. `Validé Coordon` n'est plus attribué aux demandes ; la comptabilité l'accepte
+encore pour les anciennes.
+
+## Règles à respecter
+
+- Chaque route de validation vérifie le statut précédent ET le rôle.
+- La comptabilité ne voit ni ne traite un dossier avant les validations qui la précèdent.
+- Un dossier en attente reste visible quelle que soit sa date (`DevisRepository::enAttente`).
+  Le filtre par date ne concerne que l'historique.
+- Chaque changement de statut d'un devis est tracé par `SuiviDevisListener` : toujours passer
+  par `setStatut()` + `flush()`, jamais par une requête SQL/DQL `UPDATE`.
+- Au décaissement (caisse, comptabilité ou direct), l'agent est notifié avec le montant et le
+  lieu de retrait (`WorkflowNotifier`).
+
+## Avant de livrer
+
+Adapter et lancer `tests/Integration/Controller/CircuitValidationTest.php`.

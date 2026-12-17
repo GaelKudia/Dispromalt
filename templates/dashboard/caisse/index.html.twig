@@ -44,6 +44,17 @@
                 </span>
             </div>
 
+            {# Tableau des devis #}
+            {% import '_macros/devis.html.twig' as devisUi %}
+{% set historiqueOuvert = app.request.query.has('date_debut') %}
+{{ devisUi.onglets(devisAValider|length, 'À payer', historiqueOuvert) }}
+<div class="tab-content">
+{% for volet in [
+    {id: 'devis-a-valider', liste: devisAValider, actif: not historiqueOuvert, vide: 'Aucun devis en attente'},
+    {id: 'devis-historique', liste: devisListe, actif: historiqueOuvert, vide: 'Aucun devis sur cette période'}
+] %}
+<div class="tab-pane fade{{ volet.actif ? ' show active' : '' }}" id="{{ volet.id }}" role="tabpanel">
+{% if volet.id == 'devis-historique' %}
             {# Filtre période #}
             <div class="card bg-light border-0 p-3 mb-4 shadow-sm rounded-3">
                 <form method="GET" action="{{ path('app_dashboard') }}" class="row g-3 align-items-end">
@@ -70,9 +81,10 @@
                 </form>
             </div>
 
-            {# Tableau des devis #}
-            <div class="table-responsive">
-                <table class="table table-hover align-middle m-0">
+
+{% endif %}
+<div class="table-responsive">
+                <table class="table table-hover align-middle m-0" data-liste-paginee="10">
                     <thead class="table-light small text-uppercase">
                         <tr>
                             <th>Émetteur</th>
@@ -83,7 +95,7 @@
                         </tr>
                     </thead>
                     <tbody class="small">
-                    {% for devis in devisListe %}
+                    {% for devis in volet.liste %}
                         <tr>
                             <td>
                                 {% if devis.user %}
@@ -147,19 +159,24 @@
                                 {% else %}
                                     <span class="badge bg-secondary">{{ devis.statut }}</span>
                                 {% endif %}
+                                {{ devisUi.suivi(devis) }}
                             </td>
                         </tr>
                     {% else %}
-                        <tr>
+                        <tr data-ligne-vide>
                             <td colspan="5" class="text-center py-4 text-muted">
                                 <i class="fas fa-inbox fa-2x d-block mb-2 opacity-50"></i>
-                                Aucun décaissement en attente.
+                                {{ volet.vide }}
                             </td>
                         </tr>
                     {% endfor %}
                     </tbody>
                 </table>
             </div>
+</div>
+{% endfor %}
+</div>
+
 
         </div>
     </div>
@@ -223,4 +240,5 @@
     });
 </script>
 
+<script src="{{ asset_v('js/liste-paginee.js') }}"></script>
 {% endblock %}

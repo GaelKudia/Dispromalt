@@ -1293,7 +1293,7 @@
                                             {% endif %}
                                         </td>
                                         <td class="text-end">
-                                            {% if d.statut == 'En attente' or d.statut == 'Validé Chef' %}
+                                            {% if d.statut == 'Validé Chef' or d.statut == 'Validé Coordon' %}
                                                 <form action="{{ path('app_demande_compta_valider', {'id': d.id}) }}" method="POST" class="d-inline">
                                                     <button class="btn-pro btn-pro-primary btn-pro-sm">
                                                         <i class="fas fa-check"></i>Accorder
@@ -1526,6 +1526,7 @@
                                 </tr>
                             </thead>
                             <tbody>
+                                {% import '_macros/devis.html.twig' as devisUi %}
                                 {% for devis in devisListe %}
                                     {% set descAffichee = devis.description|split('[DELAI:')[0]|split('[VISA|')[0]|split('[REJET|')[0]|split('[TERMINE:')[0]|trim %}
                                     {% set estTermine = '[TERMINE:' in devis.description %}
@@ -1643,6 +1644,7 @@
                                             {% else %}
                                                 <span class="tag tag-neutral">{{ devis.statut }}</span>
                                             {% endif %}
+                                            {{ devisUi.suivi(devis) }}
                                         </td>
                                         <td class="text-end">
                                             {% if devis.statut == 'ATTENTE_COMPTA' and is_granted('ROLE_COMPTA') %}
