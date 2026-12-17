@@ -81,14 +81,73 @@
         }
     }
 
+    // Explique comment réautoriser les notifications quand le navigateur les bloque :
+    // il ne réaffiche plus la fenêtre d'autorisation, seul l'utilisateur peut lever le blocage.
+    function messageNotificationsBloquees() {
+        const ua = navigator.userAgent;
+        let etapes;
+        if (/iPhone|iPad|iPod/.test(ua)) {
+            etapes = 'Réglages de l\'iPhone → Notifications → Dispromalt → activez « Autoriser les notifications ».';
+        } else if (/Android/.test(ua)) {
+            etapes = 'Touchez l\'icône à gauche de l\'adresse (ou ⋮ → Paramètres → Paramètres des sites) → Notifications → Autoriser.';
+        } else if (/Firefox\//.test(ua)) {
+            etapes = 'Cliquez sur l\'icône à gauche de l\'adresse → à côté de « Envoyer des notifications », retirez le blocage.';
+        } else {
+            etapes = 'Cliquez sur l\'icône à gauche de l\'adresse (cadenas ou réglages) → Notifications → Autoriser.';
+        }
+        return '🔕 Les notifications sont bloquées pour ce site dans votre navigateur.\n\n'
+            + 'Pour les réactiver :\n' + etapes + '\n\n'
+            + 'Rechargez ensuite la page, puis cliquez de nouveau sur « Activer les notifications ».';
+    }
+
+    // État visuel du bouton selon l'autorisation du navigateur.
+    // Le bouton reste affiché tant que l'appareil n'est pas abonné : l'utilisateur
+    // peut activer les notifications plus tard, même après les avoir bloquées.
+    function afficherEtat(btn, permission) {
+        btn.style.display = '';
+        btn.disabled = false;
+        if (permission === 'denied') {
+            updateButton(btn, 'fas fa-bell-slash', 'Notifications bloquées — réactiver');
+            btn.title = 'Les notifications sont bloquées dans votre navigateur : cliquez pour savoir comment les réactiver';
+        } else {
+            updateButton(btn, 'fas fa-bell', 'Activer les notifications');
+            btn.title = '';
+        }
+    }
+
+    function cacherBouton(btn) {
+        btn.style.display = 'none';
+    }
+
+    let abonnementEnCours = false;
+
     // Fonction principale déclenchée au clic sur le bouton
-    // silent = true : réabonnement automatique (pas d'alerte en cas de succès)
+    // silent = true : abonnement automatique (aucune alerte, ni en cas de succès ni d'échec)
     async function subscribeUser(btn, silent = false) {
+        if (abonnementEnCours) return;
+        abonnementEnCours = true;
         try {
             // 1. Demander la permission
+            // Déjà bloquées : le navigateur refuserait sans rien afficher, on explique quoi faire.
+            if (Notification.permission === 'denied') {
+                afficherEtat(btn, 'denied');
+                if (!silent) alert(messageNotificationsBloquees());
+                return;
+            }
             const permission = await Notification.requestPermission();
+            if (permission === 'denied') {
+                afficherEtat(btn, 'denied');
+                if (!silent) alert(messageNotificationsBloquees());
+                return;
+            }
             if (permission !== 'granted') {
-                alert('❌ Permission refusée. Vous ne recevrez pas de notifications.');
+                // 'default' : fenêtre fermée sans répondre (ou masquée par le navigateur).
+                afficherEtat(btn, 'default');
+                if (!silent) {
+                    alert('ℹ️ Vous n\'avez pas répondu à la demande d\'autorisation.\n\n'
+                        + 'Cliquez de nouveau sur « Activer les notifications », puis choisissez « Autoriser ». '
+                        + 'Si aucune fenêtre n\'apparaît, cherchez une petite icône de cloche barrée dans la barre d\'adresse.');
+                }
                 return;
             }
 
@@ -113,15 +172,48 @@
             // 6. Envoyer l'abonnement au serveur Symfony
             await sendSubscription(subscription);
 
-            // 7. Succès : On cache le bouton complètement
-            btn.style.display = 'none';
+            // 7. Succès : on cache le bouton
+            cacherBouton(btn);
             if (!silent) alert('✅ Notifications activées avec succès !');
-            
+
         } catch (err) {
             console.error('Erreur push :', err);
+            // Le bouton reste disponible pour réessayer
+            afficherEtat(btn, Notification.permission);
             if (silent) return;
             alert('❌ Erreur lors de l\'activation : ' + err.message);
+        } finally {
+            abonnementEnCours = false;
         }
+    }
+
+    // L'utilisateur a débloqué les notifications dans les réglages du navigateur
+    // sans recharger la page : on l'abonne tout de suite, sans lui redemander.
+    function surveillerAutorisation(btn) {
+        let derniere = Notification.permission;
+
+        const verifier = () => {
+            const actuelle = Notification.permission;
+            if (actuelle === derniere) return;
+            derniere = actuelle;
+            if (actuelle === 'granted') {
+                subscribeUser(btn, true);
+            } else {
+                afficherEtat(btn, actuelle);
+            }
+        };
+
+        // Chrome, Edge, Firefox : prévenus du changement d'autorisation
+        if (navigator.permissions && navigator.permissions.query) {
+            navigator.permissions.query({ name: 'notifications' })
+                .then((status) => { status.onchange = verifier; })
+                .catch(() => { /* non supporté (anciens Safari) : on se rabat sur le retour à la page */ });
+        }
+        // Tous les navigateurs : on revérifie quand l'utilisateur revient des réglages
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') verifier();
+        });
+        window.addEventListener('focus', verifier);
     }
 
     // Au chargement de la page, on vérifie l'état actuel
@@ -130,40 +222,47 @@
         if (!btn) return;
 
         // Vérifier le support navigateur
-        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
             btn.disabled = true;
             // ✅ CORRECTION SÉCURITÉ XSS ICI (utilisation de notre fonction sécurisée)
             updateButton(btn, 'fas fa-ban', 'Non supporté');
-            btn.title = 'Votre navigateur ne supporte pas les notifications push';
+            // Sur iPhone/iPad, le push n'existe que dans l'application ajoutée à l'écran d'accueil.
+            btn.title = /iPhone|iPad|iPod/.test(navigator.userAgent)
+                ? 'Sur iPhone : touchez Partager → « Sur l\'écran d\'accueil », puis ouvrez Dispromalt depuis l\'écran d\'accueil'
+                : 'Votre navigateur ne supporte pas les notifications push';
             return;
         }
 
-        // Vérifier si le navigateur est déjà abonné, et si cet abonnement est encore valable
+        // Le clic reste toujours possible, quel que soit l'état de départ
+        btn.addEventListener('click', () => subscribeUser(btn));
+        surveillerAutorisation(btn);
+        afficherEtat(btn, Notification.permission);
+
+        // Déjà autorisées : on (ré)abonne cet appareil en silence
+        if (Notification.permission !== 'granted') return;
+
         try {
             const registration = await navigator.serviceWorker.getRegistration('/');
+            const sub = registration ? await registration.pushManager.getSubscription() : null;
 
-            if (registration && Notification.permission === 'granted') {
-                const sub = await registration.pushManager.getSubscription();
-                if (sub) {
-                    if (await subscriptionMatchesServerKey(sub)) {
-                        // Abonnement valable : on le (ré)associe à l'utilisateur connecté
-                        // (poste partagé, base réinitialisée…) puis on cache le bouton.
-                        await sendSubscription(sub);
-                        btn.style.display = 'none';
-                        return;
-                    }
-                    // La clé VAPID du serveur a changé : l'ancien abonnement ne peut plus
-                    // recevoir de messages. On le supprime puis on se réabonne en silence.
-                    await sub.unsubscribe();
-                    await subscribeUser(btn, true);
-                    return;
-                }
+            if (sub && await subscriptionMatchesServerKey(sub)) {
+                // Abonnement valable : on le (ré)associe à l'utilisateur connecté
+                // (poste partagé, base réinitialisée…) puis on cache le bouton.
+                await sendSubscription(sub);
+                cacherBouton(btn);
+                return;
+            }
+            if (sub) {
+                // La clé VAPID du serveur a changé : l'ancien abonnement ne peut plus
+                // recevoir de messages. On le supprime avant de se réabonner.
+                await sub.unsubscribe();
             }
         } catch (e) {
             console.warn('Erreur lors de la vérification de l\'abonnement :', e);
         }
 
-        // Si on arrive ici, l'utilisateur n'est pas encore abonné, on attache l'événement clic
-        btn.addEventListener('click', () => subscribeUser(btn));
+        // Autorisées mais pas (ou plus) abonné : abonnement silencieux.
+        // En cas d'échec, le bouton reste affiché pour réessayer.
+        await subscribeUser(btn, true);
     });
 })();
