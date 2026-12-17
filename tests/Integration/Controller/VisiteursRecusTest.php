@@ -153,6 +153,17 @@ class VisiteursRecusTest extends WebTestCase
         self::assertSame(1, $commande->execute([]), 'aucun DG actif : la tâche doit apparaître en échec');
     }
 
+    public function testAucunChampDeLAccueilNApparaitApresLeBoutonDEnvoi(): void
+    {
+        $this->connecter('accueil');
+        $page = $this->client->request('GET', '/dashboard');
+        foreach (['visite' => 'responsableDelegue', 'bon_sortie' => 'raison'] as $formulaire => $champ) {
+            $form = $page->filter("form[name=$formulaire]");
+            self::assertCount(1, $form->filter("[name='{$formulaire}[$champ]']"));
+            self::assertCount(0, $form->filterXPath("//button[@type='submit']/following::*[(self::input or self::select or self::textarea) and not(@type='hidden') and ancestor::form[@name='$formulaire']]"));
+        }
+    }
+
     public function testLEnvoiExigeLeJetonEtLeRoleAccueil(): void
     {
         $this->connecter('accueil');
