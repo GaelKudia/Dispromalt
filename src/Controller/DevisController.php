@@ -23,6 +23,10 @@ class DevisController extends AbstractController
     #[Route('/dashboard/devis/nouveau', name: 'app_devis_nouveau')]
     public function nouveauDevis(Request $request): Response
     {
+        if ($this->sansServiceNiChef()) {
+            return $this->refuserSansService();
+        }
+
         $devis = new Devis();
         $form  = $this->createForm(DevisType::class, $devis);
         $form->handleRequest($request);
@@ -61,6 +65,10 @@ class DevisController extends AbstractController
     #[Route('/dashboard/devis/apercu', name: 'app_devis_apercu')]
     public function apercuDevis(Request $request, EntityManagerInterface $em, WorkflowNotifier $workflowNotifier): Response
     {
+        if ($this->sansServiceNiChef()) {
+            return $this->refuserSansService();
+        }
+
         $sessionData = $request->getSession()->get('devis_brouillon');
         if (!$sessionData) {
             return $this->redirectToRoute('app_devis_nouveau');
@@ -106,5 +114,20 @@ class DevisController extends AbstractController
         return $this->render('dashboard/devis_apercu.html.twig', [
             'devis' => $sessionData,
         ]);
+    }
+
+    /** Sans service, aucun chef ne verrait le devis (celui d'un chef part, lui, au coordonnateur). */
+    private function sansServiceNiChef(): bool
+    {
+        $auteur = $this->getUser();
+
+        return $auteur->getService() === null && !$auteur->isChefService();
+    }
+
+    private function refuserSansService(): Response
+    {
+        $this->addFlash('danger', WorkflowNotifier::REFUS_SANS_SERVICE);
+
+        return $this->redirectToRoute('app_dashboard');
     }
 }

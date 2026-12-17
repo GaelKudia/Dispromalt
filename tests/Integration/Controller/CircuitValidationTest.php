@@ -308,6 +308,69 @@ class CircuitValidationTest extends WebTestCase
         ];
     }
 
+    public function testUnAgentSansServiceNePeutEnvoyerNiDevisNiDemande(): void
+    {
+        $this->creerArticle('Colle', [], 5);
+        $this->client->loginUser($this->utilisateur('agent'));
+        $form = $this->client->request('GET', '/dashboard/devis/nouveau')->filter('form[name=devis]')->form([
+            'devis[entete]' => 'X', 'devis[description]' => 'X', 'devis[montant]' => '1', 'devis[delaiJours]' => '1',
+        ]);
+        $this->client->submit($form);
+        $demande = $this->client->request('GET', '/dashboard')->filter('form[name=demande]')->form([
+            'demande[materiel]' => 'Colle', 'demande[quantite]' => '1',
+        ]);
+
+        // Le rattachement est retiré alors que l'agent a déjà les deux formulaires sous les yeux.
+        $this->utilisateur('agent')->setService(null);
+        $this->em()->flush();
+        $this->client->loginUser($this->utilisateur('agent'));
+
+        $envois = [
+            fn () => $this->client->request('GET', '/dashboard/devis/nouveau'),
+            fn () => $this->client->request('POST', '/dashboard/devis/apercu'),
+            fn () => $this->client->submit($demande),
+        ];
+        foreach ($envois as $envoi) {
+            $envoi();
+            self::assertResponseRedirects('/dashboard');
+            $this->client->followRedirect();
+            self::assertSelectorTextContains('body', 'rattaché à aucun service');
+        }
+        self::assertSame(0, $this->em()->getRepository(Devis::class)->count([]));
+        self::assertSame(0, $this->em()->getRepository(Demande::class)->count([]));
+    }
+
+    public function testLeChefVoitLesDevisLesPlusRecentsEnPremier(): void
+    {
+        $this->creerDevis(Devis::STATUT_ATTENTE_CHEF, '-30 days', 'ANCIEN');
+        $this->creerDevis(Devis::STATUT_ATTENTE_CHEF, 'now', 'RECENT');
+        $this->page('chef');
+        self::assertSelectorTextContains('#devis-a-valider tbody tr:first-child', 'RECENT');
+    }
+
+    #[DataProvider('nomsDeServiceRefuses')]
+    public function testDeuxServicesNePeuventPasPorterLeMemeNom(string $nom, string $message): void
+    {
+        $this->creerUtilisateur('admin@test.local', ['ROLE_ADMIN']);
+        $this->client->loginUser($this->utilisateur('admin'));
+        foreach ([$nom => 1, 'Atelier' => 2] as $saisie => $attendus) {
+            $form = $this->client->request('GET', '/admin')->filter('form[name=service]')->form(['service[nom]' => $saisie]);
+            $this->client->submit($form);
+            $this->client->followRedirect();
+            self::assertSelectorTextContains('body', $attendus === 1 ? $message : 'Le service a été créé');
+            self::assertSame($attendus, $this->em()->getRepository(Service::class)->count([]));
+        }
+    }
+
+    public static function nomsDeServiceRefuses(): array
+    {
+        return [
+            'identique'       => ['Infographie', 'Un service porte déjà ce nom'],
+            'casse et espace' => [' infographie ', 'Un service porte déjà ce nom'],
+            'vide'            => ['', 'Indiquez le nom du service'],
+        ];
+    }
+
     public function testLAgentEstPrevenuSiSonServiceNAPasDeChef(): void
     {
         $this->utilisateur('chef')->setIsChefService(false);

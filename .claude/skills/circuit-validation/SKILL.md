@@ -42,6 +42,10 @@ encore pour les anciennes.
 
 ## Règles à respecter
 
+- Le chef est trouvé par le **service** du compte. Un compte sans service ne peut envoyer ni devis
+  ni demande (`WorkflowNotifier::REFUS_SANS_SERVICE`), sauf le devis d'un chef de service.
+- Deux services ne peuvent pas porter le même nom : l'agent et son chef se retrouveraient séparés.
+- Chez le chef de service, les devis à valider les plus récents sont en premier.
 - Chaque route de validation vérifie le statut précédent ET le rôle.
 - La comptabilité ne voit ni ne traite un dossier avant les validations qui la précèdent.
 - Un dossier en attente reste visible quelle que soit sa date (`DevisRepository::enAttente`).
