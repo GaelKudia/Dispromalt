@@ -102,6 +102,12 @@ class AdminController extends AbstractController
             $this->addFlash('success', 'Le service a été créé avec succès.');
             return $this->redirectToRoute('app_admin_dashboard');
         }
+        if ($formService->isSubmitted()) {
+            foreach ($formService->getErrors(true) as $erreur) {
+                $this->addFlash('danger', 'Service non créé : ' . $erreur->getMessage());
+            }
+            return $this->redirectToRoute('app_admin_dashboard');
+        }
 
         // ═══════════════════════════════════════════════════════
         // FILTRES DE DATE
