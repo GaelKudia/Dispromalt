@@ -35,10 +35,10 @@ use Symfony\Contracts\Service\ResetInterface;
 #[AsEventListener(event: ConsoleEvents::TERMINATE, method: 'dispatchPending')]
 class WorkflowNotificationListener implements ResetInterface
 {
-    /** @var array<string, array{entity: object, statut: string, actor: ?User}> */
+    /** @var array<string, array{entity: object, statut: string, actor: ?User, ancien: ?string}> */
     private array $collected = [];
 
-    /** @var array<string, array{entity: object, statut: string, actor: ?User, differe: ?EntityManagerInterface}> */
+    /** @var array<string, array{entity: object, statut: string, actor: ?User, ancien: ?string, differe: ?EntityManagerInterface}> */
     private array $pending = [];
 
     private bool $dispatching = false;
@@ -65,7 +65,7 @@ class WorkflowNotificationListener implements ResetInterface
 
         foreach ($uow->getScheduledEntityInsertions() as $entity) {
             if ($this->notifier->supports($entity) && method_exists($entity, 'getStatut')) {
-                $this->collect($entity, $entity->getStatut(), $actor);
+                $this->collect($entity, $entity->getStatut(), $actor, null);
             }
         }
 
@@ -76,7 +76,7 @@ class WorkflowNotificationListener implements ResetInterface
 
             $changes = $uow->getEntityChangeSet($entity);
             if (isset($changes['statut']) && $changes['statut'][0] !== $changes['statut'][1]) {
-                $this->collect($entity, $changes['statut'][1], $actor);
+                $this->collect($entity, $changes['statut'][1], $actor, $changes['statut'][0]);
             }
         }
     }
@@ -112,7 +112,7 @@ class WorkflowNotificationListener implements ResetInterface
                     if ($item['differe'] !== null && !$this->statutEnregistre($item['differe'], $item['entity'], $item['statut'])) {
                         continue; // transaction annulée : le changement de statut n'a pas eu lieu
                     }
-                    $this->notifier->onStatusChanged($item['entity'], $item['statut'], $item['actor']);
+                    $this->notifier->onStatusChanged($item['entity'], $item['statut'], $item['actor'], $item['ancien']);
                 } catch (\Throwable $e) {
                     $this->logger->error('Notification de workflow impossible', [
                         'entity' => get_class($item['entity']),
@@ -157,7 +157,7 @@ class WorkflowNotificationListener implements ResetInterface
         return $enBase === $statut;
     }
 
-    private function collect(object $entity, mixed $statut, ?User $actor): void
+    private function collect(object $entity, mixed $statut, ?User $actor, mixed $ancien): void
     {
         if (!is_string($statut) || $statut === '') {
             return;
@@ -167,6 +167,7 @@ class WorkflowNotificationListener implements ResetInterface
             'entity' => $entity,
             'statut' => $statut,
             'actor'  => $actor,
+            'ancien' => is_string($ancien) ? $ancien : null,
         ];
     }
 }

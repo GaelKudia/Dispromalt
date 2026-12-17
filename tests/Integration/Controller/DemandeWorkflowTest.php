@@ -53,19 +53,19 @@ class DemandeWorkflowTest extends WebTestCase
     public function testLaComptaRefuseUneDemandeSansVariantePourUnArticleAvecAttribut(): void
     {
         $toner   = $this->creerArticle('Toner', ['Noir' => 10]);
-        $demande = $this->creerDemande($toner, null, 1, 'En attente');
+        $demande = $this->creerDemande($toner, null, 1, 'Validé Chef');
         $this->client->loginUser($this->creerUtilisateur('compta@test.local', ['ROLE_COMPTA']));
 
         $this->client->request('POST', '/dashboard/compta/valider/' . $demande->getId());
 
         self::assertResponseRedirects();
-        self::assertSame('En attente', $this->statut($demande), 'La demande n\'est pas validée');
+        self::assertSame('Validé Chef', $this->statut($demande), 'La demande n\'est pas validée');
     }
 
     public function testLaComptaValideUneDemandeSansVariantePourUnArticleSansAttribut(): void
     {
         $colle = $this->creerArticle('Colle', ['Standard' => 5]);
-        $demande = $this->creerDemande($colle, null, 2, 'En attente');
+        $demande = $this->creerDemande($colle, null, 2, 'Validé Chef');
         $this->client->loginUser($this->creerUtilisateur('compta@test.local', ['ROLE_COMPTA']));
 
         $this->client->request('POST', '/dashboard/compta/valider/' . $demande->getId());
@@ -78,12 +78,12 @@ class DemandeWorkflowTest extends WebTestCase
     {
         $toner = $this->creerArticle('Toner', ['Noir' => 10, 'Cyan' => 1]);
         $cyan  = $toner->getAttributs()->get(1);
-        $demande = $this->creerDemande($toner, $cyan, 3, 'En attente');
+        $demande = $this->creerDemande($toner, $cyan, 3, 'Validé Chef');
         $this->client->loginUser($this->creerUtilisateur('compta@test.local', ['ROLE_COMPTA']));
 
         $this->client->request('POST', '/dashboard/compta/valider/' . $demande->getId());
 
-        self::assertSame('En attente', $this->statut($demande), 'Le stock de la variante (1) ne suffit pas, même si le total (11) suffit');
+        self::assertSame('Validé Chef', $this->statut($demande), 'Le stock de la variante (1) ne suffit pas, même si le total (11) suffit');
     }
 
     public function testUnUtilisateurSansRoleComptaNePeutPasValider(): void

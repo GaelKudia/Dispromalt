@@ -342,7 +342,7 @@
             <div class="stat-card stat-warning">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Demandes à valider</h6>
+                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Demandes chez la compta</h6>
                         <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ demandes|filter(d => d.statut == 'Validé Chef')|length }}</h3>
                     </div>
                     <div class="stat-icon stat-icon-warning"><i class="fas fa-clock"></i></div>
@@ -354,7 +354,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Devis à arbitrer</h6>
-                        <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ devisListe|filter(d => d.statut == 'VALIDÉ_CHEF_SERVICE')|length }}</h3>
+                        <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ devisAValider|length }}</h3>
                     </div>
                     <div class="stat-icon stat-icon-danger"><i class="fas fa-file-invoice-dollar"></i></div>
                 </div>
@@ -376,7 +376,7 @@
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Total devis</h6>
-                        <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ devisListe|length }}</h3>
+                        <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ devisAValider|length + devisListe|length }}</h3>
                     </div>
                     <div class="stat-icon stat-icon-primary"><i class="fas fa-list"></i></div>
                 </div>
@@ -452,7 +452,7 @@
             <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="devis-tab" data-bs-toggle="tab" data-bs-target="#devis-pane" type="button" role="tab">
                     <i class="fas fa-file-invoice-dollar text-danger"></i>Arbitrage des Devis
-                    {% set nb_devis_attente = devisListe|filter(d => d.statut == 'VALIDÉ_CHEF_SERVICE')|length %}
+                    {% set nb_devis_attente = devisAValider|length %}
                     {% if nb_devis_attente > 0 %}<span class="badge bg-danger ms-1">{{ nb_devis_attente }}</span>{% endif %}
                 </button>
             </li>
@@ -504,7 +504,19 @@
                         </div>
                     </div>
 
-                    <form method="GET" action="{{ path('app_dashboard') }}" class="filter-bar row g-2 align-items-end mb-4">
+
+
+                    {% import '_macros/devis.html.twig' as devisUi %}
+{% set historiqueOuvert = app.request.query.has('date_debut') %}
+{{ devisUi.onglets(devisAValider|length, 'À valider', historiqueOuvert) }}
+<div class="tab-content">
+{% for volet in [
+    {id: 'devis-a-valider', liste: devisAValider, actif: not historiqueOuvert, vide: 'Aucun devis en attente'},
+    {id: 'devis-historique', liste: devisListe, actif: historiqueOuvert, vide: 'Aucun devis sur cette période'}
+] %}
+<div class="tab-pane fade{{ volet.actif ? ' show active' : '' }}" id="{{ volet.id }}" role="tabpanel">
+{% if volet.id == 'devis-historique' %}
+<form method="GET" action="{{ path('app_dashboard') }}" class="filter-bar row g-2 align-items-end mb-4">
                         <input type="hidden" name="tab" value="devis">
                         <div class="col-md-4">
                             <label class="form-label"><i class="fas fa-calendar-alt me-1"></i>Du</label>
@@ -519,9 +531,9 @@
                             <a href="{{ path('app_dashboard') }}" class="btn btn-outline-secondary rounded-pill" title="Réinitialiser"><i class="fas fa-rotate"></i></a>
                         </div>
                     </form>
-
-                    <div class="table-responsive">
-                        <table class="table table-modern table-hover">
+{% endif %}
+<div class="table-responsive">
+                        <table class="table table-modern table-hover" data-liste-paginee="10">
                             <thead>
                                 <tr>
                                     <th>ID</th><th>Date</th><th>Émetteur</th><th>Département</th>
@@ -529,7 +541,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for devis in devisListe %}
+                                {% for devis in volet.liste %}
                                     <tr class="{% if devis.statut == 'VALIDÉ_CHEF_SERVICE' %}row-pending{% endif %}">
                                         <td data-label="ID" class="fw-bold text-secondary">#{{ devis.id }}</td>
                                         <td data-label="Date" class="text-muted small">{{ devis.createdAt|date('d/m/Y') }}</td>
@@ -553,6 +565,7 @@
                                             {% elseif devis.statut == 'REJETE' %}<span class="badge badge-soft badge-soft-danger"><i class="fas fa-ban me-1"></i>Rejeté</span>
                                             {% else %}<span class="badge badge-soft badge-soft-secondary">{{ devis.statut }}</span>
                                             {% endif %}
+{{ devisUi.suivi(devis) }}
                                         </td>
                                         <td data-label="Montant" class="text-end font-monospace fw-bold text-dark">{{ devis.montant|number_format(2, ',', ' ') }} <span class="small text-muted">{{ devis.devise }}</span></td>
                                         <td data-label="Action Coordon" class="text-center">
@@ -575,12 +588,11 @@
                                         </td>
                                     </tr>
                                 {% else %}
-                                    <tr>
+                                    <tr data-ligne-vide>
                                         <td colspan="8" data-label="">
                                             <div class="empty-state">
                                                 <i class="fas fa-folder-open"></i>
-                                                <div class="fw-bold">Aucun devis sur cette période</div>
-                                                <small>Modifiez les dates du filtre ou attendez de nouvelles validations.</small>
+                                                <div class="fw-bold">{{ volet.vide }}</div>
                                             </div>
                                         </td>
                                     </tr>
@@ -588,6 +600,10 @@
                             </tbody>
                         </table>
                     </div>
+</div>
+{% endfor %}
+</div>
+
                 </div>
 
                 {# ============================================================
@@ -959,6 +975,7 @@
         });
     });
 </script>
+<script src="{{ asset_v('js/liste-paginee.js') }}"></script>
 {% include '_notifications.html.twig' with { floating_bell: false } %}
 </body>
 </html>

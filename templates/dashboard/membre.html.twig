@@ -1089,13 +1089,7 @@
                         <span class="chef-stat-chip chip-warning">
                             <i class="fas fa-clock"></i>
                             En attente :
-                            {% set nb_attente = 0 %}
-                            {% for devis in devisListe %}
-                                {% if devis.statut == 'ATTENTE_TRAITEMENT' or devis.statut == 'ATTENTE_CHEF_COMPTA' %}
-                                    {% set nb_attente = nb_attente + 1 %}
-                                {% endif %}
-                            {% endfor %}
-                            {{ nb_attente }}
+                            {{ devisAValider|length }}
                         </span>
                         <span class="chef-stat-chip chip-success">
                             <i class="fas fa-dollar-sign"></i>
@@ -1107,12 +1101,27 @@
                         </span>
                         <span class="chef-stat-chip chip-info">
                             <i class="fas fa-list"></i>
-                            Total : {{ devisListe|length }} devis
+                            Total : {{ devisAValider|length + devisListe|length }} devis
                         </span>
                     </div>
 
-                    <div class="table-responsive">
-                        <table class="table table-modern table-hover">
+                    {% set historiqueOuvert = app.request.query.has('date_debut') %}
+{{ devisUi.onglets(devisAValider|length, 'À valider', historiqueOuvert) }}
+<div class="tab-content">
+{% for volet in [
+    {id: 'devis-a-valider', liste: devisAValider, actif: not historiqueOuvert, vide: 'Aucun devis en attente'},
+    {id: 'devis-historique', liste: devisListe, actif: historiqueOuvert, vide: 'Aucun devis sur cette période'}
+] %}
+<div class="tab-pane fade{{ volet.actif ? ' show active' : '' }}" id="{{ volet.id }}" role="tabpanel">
+{% if volet.id == 'devis-historique' %}
+<form method="GET" action="{{ path('app_dashboard') }}" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+    <div><label class="form-label small mb-1" for="devis-du">Du</label><input type="date" id="devis-du" name="date_debut" class="form-control form-control-sm" value="{{ date_debut }}"></div>
+    <div><label class="form-label small mb-1" for="devis-au">Au</label><input type="date" id="devis-au" name="date_fin" class="form-control form-control-sm" value="{{ date_fin }}"></div>
+    <button type="submit" class="btn btn-sm btn-primary">Filtrer</button>
+</form>
+{% endif %}
+<div class="table-responsive">
+                        <table class="table table-modern table-hover" data-liste-paginee="10">
                             <thead>
                                 <tr>
                                     <th>ID</th>
@@ -1125,7 +1134,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for devis in devisListe %}
+                                {% for devis in volet.liste %}
                                     <tr>
                                         <td data-label="ID" class="fw-bold text-secondary">#{{ devis.id }}</td>
                                         <td data-label="Date" class="text-muted small">{{ devis.createdAt|date('d/m/Y') }}</td>
@@ -1137,6 +1146,7 @@
                                         <td data-label="Description" class="fw-semibold text-dark">{{ devis.description }}</td>
                                         <td data-label="Statut">
                                             {{ devisUi.statut(devis.statut) }}
+{{ devisUi.suivi(devis) }}
                                         </td>
                                         <td data-label="Montant" class="text-end font-monospace fw-bold text-dark">
                                             {{ devis.montant|number_format(2, ',', ' ') }}
@@ -1152,6 +1162,12 @@
                                                     <button type="submit" class="btn btn-sm btn-success fw-bold rounded-pill px-3">
                                                         <i class="fas fa-check me-1"></i> Transmettre
                                                     </button>
+                                                    <button type="button" class="btn btn-sm btn-outline-danger fw-bold rounded-pill px-3"
+                                                            data-bs-toggle="modal" data-bs-target="#rejetDevisChef"
+                                                            data-url="{{ path('app_chef_service_rejeter_devis', {'id': devis.id}) }}"
+                                                            data-libelle="Devis #{{ devis.id }} — {{ devis.entete }}">
+                                                        <i class="fas fa-ban me-1"></i> Rejeter
+                                                    </button>
                                                 </form>
                                             {% else %}
                                                 <span class="text-muted small">Non modifiable</span>
@@ -1159,12 +1175,11 @@
                                         </td>
                                     </tr>
                                 {% else %}
-                                    <tr>
+                                    <tr data-ligne-vide>
                                         <td colspan="7" data-label="">
                                             <div class="empty-state">
                                                 <i class="fas fa-folder-open"></i>
-                                                <div class="fw-bold">Aucun devis dans mon service</div>
-                                                <small>Cliquez sur "Rédiger un Devis" pour créer votre premier devis.</small>
+                                                <div class="fw-bold">{{ volet.vide }}</div>
                                             </div>
                                         </td>
                                     </tr>
@@ -1172,6 +1187,10 @@
                             </tbody>
                         </table>
                     </div>
+</div>
+{% endfor %}
+</div>
+
                 </div>
 
                 {# ONGLET DÉDIÉ : BONS À VALIDER PAR LE CHEF #}
@@ -1693,7 +1712,7 @@
                                 </div>
 
                                 <div class="table-responsive">
-                                    <table class="table table-modern table-hover">
+                                    <table class="table table-modern table-hover" data-liste-paginee="10">
                                         <thead>
                                             <tr>
                                                 <th>ID</th>
@@ -1712,6 +1731,7 @@
                                                     <td data-label="Description" class="fw-semibold text-dark">{{ devis.description }}</td>
                                                     <td data-label="Statut">
                                                         {{ devisUi.statut(devis.statut) }}
+{{ devisUi.suivi(devis) }}
                                                     </td>
                                                     <td data-label="Montant" class="font-monospace fw-bold text-dark">
                                                         {{ devis.montant|number_format(2, ',', ' ') }}
@@ -1719,7 +1739,7 @@
                                                     </td>
                                                 </tr>
                                             {% else %}
-                                                <tr>
+                                                <tr data-ligne-vide>
                                                     <td colspan="5" data-label="">
                                                         <div class="empty-state">
                                                             <i class="fas fa-folder-open"></i>
@@ -2487,6 +2507,36 @@
 </script>
 {# ═══ FIN AJOUT WEB PUSH ═══ #}
 
+{% if isChefService|default(false) %}
+<div class="modal fade" id="rejetDevisChef" tabindex="-1" aria-labelledby="rejetDevisChefTitre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="POST" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="rejetDevisChefTitre">Rejeter le devis</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <p class="fw-bold" data-libelle></p>
+                <label class="form-label" for="rejetDevisChefMotif">Motif du rejet (obligatoire, visible par l'agent)</label>
+                <textarea id="rejetDevisChefMotif" name="motif_rejet" class="form-control" rows="3" maxlength="500" required></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-danger">Confirmer le rejet</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    document.getElementById('rejetDevisChef').addEventListener('show.bs.modal', function (event) {
+        const form = this.querySelector('form');
+        form.reset();
+        form.action = event.relatedTarget.dataset.url;
+        this.querySelector('[data-libelle]').textContent = event.relatedTarget.dataset.libelle;
+    });
+</script>
+{% endif %}
+<script src="{{ asset_v('js/liste-paginee.js') }}"></script>
 {% include '_notifications.html.twig' with { floating_bell: false, push_button: false } %}
 </body>
 </html>

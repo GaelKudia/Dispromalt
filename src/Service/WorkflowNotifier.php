@@ -22,6 +22,8 @@ class WorkflowNotifier
 {
     private const URL = '/dashboard';
 
+    public const AVERTISSEMENT_SANS_CHEF = '⚠️ Aucun chef de service actif n\'est enregistré pour votre service : personne ne peut encore valider. Prévenez l\'administrateur.';
+
     public function __construct(
         private readonly NotificationService $notifications,
         private readonly UserRepository $userRepository
@@ -36,7 +38,7 @@ class WorkflowNotifier
             || $entity instanceof Visite;
     }
 
-    public function onStatusChanged(object $entity, ?string $statut, ?User $actor): void
+    public function onStatusChanged(object $entity, ?string $statut, ?User $actor, ?string $ancien = null): void
     {
         if ($statut === null || $statut === '') {
             return;
@@ -44,7 +46,7 @@ class WorkflowNotifier
 
         match (true) {
             $entity instanceof Demande   => $this->demande($entity, $statut, $actor),
-            $entity instanceof Devis     => $this->devis($entity, $statut, $actor),
+            $entity instanceof Devis     => $this->devis($entity, $statut, $actor, $ancien),
             $entity instanceof BonSortie => $this->bon($entity, $statut, $actor),
             $entity instanceof Visite    => $this->visite($entity, $statut, $actor),
             default                      => null,
@@ -53,7 +55,8 @@ class WorkflowNotifier
 
     // ─────────────────────────────────────────────────────────────
     // DEMANDES DE MATÉRIEL
-    // En attente → Validé Chef → Validé Coordon → Validé Compta → Livré par le Stock
+    // En attente → Validé Chef → Validé Compta → Livré par le Stock
+    // Le coordonnateur est seulement informé : il ne valide pas les demandes.
     // ─────────────────────────────────────────────────────────────
     private function demande(Demande $d, string $statut, ?User $actor): void
     {
@@ -73,15 +76,11 @@ class WorkflowNotifier
                 break;
 
             case 'Validé Chef':
-                $this->notifications->notifyRoles(['ROLE_COORDON'], '📝 Demande à valider',
-                    sprintf('%s (%s) validée par le chef de service : %s.', $ref, $d->getDepartement(), $objet),
-                    'info', self::URL, true, $actor);
-                break;
-
-            case 'Validé Coordon':
+                $message = sprintf('%s (%s) validée par le chef de service : %s.', $ref, $d->getDepartement(), $objet);
                 $this->notifications->notifyRoles(['ROLE_COMPTA'], '📝 Demande à valider',
-                    sprintf('%s validée par le coordonnateur : %s.', $ref, $objet),
-                    'info', self::URL, true, $actor);
+                    $message, 'info', self::URL, true, $actor);
+                $this->notifications->notifyRoles(['ROLE_COORDON'], 'ℹ️ Demande de matériel (pour information)',
+                    $message, 'info', self::URL, true, $actor);
                 break;
 
             case 'Validé Compta':
@@ -107,12 +106,13 @@ class WorkflowNotifier
     // ─────────────────────────────────────────────────────────────
     // DEVIS
     // ─────────────────────────────────────────────────────────────
-    private function devis(Devis $d, string $statut, ?User $actor): void
+    private function devis(Devis $d, string $statut, ?User $actor, ?string $ancien): void
     {
         $ref     = 'Devis #' . $d->getId();
         $montant = number_format((float) $d->getMontant(), 2, ',', ' ') . ' ' . $d->getDevise();
         $libelle = sprintf('%s — %s (%s)', $ref, $d->getEntete() ?: 'sans titre', $montant);
         $auteur  = $d->getUser();
+        $libelleCourt = $d->getEntete() ? $ref . ' (' . $d->getEntete() . ')' : $ref;
 
         switch ($statut) {
             case Devis::STATUT_ATTENTE_CHEF:
@@ -125,7 +125,7 @@ class WorkflowNotifier
 
             case Devis::STATUT_VALIDE_CHEF:
                 $this->notifications->notifyRoles(['ROLE_COORDON'], '🧾 Devis à valider',
-                    $libelle . ' — validé par le chef de service.', 'info', self::URL, true, $actor);
+                    $libelle . ($ancien === null ? ' — émis par un chef de service.' : ' — validé par le chef de service.'), 'info', self::URL, true, $actor);
                 break;
 
             case Devis::STATUT_ATTENTE_COMPTA:
@@ -155,12 +155,13 @@ class WorkflowNotifier
 
             case Devis::STATUT_DECAISSE:
                 $this->toUser($auteur, '💰 Votre devis a été décaissé',
-                    sprintf('%s — %s. Vous pouvez venir retirer l\'argent à la caisse.', $ref, $montant),
+                    sprintf('%s — %s. Vous pouvez venir retirer l\'argent à la %s.', $libelleCourt, $montant,
+                        $ancien === Devis::STATUT_ATTENTE_CAISSE ? 'caisse' : 'comptabilité'),
                     'success', $actor);
                 break;
 
             case Devis::STATUT_REJETE:
-                $this->toUser($auteur, '❌ Devis rejeté', $libelle . ' a été rejeté.', 'danger', $actor);
+                $this->toUser($auteur, '❌ Devis rejeté', $libelle . ' a été rejeté.' . ($d->getMotifRejet() ? ' Motif : ' . $d->getMotifRejet() : ''), 'danger', $actor);
                 break;
         }
     }
@@ -233,8 +234,12 @@ class WorkflowNotifier
         }
     }
 
-    /** @return User[] */
-    private function chefsDuService(?string $nomService): array
+    /**
+     * Chefs de service actifs, donc ceux qui peuvent valider les demandes et devis du service.
+     *
+     * @return User[]
+     */
+    public function chefsDuService(?string $nomService): array
     {
         $nomService = trim((string) $nomService);
         if ($nomService === '') {
