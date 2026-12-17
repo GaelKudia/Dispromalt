@@ -47,7 +47,10 @@
         {% else %}
             <ul class="list-unstyled small mb-0">
                 {% for s in devis.suivis %}
-                    <li>{{ etapes[s.statut] ?? s.statut }} — {{ s.parIdentifiant ?? 'système' }}, {{ s.le|date('d/m/Y à H:i') }}</li>
+                    <li>
+                        {{ loop.first and s.statut == 'VALIDÉ_CHEF_SERVICE' ? 'Créé par un chef de service' : (etapes[s.statut] ?? s.statut) }} — {{ s.parIdentifiant ?? 'système' }}, {{ s.le|date('d/m/Y à H:i') }}
+                        {% if s.motif %}<br><strong>Motif :</strong> {{ s.motif }}{% endif %}
+                    </li>
                 {% endfor %}
             </ul>
         {% endif %}

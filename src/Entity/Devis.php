@@ -152,6 +152,20 @@ class Devis
     public function getDateDecaissementPar(): ?\DateTimeInterface { return $this->dateDecaissementPar; }
     public function setDateDecaissementPar(?\DateTimeInterface $date): static { $this->dateDecaissementPar = $date; return $this; }
 
+    /** Motif du rejet en cours : non stocké ici, SuiviDevisListener l'enregistre dans le suivi. */
+    private ?string $motifRejet = null;
+
+    public function getMotifRejet(): ?string { return $this->motifRejet; }
+
+    public function rejeter(?string $motif = null): static
+    {
+        $motif            = mb_substr(trim((string) $motif), 0, 500);
+        $this->motifRejet = $motif !== '' ? $motif : null;
+        $this->statut     = self::STATUT_REJETE;
+
+        return $this;
+    }
+
     /** @return Collection<int, SuiviDevis> */
     public function getSuivis(): Collection { return $this->suivis; }
 

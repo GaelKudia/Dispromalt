@@ -1162,6 +1162,12 @@
                                                     <button type="submit" class="btn btn-sm btn-success fw-bold rounded-pill px-3">
                                                         <i class="fas fa-check me-1"></i> Transmettre
                                                     </button>
+                                                    <button type="button" class="btn btn-sm btn-outline-danger fw-bold rounded-pill px-3"
+                                                            data-bs-toggle="modal" data-bs-target="#rejetDevisChef"
+                                                            data-url="{{ path('app_chef_service_rejeter_devis', {'id': devis.id}) }}"
+                                                            data-libelle="Devis #{{ devis.id }} — {{ devis.entete }}">
+                                                        <i class="fas fa-ban me-1"></i> Rejeter
+                                                    </button>
                                                 </form>
                                             {% else %}
                                                 <span class="text-muted small">Non modifiable</span>
@@ -2501,6 +2507,35 @@
 </script>
 {# ═══ FIN AJOUT WEB PUSH ═══ #}
 
+{% if isChefService|default(false) %}
+<div class="modal fade" id="rejetDevisChef" tabindex="-1" aria-labelledby="rejetDevisChefTitre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="POST" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="rejetDevisChefTitre">Rejeter le devis</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <p class="fw-bold" data-libelle></p>
+                <label class="form-label" for="rejetDevisChefMotif">Motif du rejet (obligatoire, visible par l'agent)</label>
+                <textarea id="rejetDevisChefMotif" name="motif_rejet" class="form-control" rows="3" maxlength="500" required></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-danger">Confirmer le rejet</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    document.getElementById('rejetDevisChef').addEventListener('show.bs.modal', function (event) {
+        const form = this.querySelector('form');
+        form.reset();
+        form.action = event.relatedTarget.dataset.url;
+        this.querySelector('[data-libelle]').textContent = event.relatedTarget.dataset.libelle;
+    });
+</script>
+{% endif %}
 <script src="{{ asset_v('js/liste-paginee.js') }}"></script>
 {% include '_notifications.html.twig' with { floating_bell: false, push_button: false } %}
 </body>

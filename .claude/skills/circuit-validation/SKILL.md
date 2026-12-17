@@ -18,6 +18,12 @@ Agent → Chef de service → Coordonnateur → Comptabilité
 | Validé chef | `STATUT_VALIDE_CHEF` | Coordonnateur |
 | Validé coordonnateur | `STATUT_ATTENTE_COMPTA` | Comptabilité (aiguillage) |
 
+Devis émis **par un chef de service** : il ne valide pas son propre devis, il part directement au
+coordonnateur (créé en `STATUT_VALIDE_CHEF`).
+
+Le chef de service peut transmettre ou rejeter. Son rejet exige un **motif**, enregistré dans le
+suivi et envoyé à l'agent. Pour rejeter un devis avec un motif : `$devis->rejeter($motif)`.
+
 Ensuite la comptabilité choisit : circuit complet (chef comptable → direction → comptabilité),
 caisse, décaissement direct ou rejet.
 
@@ -41,7 +47,7 @@ encore pour les anciennes.
 - Un dossier en attente reste visible quelle que soit sa date (`DevisRepository::enAttente`).
   Le filtre par date ne concerne que l'historique.
 - Chaque changement de statut d'un devis est tracé par `SuiviDevisListener` : toujours passer
-  par `setStatut()` + `flush()`, jamais par une requête SQL/DQL `UPDATE`.
+  par `setStatut()` ou `rejeter()` + `flush()`, jamais par une requête SQL/DQL `UPDATE`.
 - Au décaissement (caisse, comptabilité ou direct), l'agent est notifié avec le montant et le
   lieu de retrait (`WorkflowNotifier`).
 

@@ -80,7 +80,9 @@ class DevisController extends AbstractController
             $devis->setCreatedAt(new \DateTime());
             $devis->setUser($this->getUser());
             $devis->setCreatedBy($this->getUser()->getUserIdentifier());
-            $devis->setStatut(Devis::STATUT_ATTENTE_CHEF);
+            // Un chef de service ne valide pas son propre devis : il part directement au coordonnateur.
+            $emetteurEstChef = $this->getUser()->isChefService();
+            $devis->setStatut($emetteurEstChef ? Devis::STATUT_VALIDE_CHEF : Devis::STATUT_ATTENTE_CHEF);
 
             // ✅ On injecte le délai dans la description (workaround actuel)
             $delaiJours = (int) ($sessionData['delaiJours'] ?? 0);
@@ -94,7 +96,7 @@ class DevisController extends AbstractController
 
             $request->getSession()->remove('devis_brouillon');
             $this->addFlash('success', '🚀 Votre devis a été envoyé au circuit de validation.');
-            if ($workflowNotifier->chefsDuService($this->getUser()->getService()?->getNom()) === []) {
+            if (!$emetteurEstChef && $workflowNotifier->chefsDuService($this->getUser()->getService()?->getNom()) === []) {
                 $this->addFlash('warning', WorkflowNotifier::AVERTISSEMENT_SANS_CHEF);
             }
 

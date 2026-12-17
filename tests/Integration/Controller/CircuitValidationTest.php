@@ -241,6 +241,73 @@ class CircuitValidationTest extends WebTestCase
         self::assertSame('Validé Compta', $this->statut(Demande::class, $id));
     }
 
+    public function testLeDevisDUnChefDeServicePartDirectementAuCoordonnateur(): void
+    {
+        $this->client->loginUser($this->utilisateur('chef'));
+        $form = $this->client->request('GET', '/dashboard/devis/nouveau')->filter('form[name=devis]')->form([
+            'devis[entete]' => 'DEVISCHEF', 'devis[description]' => 'DEVISCHEF', 'devis[montant]' => '1', 'devis[delaiJours]' => '1',
+        ]);
+        $this->client->submit($form);
+        $this->client->request('POST', '/dashboard/devis/apercu');
+        $id = $this->em()->getRepository(Devis::class)->findOneBy([])->getId();
+
+        self::assertSame(Devis::STATUT_VALIDE_CHEF, $this->statut(Devis::class, $id));
+        self::assertStringContainsString('émis par un chef de service', $this->notifications('coordon')[0]->getMessage());
+        self::assertSame([], $this->notifications('compta'));
+        $this->page('coordon');
+        self::assertSelectorTextContains('#devis-a-valider', 'DEVISCHEF');
+        self::assertStringNotContainsString('DEVISCHEF', $this->page('compta'));
+    }
+
+    public function testLeChefRejetteUnDevisAvecUnMotifObligatoire(): void
+    {
+        $id  = $this->creerDevis(Devis::STATUT_ATTENTE_CHEF);
+        $url = "/dashboard/chef-service/rejeter-devis/$id";
+
+        $this->poster('agent', $url, ['motif_rejet' => 'x']);
+        self::assertResponseStatusCodeSame(403);
+        $this->poster('chef', $url, ['motif_rejet' => '   ']);
+        self::assertSame(Devis::STATUT_ATTENTE_CHEF, $this->statut(Devis::class, $id), 'motif vide refusé');
+
+        $this->poster('chef', $url, ['motif_rejet' => 'Montant trop élevé']);
+        self::assertSame(Devis::STATUT_REJETE, $this->statut(Devis::class, $id));
+        self::assertStringEndsWith('Motif : Montant trop élevé', $this->notifications('agent')[0]->getMessage());
+        self::assertStringContainsString('Montant trop élevé', $this->page('agent'));
+    }
+
+    public function testLeChefNePeutPasRejeterUnDevisDejaTransmisNiCeluiDUnAutreService(): void
+    {
+        $id = $this->creerDevis(Devis::STATUT_ATTENTE_COMPTA);
+        $this->poster('chef', "/dashboard/chef-service/rejeter-devis/$id", ['motif_rejet' => 'x']);
+        self::assertSame(Devis::STATUT_ATTENTE_COMPTA, $this->statut(Devis::class, $id));
+
+        $id    = $this->creerDevis(Devis::STATUT_ATTENTE_CHEF);
+        $autre = (new Service())->setNom('Atelier');
+        $this->em()->persist($autre);
+        $this->creerUtilisateur('autrechef@test.local', [])->setService($autre)->setIsChefService(true);
+        $this->em()->flush();
+        $this->poster('autrechef', "/dashboard/chef-service/rejeter-devis/$id", ['motif_rejet' => 'x']);
+        self::assertSame(Devis::STATUT_ATTENTE_CHEF, $this->statut(Devis::class, $id));
+    }
+
+    #[DataProvider('rejetsAvecMotif')]
+    public function testLeMotifSaisiParLaComptaOuLaCaisseEstConserve(string $statut, string $qui, string $url): void
+    {
+        $id = $this->creerDevis($statut);
+        $this->poster($qui, sprintf($url, $id), ['choix_procedure' => 'rejeter_devis', 'motif_rejet' => 'Pièce manquante']);
+
+        self::assertSame(Devis::STATUT_REJETE, $this->statut(Devis::class, $id));
+        self::assertStringEndsWith('Motif : Pièce manquante', $this->notifications('agent')[0]->getMessage());
+    }
+
+    public static function rejetsAvecMotif(): array
+    {
+        return [
+            'compta' => [Devis::STATUT_ATTENTE_COMPTA, 'compta', '/dashboard/compta/devis/aiguiller/%d'],
+            'caisse' => [Devis::STATUT_ATTENTE_CAISSE, 'caisse', '/caisse/devis/rejeter/%d'],
+        ];
+    }
+
     public function testLAgentEstPrevenuSiSonServiceNAPasDeChef(): void
     {
         $this->utilisateur('chef')->setIsChefService(false);

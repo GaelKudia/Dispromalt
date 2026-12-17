@@ -596,11 +596,7 @@ class CaisseController extends AbstractController
 
         $motif = trim((string) $request->request->get('motif_rejet', ''));
 
-        $devis->setStatut(Devis::STATUT_REJETE);
-
-        if (method_exists($devis, 'setCommentaireRejet')) {
-            $devis->setCommentaireRejet($motif);
-        }
+        $devis->rejeter($motif);
 
         $em->flush();
 

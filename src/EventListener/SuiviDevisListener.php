@@ -48,9 +48,13 @@ class SuiviDevisListener
         }
 
         $acteur = $this->security->getUser();
+        if ($acteur instanceof User && !$em->contains($acteur)) {
+            // Utilisateur détaché (après un clear()) : sans référence gérée, le flush échouerait.
+            $acteur = $em->getReference(User::class, $acteur->getId());
+        }
         $meta   = $em->getClassMetadata(SuiviDevis::class);
         foreach ($etapes as $devis) {
-            $suivi = new SuiviDevis($devis, (string) $devis->getStatut(), $acteur instanceof User ? $acteur : null);
+            $suivi = new SuiviDevis($devis, (string) $devis->getStatut(), $acteur instanceof User ? $acteur : null, $devis->getMotifRejet());
             $em->persist($suivi);
             $uow->computeChangeSet($meta, $suivi);
         }

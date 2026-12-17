@@ -125,7 +125,7 @@ class WorkflowNotifier
 
             case Devis::STATUT_VALIDE_CHEF:
                 $this->notifications->notifyRoles(['ROLE_COORDON'], '🧾 Devis à valider',
-                    $libelle . ' — validé par le chef de service.', 'info', self::URL, true, $actor);
+                    $libelle . ($ancien === null ? ' — émis par un chef de service.' : ' — validé par le chef de service.'), 'info', self::URL, true, $actor);
                 break;
 
             case Devis::STATUT_ATTENTE_COMPTA:
@@ -161,7 +161,7 @@ class WorkflowNotifier
                 break;
 
             case Devis::STATUT_REJETE:
-                $this->toUser($auteur, '❌ Devis rejeté', $libelle . ' a été rejeté.', 'danger', $actor);
+                $this->toUser($auteur, '❌ Devis rejeté', $libelle . ' a été rejeté.' . ($d->getMotifRejet() ? ' Motif : ' . $d->getMotifRejet() : ''), 'danger', $actor);
                 break;
         }
     }

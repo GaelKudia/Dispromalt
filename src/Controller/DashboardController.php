@@ -1717,7 +1717,7 @@ class DashboardController extends AbstractController
                 $this->addFlash('success', '✅ Décaissement direct effectué — devis #' . $devis->getId() . '.');
                 break;
             case 'rejeter_devis':
-                $devis->setStatut(Devis::STATUT_REJETE);
+                $devis->rejeter((string) $request->request->get('motif_rejet'));
                 $em->flush();
                 $this->addFlash('warning', sprintf(
                     '❌ Devis #%d rejeté par la comptabilité (montant : %s %s).',
@@ -2317,6 +2317,38 @@ class DashboardController extends AbstractController
         $devis->setStatut(Devis::STATUT_VALIDE_CHEF);
         $em->flush();
         $this->addFlash('success', '✅ Devis validé et transmis au Coordonnateur.');
+        return $this->redirectToRoute('app_dashboard');
+    }
+
+    #[Route('/dashboard/chef-service/rejeter-devis/{id}', name: 'app_chef_service_rejeter_devis', methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function chefServiceRejeterDevis(Request $request, Devis $devis, EntityManagerInterface $em): Response
+    {
+        $currentUser = $this->getUser();
+        if (!$currentUser->isChefService()) {
+            throw $this->createAccessDeniedException('Accès réservé aux chefs de service.');
+        }
+
+        $createur = $devis->getUser();
+        if (!$createur || $createur->getService() !== $currentUser->getService()) {
+            $this->addFlash('danger', '🛑 Ce devis ne concerne pas votre service.');
+            return $this->redirectToRoute('app_dashboard');
+        }
+
+        if ($devis->getStatut() !== Devis::STATUT_ATTENTE_CHEF) {
+            $this->addFlash('danger', '❌ Ce devis ne peut plus être rejeté (statut : ' . $devis->getStatut() . ').');
+            return $this->redirectToRoute('app_dashboard');
+        }
+
+        $motif = trim((string) $request->request->get('motif_rejet'));
+        if ($motif === '') {
+            $this->addFlash('danger', '❌ Indiquez le motif du rejet.');
+            return $this->redirectToRoute('app_dashboard');
+        }
+
+        $devis->rejeter($motif);
+        $em->flush();
+        $this->addFlash('warning', '❌ Devis #' . $devis->getId() . ' rejeté. L\'agent est notifié avec le motif.');
         return $this->redirectToRoute('app_dashboard');
     }
 

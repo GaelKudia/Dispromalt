@@ -33,15 +33,20 @@ class SuiviDevis
     #[ORM\Column(length: 180, nullable: true)]
     private ?string $parIdentifiant;
 
+    /** Raison donnée en cas de rejet. */
+    #[ORM\Column(length: 500, nullable: true)]
+    private ?string $motif;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $le;
 
-    public function __construct(Devis $devis, string $statut, ?User $par)
+    public function __construct(Devis $devis, string $statut, ?User $par, ?string $motif = null)
     {
         $this->devis          = $devis;
         $this->statut         = $statut;
         $this->par            = $par;
         $this->parIdentifiant = $par?->getUserIdentifier();
+        $this->motif          = $motif;
         $this->le             = new \DateTimeImmutable();
     }
 
@@ -50,5 +55,6 @@ class SuiviDevis
     public function getStatut(): string { return $this->statut; }
     public function getPar(): ?User { return $this->par; }
     public function getParIdentifiant(): ?string { return $this->parIdentifiant; }
+    public function getMotif(): ?string { return $this->motif; }
     public function getLe(): \DateTimeImmutable { return $this->le; }
 }
