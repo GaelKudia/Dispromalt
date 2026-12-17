@@ -6,8 +6,10 @@ use App\Entity\Notification;
 use App\Entity\User;
 use App\Entity\Visite;
 use App\Tests\Integration\OutilsBaseDeDonnees;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 
 /** Historique de l'accueil (recherche), rapport des visiteurs reçus et envoi au DG. */
 class VisiteursRecusTest extends WebTestCase
@@ -129,6 +131,26 @@ class VisiteursRecusTest extends WebTestCase
 
         $this->client->request('GET', '/dashboard');
         self::assertSelectorTextContains('#visiteurs-du-jour', '3');
+    }
+
+    public function testLeRapportPartAutomatiquementAuDg(): void
+    {
+        $commande = new CommandTester((new Application(self::$kernel))->find('app:visiteurs:rapport-dg'));
+        $this->creerVisite('Ancien', 'Vodacom', '-1 day');
+        self::assertSame(0, $commande->execute([]));
+        $this->creerVisite('Jean Kasa', 'Bralima');
+        self::assertSame(0, $commande->execute([]));
+
+        $envois = $this->em()->getRepository(Notification::class)->findBy([], ['id' => 'ASC']);
+        self::assertCount(2, $envois);
+        self::assertSame('dg@test.local', $envois[1]->getUser()->getEmail());
+        self::assertStringEndsWith(': aucun visiteur reçu.', $envois[0]->getMessage());
+        self::assertStringEndsWith(': 1 visiteur reçu, 1 société représentée.', $envois[1]->getMessage());
+        self::assertStringStartsWith('/dashboard/visiteurs/rapport?du=', $envois[1]->getUrl());
+
+        $this->em()->getRepository(User::class)->findOneBy(['email' => 'dg@test.local'])->setActif(false);
+        $this->em()->flush();
+        self::assertSame(1, $commande->execute([]), 'aucun DG actif : la tâche doit apparaître en échec');
     }
 
     public function testLEnvoiExigeLeJetonEtLeRoleAccueil(): void

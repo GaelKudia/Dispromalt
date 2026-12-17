@@ -7,7 +7,7 @@ use App\Repository\VisiteRepository;
 use App\Service\Export\ExcelExporter;
 use App\Service\Export\PdfExporter;
 use App\Service\FiltreVisiteurs;
-use App\Service\NotificationService;
+use App\Service\RapportVisiteursDg;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\Request;
@@ -102,33 +102,17 @@ class VisiteurRapportController extends AbstractController
 
     #[Route('/envoyer-dg', name: 'app_visiteurs_envoyer_dg', methods: ['POST'])]
     #[IsGranted(new Expression(self::ACCUEIL))]
-    public function envoyerAuDg(Request $request, NotificationService $notifications): Response
+    public function envoyerAuDg(Request $request, RapportVisiteursDg $rapport): Response
     {
         if (!$this->isCsrfTokenValid('visiteurs_envoyer_dg', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Jeton de sécurité invalide.');
         }
 
-        $filtre  = FiltreVisiteurs::depuis($request->request)->pourEnvoi();
-        $total   = $this->visites->compterRecus($filtre);
-        $message = sprintf(
-            '%1$s : %2$d visiteur%3$s reçu%3$s, %4$d société%5$s représentée%5$s.',
-            ucfirst($filtre->periode()),
-            $total['recus'],
-            $total['recus'] > 1 ? 's' : '',
-            $total['societes'],
-            $total['societes'] > 1 ? 's' : ''
-        );
+        $filtre = FiltreVisiteurs::depuis($request->request)->pourEnvoi();
+        $envoi  = $rapport->envoyer($filtre);
 
-        $envoyes = $notifications->notifyRoles(
-            ['ROLE_DG'],
-            '👥 Visiteurs reçus',
-            $message,
-            'info',
-            $this->generateUrl('app_visiteurs_rapport', $filtre->parametres())
-        );
-
-        $envoyes > 0
-            ? $this->addFlash('success', '✅ Rapport envoyé au DG. ' . $message)
+        $envoi['destinataires'] > 0
+            ? $this->addFlash('success', '✅ Rapport envoyé au DG. ' . $envoi['message'])
             : $this->addFlash('danger', '❌ Aucun compte DG actif : le rapport n\'a pas été envoyé.');
 
         return $this->redirectToRoute('app_dashboard', ['tab' => 'historique'] + $filtre->parametres());
