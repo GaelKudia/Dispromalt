@@ -16,6 +16,10 @@ class Visite
     #[ORM\Column(length: 255)]
     private ?string $nomVisiteur = null;
 
+    /** Société du visiteur ; vide pour une visite à titre personnel. */
+    #[ORM\Column(length: 150, nullable: true)]
+    private ?string $societe = null;
+
     #[ORM\Column(length: 255)]
     private ?string $departement = null;
 
@@ -73,6 +77,9 @@ class Visite
 
     public function getNomVisiteur(): ?string { return $this->nomVisiteur; }
     public function setNomVisiteur(string $nomVisiteur): static { $this->nomVisiteur = $nomVisiteur; return $this; }
+
+    public function getSociete(): ?string { return $this->societe; }
+    public function setSociete(?string $societe): static { $this->societe = $societe; return $this; }
 
     public function getDepartement(): ?string { return $this->departement; }
     public function setDepartement(string $departement): static { $this->departement = $departement; return $this; }

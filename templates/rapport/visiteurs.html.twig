@@ -1,0 +1,77 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Visiteurs reçus - Dispromalt{% endblock %}
+
+{% block main_content %}
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Visiteurs reçus</h1>
+            <p class="text-muted mb-0">{{ filtre.periode|capitalize }}</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-danger" href="{{ path('app_visiteurs_export', filtre.parametres|merge({'format': 'pdf'})) }}"><i class="fas fa-file-pdf me-1"></i>PDF</a>
+            <a class="btn btn-outline-success" href="{{ path('app_visiteurs_export', filtre.parametres|merge({'format': 'excel'})) }}"><i class="fas fa-file-excel me-1"></i>Excel</a>
+            <a class="btn btn-outline-secondary" href="{{ path('app_dashboard') }}">Retour</a>
+        </div>
+    </div>
+
+    <form method="get" class="card border-0 shadow-sm mb-4">
+        <div class="card-body row g-3 align-items-end">
+            <div class="col-md-3"><label class="form-label" for="nom">Nom du visiteur</label><input class="form-control" type="search" id="nom" name="nom" value="{{ filtre.nom }}"></div>
+            <div class="col-md-3"><label class="form-label" for="societe">Société</label><input class="form-control" type="search" id="societe" name="societe" value="{{ filtre.societe }}" list="societes-connues"></div>
+            <div class="col-6 col-md-2"><label class="form-label" for="du">Du</label><input class="form-control" type="date" id="du" name="du" value="{{ filtre.parametres.du|default('') }}"></div>
+            <div class="col-6 col-md-2"><label class="form-label" for="au">Au</label><input class="form-control" type="date" id="au" name="au" value="{{ filtre.parametres.au|default('') }}"></div>
+            <div class="col-md-2"><button class="btn btn-primary w-100">Rechercher</button></div>
+        </div>
+    </form>
+
+    <div class="row g-3 mb-4">
+        {% for libelle, valeur in {'Visiteurs reçus': total.recus, 'Encore sur site': total.presents, 'Déjà sortis': total.sortis, 'Sociétés': total.societes} %}
+            <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">{{ libelle }}</div><div class="h2 fw-bold mb-0">{{ valeur }}</div>
+            </div></div></div>
+        {% endfor %}
+    </div>
+
+    <div class="row g-3 mb-4">
+        {% for libelle, lignes in {'Société': parSociete, 'Département visité': parDepartement} %}
+            <div class="col-lg-6"><div class="card border-0 shadow-sm h-100">
+                <div class="table-responsive" style="max-height: 320px;">
+                    <table class="table mb-0">
+                        <thead><tr><th>{{ libelle }}</th><th class="text-end">Visiteurs</th></tr></thead>
+                        <tbody>
+                        {% for l in lignes %}<tr><td>{{ l.libelle }}</td><td class="text-end">{{ l.nb }}</td></tr>
+                        {% else %}<tr><td colspan="2" class="text-muted">Aucun visiteur</td></tr>{% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div></div>
+        {% endfor %}
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table mb-0" id="liste-visiteurs">
+                <thead><tr><th>Arrivée</th><th>Visiteur</th><th>Société</th><th>Département</th><th>Motif</th><th>Statut</th></tr></thead>
+                <tbody>
+                {% for v in liste.lignes %}
+                    <tr>
+                        <td class="text-nowrap">{{ v.dateArrivee ? v.dateArrivee|date('d/m/Y H:i') : '—' }}</td>
+                        <td class="fw-bold">{{ v.nomVisiteur }}</td>
+                        <td>{{ v.societe ?: '—' }}</td>
+                        <td>{{ v.departement }}</td>
+                        <td>{{ v.motif }}</td>
+                        <td>{{ v.statut == 'VALIDE' ? 'Présent' : 'Sorti' }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">Aucun visiteur trouvé pour cette recherche.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% include '_visiteurs_pagination.html.twig' with {'liste': liste, 'route': 'app_visiteurs_rapport', 'parametres': filtre.parametres} only %}
+    {% include '_societes_connues.html.twig' %}
+</div>
+{% endblock %}

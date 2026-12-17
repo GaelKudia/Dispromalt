@@ -918,6 +918,10 @@
                                                 {{ form_widget(formVisite.motif, {'attr': {'class': 'form-control', 'rows': 2, 'placeholder': 'Raison de la visite'}}) }}
                                                 {{ form_errors(formVisite.motif) }}
                                             </div>
+                                            <div class="col-12">
+                                                {{ form_label(formVisite.societe, 'Société', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}
+                                                {{ form_widget(formVisite.societe, {'attr': {'class': 'form-control'}}) }}
+                                            </div>
                                             {% if formVisite.telephone is defined %}
                                                 <div class="col-md-6">
                                                     {{ form_label(formVisite.telephone, 'Téléphone', {'label_attr': {'class': 'form-label small fw-bold text-secondary'}}) }}

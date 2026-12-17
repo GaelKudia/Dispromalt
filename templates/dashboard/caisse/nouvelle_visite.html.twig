@@ -55,6 +55,12 @@
                             {{ form_errors(formVisite.motif) }}
                         </div>
 
+                        <div class="col-12">
+                            <label class="form-label fw-bold text-secondary small text-uppercase" for="{{ formVisite.societe.vars.id }}">Société</label>
+                            {{ form_widget(formVisite.societe, {'attr': {'class': 'form-control rounded-3 py-2'}}) }}
+                            {{ form_errors(formVisite.societe) }}
+                        </div>
+
                         <!-- Téléphone (affiché uniquement si activé) -->
                         {% if formVisite.telephone is defined %}
                         <div class="col-md-6">

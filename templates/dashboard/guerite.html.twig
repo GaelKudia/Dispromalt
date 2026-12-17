@@ -670,7 +670,7 @@
                         {% for v in visites %}
                             <tr>
                                 <td class="cell-strong">#{{ v.id }}</td>
-                                <td class="cell-strong">{{ v.nomVisiteur }}</td>
+                                <td class="cell-strong">{{ v.nomVisiteur }}{% if v.societe %}<br><small class="cell-muted">{{ v.societe }}</small>{% endif %}</td>
                                 <td><span class="tag tag-neutral">{{ v.departement }}</span></td>
                                 <td class="cell-muted">{{ v.motif }}</td>
                                 <td class="cell-muted">{{ v.dateArrivee ? v.dateArrivee|date('d/m/Y H:i') : '—' }}</td>
@@ -931,6 +931,12 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.05em;">
+                                        Société
+                                    </label>
+                                    {{ form_widget(formVisiteGuerite.societe, {'attr': {'class': 'form-control', 'style': 'border-radius:8px;padding:0.6rem 0.85rem;font-size:0.87rem;', 'placeholder': 'Facultatif', 'list': 'societes-connues'}}) }}
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.05em;">
                                         Téléphone
                                     </label>
                                     {{ form_widget(formVisiteGuerite.telephone, {'attr': {'class': 'form-control', 'style': 'border-radius:8px;padding:0.6rem 0.85rem;font-size:0.87rem;', 'placeholder': 'Numéro de téléphone'}}) }}
@@ -958,6 +964,7 @@
                                 </button>
                             </div>
                         {{ form_end(formVisiteGuerite) }}
+                        {% include '_societes_connues.html.twig' %}
                     {% else %}
                         <div class="alert alert-warning rounded-3 border-0 mb-0" style="font-size:0.87rem;">
                             <i class="fas fa-exclamation-triangle me-2"></i>

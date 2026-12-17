@@ -1,0 +1,4 @@
+{# Propose les sociétés déjà saisies, pour garder la même orthographe. #}
+<datalist id="societes-connues">
+    {% for societe in societesConnues|default([]) %}<option value="{{ societe }}"></option>{% endfor %}
+</datalist>

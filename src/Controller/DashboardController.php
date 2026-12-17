@@ -23,6 +23,7 @@ use App\Entity\MouvementStock;
 use App\Form\DemandeType;
 use App\Form\BonSortieType;
 use App\Form\VisiteType;
+use App\Service\FiltreVisiteurs;
 use App\Form\StockType;
 use App\Form\DevisType;
 use App\Form\MachineType;
@@ -228,7 +229,6 @@ class DashboardController extends AbstractController
         $bonsSortie = [];
         $visites = [];
         $visitesAccueillies = [];
-        $historiqueVisites = [];
         $rapportGlobal = [];
         $articles = [];
         $attributs = [];
@@ -799,6 +799,7 @@ class DashboardController extends AbstractController
                 'visites'            => $visites,
                 'rdvReserves'        => $rdvReserves,
                 'visitesTerminees'   => $visitesTerminees,
+                'societesConnues'    => $em->getRepository(Visite::class)->societesConnues(),
                 'userRole'           => $roleLabel,
                 'stats'              => $stats,
                 'formVisiteGuerite'  => $formVisiteGueriteView,
@@ -816,27 +817,18 @@ class DashboardController extends AbstractController
             $visitesAccueillies = $em->getRepository(Visite::class)->findBy(['statut' => 'VALIDE'], ['dateArrivee' => 'DESC']);
             $rdvReserves = $em->getRepository(Visite::class)->findBy(['statut' => 'RESERVE'], ['dateArrivee' => 'DESC']);
 
-            $dateHistorique = $request->query->get('date_historique', (new \DateTime('today'))->format('Y-m-d'));
-
-            $qbHistorique = $em->getRepository(Visite::class)->createQueryBuilder('v')
-                ->where('v.statut IN (:statuts)')
-                ->setParameter('statuts', ['VALIDE', 'TERMINE']);
-
-            if ($dateHistorique) {
-                $qbHistorique->andWhere('v.dateArrivee BETWEEN :debut AND :fin')
-                    ->setParameter('debut', new \DateTime($dateHistorique . ' 00:00:00'))
-                    ->setParameter('fin',   new \DateTime($dateHistorique . ' 23:59:59'));
-            }
-
-            $historiqueVisites = $qbHistorique->orderBy('v.dateArrivee', 'DESC')->getQuery()->getResult();
+            $visiteRepo       = $em->getRepository(Visite::class);
+            $filtreHistorique = FiltreVisiteurs::depuis($request->query);
 
             return $this->render('dashboard/accueil.html.twig', [
                 'visites'            => $visites,
                 'visitesAccueillies' => $visitesAccueillies,
                 'chefsService'       => $chefsService,
                 'rdvReserves'        => $rdvReserves,
-                'historiqueVisites'  => $historiqueVisites,
-                'date_historique'    => $dateHistorique,
+                'filtreHistorique'   => $filtreHistorique,
+                'historique'         => $visiteRepo->pageRecus($filtreHistorique, $request->query->getInt('page_visiteurs', 1)),
+                'totalHistorique'    => $visiteRepo->compterRecus($filtreHistorique),
+                'societesConnues'    => $visiteRepo->societesConnues(),
                 'userRole'           => $roleLabel,
                 'stats'              => $stats,
                 'formVisite'         => $formVisiteView,
@@ -1387,6 +1379,7 @@ class DashboardController extends AbstractController
                 'totalSortiesCaisseCDF' => $totalSortiesCaisseCDF,
                 'devisEnRetard'        => $devisEnRetard,
                 'nbDevisEnRetard'      => $nbDevisEnRetard,
+                'visiteursDuJour'      => $em->getRepository(Visite::class)->compterRecus(FiltreVisiteurs::aujourdhui()),
             ];
 
             if ($estVraimentPDG) {
@@ -1588,8 +1581,10 @@ class DashboardController extends AbstractController
             return $this->redirectToRoute('app_dashboard');
         }
 
+        // Réservation : la date enregistrée est celle de la réservation, pas celle de l'arrivée.
+        $reservation = $visite->getStatut() === 'RESERVE';
         $visite->setStatut('VALIDE');
-        if (!$visite->getDateArrivee()) {
+        if ($reservation || !$visite->getDateArrivee()) {
             $visite->setDateArrivee(new \DateTime());
         }
         $em->flush();
