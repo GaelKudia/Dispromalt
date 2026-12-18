@@ -144,7 +144,7 @@
                 </button>
                 <div class="pg-fil">
                     {%- block fil -%}
-                        <strong>{{ block('title')|striptags|trim }}</strong>
+                        <strong>{{ block('title')|striptags|replace({' - Dispromalt': '', ' — Dispromalt': '', ' · Dispromalt': ''})|trim }}</strong>
                     {%- endblock -%}
                 </div>
                 {% if app.user %}
