@@ -94,14 +94,18 @@
                 <img src="{{ asset('images/logo.png') }}" alt="">
                 <span><strong>Dispromalt</strong><small>Gestion interne</small></span>
             </a>
+            {% set menuModule = include('_menu_modules.html.twig') %}
+            {% set ongletsAuMenu = 'data-pg-onglet' in menuModule %}
             <nav>
                 <span class="pg-menu-groupe">Pilotage</span>
-                <a class="pg-lien {{ route in ['app_dashboard', 'app_admin_dashboard'] ? 'active' }}" href="{{ path('app_dashboard') }}">
+                <a class="pg-lien {{ route in ['app_dashboard', 'app_admin_dashboard'] and not ongletsAuMenu ? 'active' }}" href="{{ path('app_dashboard') }}">
                     <i class="fa-solid fa-gauge-high" aria-hidden="true"></i> Tableau de bord
                 </a>
                 <a class="pg-lien {{ route == 'app_rapport' ? 'active' }}" href="{{ path('app_rapport') }}">
                     <i class="fa-solid fa-chart-line" aria-hidden="true"></i> Rapports
                 </a>
+
+                {{ menuModule }}
 
                 <span class="pg-menu-groupe">Référentiel</span>
                 <a class="pg-lien {{ route starts with 'app_category' ? 'active' }}" href="{{ path('app_category_index') }}">
@@ -127,7 +131,7 @@
                     </a>
                 {% endif %}
 
-                {% if is_granted('ROLE_COMPTA') or is_granted('ROLE_CHEF_COMPTA') or is_granted('ROLE_DG') %}
+                {% if (is_granted('ROLE_COMPTA') or is_granted('ROLE_CHEF_COMPTA') or is_granted('ROLE_DG')) and path('app_historique_reappro') not in menuModule %}
                     <span class="pg-menu-groupe">Comptabilité</span>
                     <a class="pg-lien {{ route == 'app_historique_reappro' ? 'active' }}" href="{{ path('app_historique_reappro') }}">
                         <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historique des réappros
@@ -253,6 +257,64 @@
                 this.disabled = true;
                 setTimeout(() => window.location.reload(), 300);
             });
+        })();
+    </script>
+    <script>
+        /* Menu latéral ↔ onglets du tableau de bord : chaque entrée data-pg-onglet
+           ouvre l'onglet de même cible ; la barre d'onglets de la page est masquée. */
+        (function () {
+            const liens = Array.from(document.querySelectorAll('.pg-menu a[data-pg-onglet]'));
+            if (!liens.length) return;
+            const declencheur = id => document.querySelector('[data-bs-toggle="tab"][data-bs-target="#' + id + '"], [data-bs-toggle="pill"][data-bs-target="#' + id + '"], [data-bs-toggle="tab"][href="#' + id + '"]');
+            const surLaPage = liens.some(l => declencheur(l.dataset.pgOnglet));
+            if (!surLaPage) return;
+
+            const fil = document.querySelector('.pg-fil');
+            const filOrigine = fil ? fil.innerHTML : '';
+            const marquer = id => {
+                const lien = liens.find(l => l.dataset.pgOnglet === id);
+                if (!lien) return;
+                liens.forEach(l => l.classList.toggle('active', l === lien));
+                if (fil) {
+                    let titre = lien.previousElementSibling;
+                    while (titre && !titre.classList.contains('pg-menu-groupe')) titre = titre.previousElementSibling;
+                    fil.innerHTML = (titre ? titre.textContent.trim() + ' <span class="pg-sep">/</span> ' : '') + '<strong></strong>';
+                    fil.querySelector('strong').textContent = lien.querySelector('.pg-lien-texte').textContent.trim();
+                }
+            };
+
+            liens.forEach(lien => {
+                const d = declencheur(lien.dataset.pgOnglet);
+                if (!d) { lien.hidden = true; return; }       // onglet absent pour ce compte
+                const compteur = d.querySelector('.badge, .tab-badge');
+                if (compteur && compteur.textContent.trim() !== '') {
+                    const c = document.createElement('span');
+                    c.className = 'pg-lien-compteur';
+                    c.textContent = compteur.textContent.trim();
+                    lien.appendChild(c);
+                }
+                lien.addEventListener('click', e => {
+                    e.preventDefault();
+                    bootstrap.Tab.getOrCreateInstance(d).show();
+                    history.replaceState(null, '', '#' + lien.dataset.pgOnglet);
+                    window.scrollTo({ top: 0 });
+                    if (window.innerWidth < 992) {
+                        document.getElementById('sidebar')?.classList.remove('show');
+                        document.getElementById('sidebarOverlay')?.classList.remove('show');
+                    }
+                });
+            });
+
+            document.addEventListener('shown.bs.tab', e => {
+                const cible = (e.target.getAttribute('data-bs-target') || e.target.getAttribute('href') || '').replace('#', '');
+                marquer(cible);
+            });
+
+            const depart = location.hash.slice(1);
+            const dDepart = depart && declencheur(depart);
+            if (dDepart) bootstrap.Tab.getOrCreateInstance(dDepart).show();
+            const actif = document.querySelector('.pg-onglets-menu .nav-link.active');
+            marquer(dDepart ? depart : (actif ? (actif.getAttribute('data-bs-target') || '').replace('#', '') : liens[0].dataset.pgOnglet));
         })();
     </script>
     {% block javascripts %}{% endblock %}

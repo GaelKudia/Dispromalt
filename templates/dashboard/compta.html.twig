@@ -841,6 +841,14 @@
             <h1>Tableau de bord</h1>
             <p>Comptabilité : engagements budgétaires, alertes de stock et suivi des consommables.</p>
         </div>
+        <div class="pg-entete-actions no-print">
+                <a href="{{ path('app_rapport_pdf', {'date_debut': date_debut, 'date_fin': date_fin}) }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-file-pdf me-1"></i>Exporter en PDF
+                </a>
+                <a href="{{ path('app_rapport_excel', {'date_debut': date_debut, 'date_fin': date_fin}) }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-file-excel me-1"></i>Exporter en Excel
+                </a>
+        </div>
     </div>
 
     {# Flash messages #}
@@ -1110,7 +1118,7 @@
 
     {# TABS PRINCIPAUX #}
     <div class="card-pro mb-4">
-        <ul class="nav nav-tabs tabs-pro" id="comptaTab" role="tablist">
+        <ul class="nav nav-tabs tabs-pro pg-onglets-menu" id="comptaTab" role="tablist">
             <li class="nav-item">
                 <button class="nav-link active" id="budget-tab" data-bs-toggle="tab" data-bs-target="#budget-pane" type="button">
                     <i class="fas fa-coins"></i>Engagements
@@ -1143,14 +1151,6 @@
                 <button class="nav-link" id="stats-tab" data-bs-toggle="tab" data-bs-target="#stats-pane" type="button">
                     <i class="fas fa-chart-line"></i>Statistiques
                 </button>
-            </li>
-            <li class="nav-item ms-auto d-flex align-items-center gap-2 pe-2 mb-2 no-print">
-                <a href="{{ path('app_rapport_pdf', {'date_debut': date_debut, 'date_fin': date_fin}) }}" class="btn-pro btn-pro-ghost btn-pro-sm">
-                    <i class="fas fa-file-pdf"></i>PDF
-                </a>
-                <a href="{{ path('app_rapport_excel', {'date_debut': date_debut, 'date_fin': date_fin}) }}" class="btn-pro btn-pro-ghost btn-pro-sm">
-                    <i class="fas fa-file-excel"></i>Excel
-                </a>
             </li>
         </ul>
 

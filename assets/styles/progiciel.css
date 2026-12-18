@@ -103,6 +103,7 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { font-family: var(--pg-pol
 .pg-menu nav { display: flex; flex-direction: column; padding: 6px 10px 20px; }
 .pg-menu-groupe { display: block; font-size: .8125rem; color: var(--pg-menu-titre); padding: 16px 12px 6px; }
 .pg-menu a.pg-lien {
+    transition: background-color .12s, color .12s;
     display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px;
     border-radius: var(--pg-rayon); color: var(--pg-menu-texte); text-decoration: none; font-size: .875rem;
 }
@@ -301,3 +302,12 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { font-family: var(--pg-pol
 .pg-contenu .nav-pills .nav-link.active i { color: inherit !important; }
 /* La barre du haut a déjà un bouton Actualiser */
 .pg-contenu #btnRefreshHeader { display: none !important; }
+
+/* ── Onglets des tableaux de bord : la navigation passe par le menu latéral ── */
+.pg-contenu .pg-onglets-menu,
+.pg-contenu .mobile-tab-toggle,
+.pg-contenu .mobile-tab-overlay { display: none !important; }
+.pg-menu a.pg-lien .pg-lien-compteur {
+    margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+    background: var(--pg-rouge); color: #FFFFFF; font-size: .6875rem; font-weight: 600; line-height: 20px; text-align: center;
+}
