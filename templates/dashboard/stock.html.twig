@@ -1,108 +1,88 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Espace Magasinier · Gestion du Stock</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        :root {
+{% extends 'base.html.twig' %}
+
+{% block title %}Stock{% endblock %}
+
+{% block fil %}Logistique <span class="pg-sep">/</span> <strong>Stock</strong>{% endblock %}
+
+{% block stylesheets %}
+<style>
+:root {
             --brand-900: #0a1729; --brand-800: #0e2138; --brand-700: #142c4a;
-            --brand-500: #2563eb; --brand-400: #3b82f6; --accent: #4b9eff;
-            --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --info: #06b6d4;
-            --ink-900: #0f172a; --ink-700: #334155; --ink-500: #64748b; --ink-400: #94a3b8;
+            --brand-500: #1F5FAF; --brand-400: #1F5FAF; --accent: #4b9eff;
+            --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --info: #1F5FAF;
+            --ink-900: #172033; --ink-700: #334155; --ink-500: #556074; --ink-400: #6B7588;
             --line: #e5eaf2; --bg: #f5f8fd; --card: #ffffff;
-            --radius-lg: 22px; --radius-md: 16px; --radius-sm: 12px;
-            --shadow-sm: 0 2px 6px rgba(15,23,42,.04);
-            --shadow-md: 0 8px 24px rgba(15,23,42,.06);
-            --shadow-lg: 0 20px 40px rgba(15,23,42,.10);
+            --radius-lg: 8px; --radius-md: 8px; --radius-sm: 8px;
+            --shadow-sm: none;
+            --shadow-md: none;
+            --shadow-lg: none;
         }
         * { transition: background-color .2s ease, border-color .2s ease, color .2s ease, box-shadow .25s ease, transform .25s ease; }
-        html, body { height: 100%; }
-        body {
-            background: radial-gradient(1200px 500px at 100% -10%, #e6efff 0%, transparent 60%),
-                        radial-gradient(900px 400px at -10% 10%, #eaf3ff 0%, transparent 55%),
-                        var(--bg);
-            font-family: 'Inter', system-ui, -apple-system, "Segoe UI", sans-serif;
-            color: var(--ink-700);
-            -webkit-font-smoothing: antialiased;
-        }
 
-        /* NAVBAR */
-        .navbar { background: linear-gradient(120deg, var(--brand-900) 0%, var(--brand-800) 55%, var(--brand-700) 100%) !important; box-shadow: 0 10px 30px rgba(10,23,41,.25); padding: 1rem 0; }
-        .navbar-brand { font-weight: 800; letter-spacing: -.4px; font-size: 1.35rem; }
+        .navbar { background: var(--brand-900) !important; box-shadow: none; padding: 1rem 0; }
+        .navbar-brand { font-weight: 800; font-size: 1.35rem; }
         .navbar-brand .text-primary { color: var(--accent) !important; }
-        .badge-role { background: rgba(255,255,255,.08); color: #e6eefc; border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(6px); padding: .5rem .9rem; font-size: .8rem; }
+        .badge-role { background: rgba(255,255,255,.08); color: #e6eefc; border: 1px solid rgba(255,255,255,.14); padding: .5rem .9rem; font-size: .8rem; }
         .badge-role strong { color: #fff; }
-        .btn-logout { background: linear-gradient(135deg, var(--accent), var(--brand-500)); border: none; color: #fff; border-radius: 999px; padding: .55rem 1.2rem; font-weight: 600; box-shadow: 0 6px 18px rgba(75,158,255,.35); }
-        .btn-logout:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(75,158,255,.5); color: #fff; }
+        .btn-logout { background: var(--accent); border: none; color: #fff; border-radius: 999px; padding: .55rem 1.2rem; font-weight: 600; box-shadow: none; }
+        .btn-logout:hover { box-shadow: none; color: #fff; }
 
-        /* HEADER */
-        .page-header h1 { font-weight: 800; font-size: 1.9rem; letter-spacing: -.5px; color: var(--ink-900); }
+        .page-header h1 { font-weight: 800; font-size: 1.9rem; color: var(--ink-900); }
         .page-header p { color: var(--ink-500); }
 
-        /* STATS */
-        .stat-card { background: var(--card); border-radius: var(--radius-lg); padding: 1.5rem 1.4rem; box-shadow: var(--shadow-md); border: 1px solid var(--line); position: relative; overflow: hidden; }
+        .stat-card { background: var(--card); border-radius: var(--radius-lg); padding: 1.5rem 1.4rem; box-shadow: none; border: 1px solid var(--line); position: relative; overflow: hidden; }
         .stat-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--accent); }
-        .stat-card.border-warning::before { background: linear-gradient(180deg, #fbbf24, #f59e0b); }
-        .stat-card.border-primary::before { background: linear-gradient(180deg, var(--brand-400), var(--brand-500)); }
-        .stat-card.border-success::before { background: linear-gradient(180deg, #34d399, #10b981); }
-        .stat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
-        .stat-card h6 { font-size: .72rem; letter-spacing: .8px; font-weight: 700; color: var(--ink-500) !important; }
-        .stat-card h3 { font-weight: 800; letter-spacing: -.5px; color: var(--ink-900); }
-        .stat-card .icon { width: 54px; height: 54px; display: flex; align-items: center; justify-content: center; border-radius: 16px; font-size: 1.1rem; }
+        .stat-card.border-warning::before { background: #fbbf24; }
+        .stat-card.border-primary::before { background: var(--brand-400); }
+        .stat-card.border-success::before { background: #34d399; }
+        .stat-card:hover { box-shadow: none; }
+        .stat-card h6 { font-size: .72rem; font-weight: 700; color: var(--ink-500) !important; }
+        .stat-card h3 { font-weight: 800; color: var(--ink-900); }
+        .stat-card .icon { width: 54px; height: 54px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 1.1rem; }
         .stat-card .icon.bg-warning { background: #fef3c7 !important; color: #b45309 !important; }
         .stat-card .icon.bg-primary { background: #dbeafe !important; color: var(--brand-500) !important; }
         .stat-card .icon.bg-success { background: #d1fae5 !important; color: #047857 !important; }
 
-        /* TABS */
-        .card-tabs { background: var(--card); border-radius: var(--radius-lg); border: 1px solid var(--line); box-shadow: var(--shadow-md); overflow: hidden; }
-        .nav-tabs { border-bottom: 1px solid var(--line) !important; background: linear-gradient(180deg, #fbfdff, #f4f8ff); padding: .6rem .8rem 0 .8rem !important; gap: .25rem; }
-        .nav-tabs .nav-link { border: none; color: var(--ink-500); font-weight: 600; padding: .8rem 1.15rem; border-radius: 14px 14px 0 0; font-size: .92rem; position: relative; }
+        .card-tabs { background: var(--card); border-radius: var(--radius-lg); border: 1px solid var(--line); box-shadow: none; overflow: hidden; }
+        .nav-tabs { border-bottom: 1px solid var(--line) !important; background: #fbfdff; padding: .6rem .8rem 0 .8rem !important; gap: .25rem; }
+        .nav-tabs .nav-link { border: none; color: var(--ink-500); font-weight: 600; padding: .8rem 1.15rem; border-radius: 8px 8px 0 0; font-size: .92rem; position: relative; }
         .nav-tabs .nav-link i { margin-right: 8px; }
-        .nav-tabs .nav-link:hover { color: var(--ink-900); background: rgba(37,99,235,.05); }
-        .nav-tabs .nav-link.active { background: #fff; color: var(--ink-900) !important; box-shadow: 0 -8px 20px rgba(37,99,235,.06); }
-        .nav-tabs .nav-link.active::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -1px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--brand-500)); }
+        .nav-tabs .nav-link:hover { color: var(--ink-900); background: rgba(31, 95, 175,.05); }
+        .nav-tabs .nav-link.active { background: #fff; color: var(--ink-900) !important; box-shadow: none; }
+        .nav-tabs .nav-link.active::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -1px; height: 3px; border-radius: 3px; background: var(--accent); }
         .tab-pane { padding: 1.8rem 1.6rem; }
 
-        /* FORMS */
         .form-container { max-width: 760px; margin: 0 auto; }
-        .card-form { background: linear-gradient(180deg, #ffffff, #fbfdff); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 2.2rem; box-shadow: var(--shadow-sm); }
-        .form-label { color: var(--ink-700); font-weight: 600; font-size: .82rem; letter-spacing: .2px; margin-bottom: .35rem; }
-        .form-control, .form-select { border-radius: 12px; border: 1.5px solid #e2e8f2; padding: .65rem .9rem; background: #fff; color: var(--ink-900); font-weight: 500; box-shadow: none; }
-        .form-control:focus, .form-select:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(75,158,255,.15); }
+        .card-form { background: #ffffff; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 2.2rem; box-shadow: none; }
+        .form-label { color: var(--ink-700); font-weight: 600; font-size: .82rem; margin-bottom: .35rem; }
+        .form-control, .form-select { border-radius: 8px; border: 1.5px solid #e2e8f2; padding: .65rem .9rem; background: #fff; color: var(--ink-900); font-weight: 500; box-shadow: none; }
+        .form-control:focus, .form-select:focus { border-color: var(--accent); box-shadow: none; }
 
-        .btn-primary { background: linear-gradient(135deg, var(--accent), var(--brand-500)); border: none; border-radius: 999px; font-weight: 600; padding: .7rem 1.4rem; box-shadow: 0 8px 20px rgba(75,158,255,.28); }
-        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(75,158,255,.45); background: linear-gradient(135deg, var(--brand-400), var(--brand-500)); }
+        .btn-primary { background: var(--accent); border: none; border-radius: 999px; font-weight: 600; padding: .7rem 1.4rem; box-shadow: none; }
+        .btn-primary:hover { box-shadow: none; background: var(--brand-400); }
         .btn-outline-primary, .btn-outline-secondary, .btn-outline-success, .btn-outline-danger { border-radius: 999px; font-weight: 600; border-width: 1.5px; }
         .btn-outline-primary { border-color: #c7dcf7; color: var(--brand-500); }
         .btn-outline-primary:hover { background: #eef5ff; border-color: var(--accent); color: var(--brand-500); }
 
-        .optional-badge { display: inline-block; margin-left: .4rem; padding: .1rem .5rem; font-size: .62rem; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--ink-500); background: #eef2f8; border: 1px solid #dde5ef; border-radius: 6px; vertical-align: middle; }
+        .optional-badge { display: inline-block; margin-left: .4rem; padding: .1rem .5rem; font-size: .62rem; font-weight: 700; text-transform: none; color: var(--ink-500); background: #eef2f8; border: 1px solid #dde5ef; border-radius: 6px; vertical-align: middle; }
         .optional-badge.hidden { display: none !important; }
 
-        .form-header-icon { width: 64px; height: 64px; display: inline-flex; align-items: center; justify-content: center; border-radius: 20px; background: linear-gradient(135deg, #e0edff, #c9e0ff); color: var(--brand-500); font-size: 1.5rem; margin-bottom: 1rem; box-shadow: 0 10px 24px rgba(37,99,235,.15); }
-        .form-header-title { font-weight: 800; color: var(--ink-900); letter-spacing: -.3px; margin: 0; }
+        .form-header-icon { width: 64px; height: 64px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: #e0edff; color: var(--brand-500); font-size: 1.5rem; margin-bottom: 1rem; box-shadow: none; }
+        .form-header-title { font-weight: 800; color: var(--ink-900); margin: 0; }
         .form-header-sub { color: var(--ink-500); font-size: .88rem; margin: .35rem 0 0; }
 
-        .form-section { padding: 1.2rem 1.2rem 1.4rem; background: #fbfdff; border: 1px solid var(--line); border-radius: 16px; margin-bottom: 1rem; }
-        .form-section-label { display: flex; align-items: center; gap: .6rem; font-size: .82rem; font-weight: 700; color: var(--ink-700); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 1rem; }
-        .step-dot { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--brand-500)); color: #fff; font-size: .75rem; font-weight: 800; box-shadow: 0 4px 10px rgba(75,158,255,.35); }
+        .form-section { padding: 1.2rem 1.2rem 1.4rem; background: #fbfdff; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 1rem; }
+        .form-section-label { display: flex; align-items: center; gap: .6rem; font-size: .82rem; font-weight: 700; color: var(--ink-700); text-transform: none; margin-bottom: 1rem; }
+        .step-dot { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--accent); color: #fff; font-size: .75rem; font-weight: 800; box-shadow: none; }
 
-        /* ============================================
-           CHAMP MACHINE — DESIGN PREMIUM
-        ============================================ */
         .machine-field {
             display: flex;
             gap: 1rem;
             margin-top: 1rem;
             padding: 1.1rem 1.2rem;
-            background: linear-gradient(135deg, #f8fbff 0%, #eef5ff 100%);
+            background: #f8fbff;
             border: 1.5px dashed #bcd4f2;
-            border-radius: 16px;
+            border-radius: 8px;
             align-items: flex-start;
             position: relative;
             overflow: hidden;
@@ -112,13 +92,13 @@
             position: absolute;
             inset: 0 auto 0 0;
             width: 4px;
-            background: linear-gradient(180deg, var(--accent), var(--brand-500));
-            border-radius: 16px 0 0 16px;
+            background: var(--accent);
+            border-radius: 8px 0 0 8px;
         }
         .machine-field:hover {
             border-color: var(--accent);
             border-style: solid;
-            box-shadow: 0 8px 22px rgba(75,158,255,.12);
+            box-shadow: none;
         }
         .machine-field-icon {
             flex-shrink: 0;
@@ -126,13 +106,12 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            border-radius: 14px;
-            background: linear-gradient(135deg, var(--accent), var(--brand-500));
+            border-radius: 8px;
+            background: var(--accent);
             color: #fff;
             font-size: 1.1rem;
-            box-shadow: 0 8px 16px rgba(75,158,255,.35);
+            box-shadow: none;
         }
-        .machine-field-body { flex: 1; min-width: 0; }
         .machine-field-head {
             display: flex;
             align-items: center;
@@ -143,8 +122,7 @@
             font-size: .8rem;
             font-weight: 700;
             color: var(--ink-900);
-            text-transform: uppercase;
-            letter-spacing: .5px;
+            text-transform: none;
             margin: 0;
         }
         .machine-field-hint {
@@ -159,65 +137,60 @@
         .machine-field-hint i { color: var(--accent); }
         .machine-field-hint strong { color: var(--ink-700); font-weight: 700; }
         .machine-field .form-select {
-            border-radius: 10px !important;
+            border-radius: 8px !important;
             background-color: #fff !important;
             font-size: .9rem;
         }
 
-        /* ATTRIBUTS */
-        .attr-panel { background: linear-gradient(180deg, #f6faff 0%, #eef4ff 100%); border: 1.5px dashed #bcd4f2; border-radius: 20px; padding: 1.25rem; margin-bottom: 1rem; }
-        .attr-panel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .8rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(37,99,235,.1); }
+        .attr-panel { background: #f6faff; border: 1.5px dashed #bcd4f2; border-radius: 8px; padding: 1.25rem; margin-bottom: 1rem; }
+        .attr-panel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .8rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid rgba(31, 95, 175,.1); }
         .attr-panel-title { display: flex; align-items: center; gap: .75rem; }
         .attr-panel-title h6 { font-weight: 700; color: var(--ink-900); font-size: .95rem; }
         .attr-panel-title small { color: var(--ink-500); font-size: .78rem; }
-        .attr-panel-icon { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--brand-500)); color: #fff; box-shadow: 0 6px 14px rgba(75,158,255,.35); }
-        .btn-add-attr { display: inline-flex; align-items: center; gap: .5rem; padding: .55rem 1rem; border: none; border-radius: 999px; background: #fff; color: var(--brand-500); font-weight: 600; font-size: .85rem; box-shadow: 0 4px 12px rgba(37,99,235,.12); }
-        .btn-add-attr:hover { background: var(--brand-500); color: #fff; transform: translateY(-2px); box-shadow: 0 8px 18px rgba(37,99,235,.28); }
+        .attr-panel-icon { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--accent); color: #fff; box-shadow: none; }
+        .btn-add-attr { display: inline-flex; align-items: center; gap: .5rem; padding: .55rem 1rem; border: none; border-radius: 999px; background: #fff; color: var(--brand-500); font-weight: 600; font-size: .85rem; box-shadow: none; }
+        .btn-add-attr:hover { background: var(--brand-500); color: #fff; box-shadow: none; }
 
         .attr-container { display: flex; flex-direction: column; gap: .75rem; }
-        .attr-row { position: relative; display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 1rem 1rem 2.6rem; background: #fff; border: 1px solid #e2ecf9; border-radius: 14px; box-shadow: 0 2px 8px rgba(37,99,235,.04); animation: attrSlide .25s ease; }
+        .attr-row { position: relative; display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 1rem 1rem 2.6rem; background: #fff; border: 1px solid #e2ecf9; border-radius: 8px; box-shadow: none; animation: attrSlide .25s ease; }
         @keyframes attrSlide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
-        .attr-row:hover { border-color: #bcd4f2; box-shadow: 0 8px 20px rgba(37,99,235,.10); }
-        .attr-badge { position: absolute; top: 1rem; left: -12px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: linear-gradient(135deg, var(--brand-400), var(--brand-500)); color: #fff; font-size: .72rem; font-weight: 800; box-shadow: 0 4px 10px rgba(37,99,235,.35); }
+        .attr-row:hover { border-color: #bcd4f2; box-shadow: none; }
+        .attr-badge { position: absolute; top: 1rem; left: -12px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--brand-400); color: #fff; font-size: .72rem; font-weight: 800; box-shadow: none; }
         .attr-fields { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: .85rem; }
         .attr-field { display: flex; flex-direction: column; gap: .35rem; min-width: 0; }
-        .attr-label { display: flex; align-items: center; gap: .35rem; font-size: .7rem; font-weight: 700; color: var(--ink-500); text-transform: uppercase; letter-spacing: .4px; }
+        .attr-label { display: flex; align-items: center; gap: .35rem; font-size: .7rem; font-weight: 700; color: var(--ink-500); text-transform: none; }
         .attr-label i { font-size: .7rem; color: var(--accent); }
-        .attr-input { width: 100%; padding: .55rem .75rem; border: 1.5px solid #e2e8f2; border-radius: 10px; background: #fbfdff; font-size: .85rem; font-weight: 500; color: var(--ink-900); }
-        .attr-input:focus { outline: none; border-color: var(--accent); background: #fff; box-shadow: 0 0 0 4px rgba(75,158,255,.15); }
-        .attr-remove { flex-shrink: 0; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 10px; background: #fff1f2; color: #e11d48; font-size: .8rem; align-self: flex-end; }
-        .attr-remove:hover { background: #e11d48; color: #fff; transform: scale(1.05); box-shadow: 0 6px 14px rgba(225,29,72,.3); }
+        .attr-input { width: 100%; padding: .55rem .75rem; border: 1.5px solid #e2e8f2; border-radius: 8px; background: #fbfdff; font-size: .85rem; font-weight: 500; color: var(--ink-900); }
+        .attr-input:focus { outline: none; border-color: var(--accent); background: #fff; box-shadow: none; }
+        .attr-remove { flex-shrink: 0; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 8px; background: #fff1f2; color: #e11d48; font-size: .8rem; align-self: flex-end; }
+        .attr-remove:hover { background: #e11d48; color: #fff; box-shadow: none; }
         .attr-empty { text-align: center; padding: 1.8rem 1rem; color: var(--ink-500); }
         .attr-empty i { font-size: 1.8rem; color: #bcd4f2; margin-bottom: .5rem; display: block; }
 
         .toggle-attr-btn { display: inline-flex; align-items: center; gap: .55rem; padding: .7rem 1.4rem; border: 1.5px dashed #bcd4f2; border-radius: 999px; background: #fff; color: var(--brand-500); font-weight: 600; font-size: .88rem; }
-        .toggle-attr-btn:hover { background: #f0f7ff; border-color: var(--accent); border-style: solid; transform: translateY(-2px); box-shadow: 0 10px 22px rgba(75,158,255,.18); }
-        .toggle-attr-btn.active { background: linear-gradient(135deg, var(--accent), var(--brand-500)); color: #fff; border: 1.5px solid transparent; box-shadow: 0 10px 22px rgba(75,158,255,.3); }
+        .toggle-attr-btn:hover { background: #f0f7ff; border-color: var(--accent); border-style: solid; box-shadow: none; }
+        .toggle-attr-btn.active { background: var(--accent); color: #fff; border: 1.5px solid transparent; box-shadow: none; }
 
-        /* TABLES */
         .table { --bs-table-bg: transparent; margin-bottom: 0; color: var(--ink-700); }
-        .table thead th { background: #f4f7fd !important; color: var(--ink-700) !important; font-weight: 700; text-transform: uppercase; font-size: .72rem; letter-spacing: .6px; border-bottom: 1px solid var(--line) !important; padding: .9rem 1rem; }
+        .table thead th { background: #f4f7fd !important; color: var(--ink-700) !important; font-weight: 700; text-transform: none; font-size: .72rem; border-bottom: 1px solid var(--line) !important; padding: .9rem 1rem; }
         .table tbody td { padding: .9rem 1rem; border-color: var(--line); vertical-align: middle; font-size: .92rem; }
         .table-hover tbody tr:hover { background: #f6faff; }
 
-        .badge { font-weight: 600; letter-spacing: .2px; padding: .45rem .7rem; border-radius: 8px; }
+        .badge { font-weight: 600; padding: .45rem .7rem; border-radius: 8px; }
         .badge.bg-light { background: #f1f5fb !important; color: var(--ink-700) !important; }
 
-        .alert { border-radius: var(--radius-md); border: 1px solid var(--line); padding: 1rem 1.2rem; box-shadow: var(--shadow-sm); }
+        .alert { border-radius: var(--radius-md); border: 1px solid var(--line); padding: 1rem 1.2rem; box-shadow: none; }
         .alert-ok { background: #ecfdf3; border-left: 5px solid var(--success); color: #065f46; }
 
-        /* ============================================
-           🆕 BARRE DE RECHERCHE INVENTAIRE
-        ============================================ */
         .search-bar-wrap {
-            background: linear-gradient(135deg, #f8fbff 0%, #eef5ff 100%);
+            background: #f8fbff;
             border: 1.5px solid #dbe7f7;
-            border-radius: 16px;
+            border-radius: 8px;
             padding: 1rem 1.2rem;
             margin-bottom: 1.2rem;
-            box-shadow: 0 4px 12px rgba(75,158,255,.06);
+            box-shadow: none;
         }
-        .search-bar-wrap .input-group { border-radius: 12px; overflow: hidden; }
+        .search-bar-wrap .input-group { border-radius: 8px; overflow: hidden; }
         .search-bar-wrap .input-group-text {
             background: #fff;
             border: 1.5px solid #e2e8f2;
@@ -255,36 +228,21 @@
             .machine-field { flex-direction: column; gap: .75rem; }
         }
         @media (max-width: 480px) { .attr-fields { grid-template-columns: 1fr; } .attr-badge { left: -8px; } }
-    </style>
-</head>
-<body>
+</style>
+{% endblock %}
 
-    {# ========== NAVBAR ========== #}
-    <nav class="navbar navbar-expand-lg navbar-dark py-3">
-        <div class="container-fluid px-4">
-            <a class="navbar-brand text-white d-flex align-items-center" href="#">
-                <img src="{{ asset('images/logo.png') }}" alt="Logo Dispromalt" style="height: 40px; width: auto; margin-right: 10px;">
-                Dispro<span class="text-primary">malt</span>
-                <span class="fw-light fs-6 text-white-50 ms-2 d-none d-md-inline">| Espace Opérationnel</span>
-            </a>
-            <div class="d-flex align-items-center">
-                <div class="badge-role rounded-pill me-3 small d-none d-md-inline-block">
-                    <i class="fas fa-warehouse text-warning me-2"></i>Rôle : <strong>{{ userRole }}</strong>
-                </div>
-                <a href="/logout" class="btn btn-logout btn-sm">
-                    <i class="fas fa-sign-out-alt me-1"></i> Déconnexion
-                </a>
-            </div>
-        </div>
-    </nav>
+{% block main_content %}
+{# ========== NAVBAR ========== #}
+    
 
     {# ========== MAIN ========== #}
     <div class="container-fluid py-4 px-4">
-
-        <div class="page-header mb-4 pb-2">
-            <h1>📦 Gestion des Stocks <span class="text-muted fw-normal fs-5">· Dépôt</span></h1>
-            <p class="m-0">Ajustez l'inventaire, fixez les couplages de colis (ex: Gilets par 25) et extrayez les rapports par commune.</p>
+    <div class="pg-entete">
+        <div>
+            <h1>Stock</h1>
+            <p>Ajustez l'inventaire, fixez les couplages de colis (ex. gilets par 25) et extrayez les rapports par commune.</p>
         </div>
+    </div>
 
         {% for label, messages in app.flashes %}
             {% for message in messages %}
@@ -502,7 +460,7 @@
                                         </div>
 
                                         {# SUBMIT #}
-                                        <button type="submit" class="btn btn-primary w-100 fw-bold py-3 mt-2 rounded-pill">
+                                        <button type="submit" class="btn btn-primary w-100 fw-bold py-3 mt-2 ">
                                             <i class="fas fa-save me-2"></i> Enregistrer dans le stock
                                         </button>
 
@@ -531,7 +489,7 @@
                                     <input type="text"
                                            id="searchArticle"
                                            class="form-control"
-                                           placeholder="🔍 Rechercher un article par nom, couleur, machine…"
+                                           placeholder="Rechercher un article par nom, couleur, machine…"
                                            autocomplete="off">
                                     <button class="btn btn-outline-secondary d-none" type="button" id="clearSearchBtn" title="Effacer">
                                         <i class="fas fa-times"></i>
@@ -582,7 +540,7 @@
                                     <tbody>
                                     {% set hasAttributs = attributs|length > 0 %}
 
-                                    {# 1️⃣ Articles AVEC attributs #}
+                                    {# 1⃣ Articles AVEC attributs #}
                                     {% for attr in attributs %}
                                         <tr>
                                             <td><strong>{{ attr.article.nom }}</strong></td>
@@ -612,7 +570,7 @@
                                         </tr>
                                     {% endfor %}
 
-                                    {# 2️⃣ Articles SANS attributs (comme "Gilet" simple) #}
+                                    {# 2⃣ Articles SANS attributs (comme "Gilet" simple) #}
                                     {% for art in articles %}
                                         {% if art.attributs is empty %}
                                             <tr>
@@ -686,20 +644,20 @@
                                             </td>
                                             <td><i class="fas fa-map-marker-alt text-danger me-1"></i> {{ d.destination|default('Non spécifiée')|upper }}</td>
                                             <td>
-                                                {% if d.statut == 'En attente' %}<span class="badge rounded-pill bg-warning text-dark">En attente compta</span>
-                                                {% elseif d.statut == 'Validé Compta' %}<span class="badge rounded-pill bg-primary text-white">Budget Accordé</span>
-                                                {% elseif d.statut == 'Livré par le Stock' %}<span class="badge rounded-pill bg-success text-white">Livré</span>
-                                                {% else %}<span class="badge rounded-pill bg-secondary">{{ d.statut }}</span>{% endif %}
+                                                {% if d.statut == 'En attente' %}<span class="badge  bg-warning text-dark">En attente compta</span>
+                                                {% elseif d.statut == 'Validé Compta' %}<span class="badge  bg-primary text-white">Budget Accordé</span>
+                                                {% elseif d.statut == 'Livré par le Stock' %}<span class="badge  bg-success text-white">Livré</span>
+                                                {% else %}<span class="badge  bg-secondary">{{ d.statut }}</span>{% endif %}
                                             </td>
                                             <td class="text-center">
                                                 {% if d.statut == 'Validé Compta' %}
                                                     <form action="{{ path('app_demande_livrer', {'id': d.id}) }}" method="POST" class="d-inline">
-                                                        <button class="btn btn-sm btn-success fw-bold shadow-sm rounded-pill px-3"><i class="fas fa-truck me-1"></i> Livrer</button>
+                                                        <button class="btn btn-sm btn-success fw-bold   px-3"><i class="fas fa-truck me-1"></i> Livrer</button>
                                                     </form>
                                                 {% elseif d.statut == 'En attente' %}
-                                                    <button class="btn btn-sm btn-light text-muted fw-bold rounded-pill" disabled><i class="fas fa-lock me-1"></i> Attente</button>
+                                                    <button class="btn btn-sm btn-light text-muted fw-bold " disabled><i class="fas fa-lock me-1"></i> Attente</button>
                                                 {% else %}
-                                                    <button class="btn btn-sm btn-light text-muted fw-bold rounded-pill" disabled><i class="fas fa-check me-1"></i> Traité</button>
+                                                    <button class="btn btn-sm btn-light text-muted fw-bold " disabled><i class="fas fa-check me-1"></i> Traité</button>
                                                 {% endif %}
                                             </td>
                                         </tr>
@@ -714,11 +672,11 @@
                         {# ===== ONGLET 4 : RAPPORT HISTORIQUE ===== #}
                         <div class="tab-pane fade" id="report-pane" role="tabpanel">
                             <div class="d-flex flex-wrap gap-2 mb-3">
-                                <a href="{{ path('app_rapport_pdf', {'date_debut': date_debut, 'date_fin': date_fin}) }}" class="btn btn-danger btn-sm rounded-pill px-3"><i class="fas fa-file-pdf me-1"></i> PDF</a>
-                                <a href="{{ path('app_rapport_excel', {'date_debut': date_debut, 'date_fin': date_fin}) }}" class="btn btn-success btn-sm rounded-pill px-3"><i class="fas fa-file-excel me-1"></i> Excel</a>
+                                <a href="{{ path('app_rapport_pdf', {'date_debut': date_debut, 'date_fin': date_fin}) }}" class="btn btn-danger btn-sm  px-3"><i class="fas fa-file-pdf me-1"></i> PDF</a>
+                                <a href="{{ path('app_rapport_excel', {'date_debut': date_debut, 'date_fin': date_fin}) }}" class="btn btn-success btn-sm  px-3"><i class="fas fa-file-excel me-1"></i> Excel</a>
                             </div>
                             <h5 class="fw-bold text-dark mb-3"><i class="fas fa-file-alt text-info me-2"></i>Rapport Historique Général</h5>
-                            <form method="GET" action="{{ path('app_dashboard') }}" class="row g-3 bg-white p-3 rounded-4 border shadow-sm mb-4">
+                            <form method="GET" action="{{ path('app_dashboard') }}" class="row g-3 bg-white p-3  border  mb-4">
                                 <div class="col-md-4"><label class="form-label small fw-bold">Du</label><input type="date" name="date_debut" class="form-control" value="{{ date_debut }}"></div>
                                 <div class="col-md-4"><label class="form-label small fw-bold">Au</label><input type="date" name="date_fin" class="form-control" value="{{ date_fin }}"></div>
                                 <div class="col-md-4 d-flex align-items-end"><button type="submit" class="btn btn-primary fw-bold w-100"><i class="fas fa-filter me-2"></i>Filtrer</button></div>
@@ -762,18 +720,18 @@
                                     {% for art in articles %}
                                         {% if art.quantite <= art.seuilAlerte %}
                                             {% set has_alert = true %}
-                                            <div class="alert {% if art.quantite == 0 %}alert-danger{% else %}alert-warning{% endif %} d-flex align-items-center shadow-sm mb-3" role="alert">
+                                            <div class="alert {% if art.quantite == 0 %}alert-danger{% else %}alert-warning{% endif %} d-flex align-items-center  mb-3" role="alert">
                                                 <i class="fas fa-exclamation-circle fs-4 me-3"></i>
                                                 <div><strong>{{ art.nom }}</strong> : stock à {{ art.quantite }} u (seuil {{ art.seuilAlerte }})</div>
                                             </div>
                                         {% endif %}
                                     {% endfor %}
                                     {% if not has_alert %}
-                                        <div class="alert alert-ok d-flex align-items-center shadow-sm"><i class="fas fa-check-circle fs-4 me-3"></i><div>Tout est sous contrôle !</div></div>
+                                        <div class="alert alert-ok d-flex align-items-center "><i class="fas fa-check-circle fs-4 me-3"></i><div>Tout est sous contrôle !</div></div>
                                     {% endif %}
                                 </div>
                                 <div class="col-lg-6">
-                                    <div class="card border rounded-4 p-3 bg-white shadow-sm">
+                                    <div class="card border  p-3 bg-white ">
                                         <h6 class="fw-bold text-dark mb-3 text-center"><i class="fas fa-chart-bar text-primary me-2"></i>Graphique (unités)</h6>
                                         <div style="position:relative; height:220px;"><canvas id="stockChart"></canvas></div>
                                     </div>
@@ -786,9 +744,10 @@
             </div>
         </div>
     </div>
+{% endblock %}
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
+{% block javascripts %}
+<script>
     document.addEventListener('DOMContentLoaded', function() {
 
         // ============================================================
@@ -809,7 +768,7 @@
                                 {% for art in articles %}
                                     {% if art.quantite <= 0 %}'#ef4444'
                                     {% elseif art.quantite <= art.seuilAlerte %}'#f59e0b'
-                                    {% else %}'#3b82f6'{% endif %},
+                                    {% else %}'#1F5FAF'{% endif %},
                                 {% endfor %}
                             ],
                             borderRadius: 8,
@@ -820,8 +779,8 @@
                         responsive: true, maintainAspectRatio: false,
                         plugins: { legend: { display: false } },
                         scales: {
-                            y: { beginAtZero: true, grid: { color: '#eef2f8' }, ticks: { color: '#64748b' } },
-                            x: { grid: { display: false }, ticks: { color: '#64748b' } }
+                            y: { beginAtZero: true, grid: { color: '#eef2f8' }, ticks: { color: '#556074' } },
+                            x: { grid: { display: false }, ticks: { color: '#556074' } }
                         }
                     }
                 });
@@ -1071,6 +1030,4 @@
 
     }); // fin DOMContentLoaded
     </script>
-{% include '_notifications.html.twig' %}
-</body>
-</html>
+{% endblock %}

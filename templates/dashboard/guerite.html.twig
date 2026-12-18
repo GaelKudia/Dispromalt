@@ -1,25 +1,24 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Poste de Contrôle - Guérite Sécurité</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <style>
-        :root {
-            --ink-900: #0f172a;
-            --ink-700: #334155;
-            --ink-500: #64748b;
-            --ink-400: #94a3b8;
-            --ink-300: #cbd5e1;
-            --ink-200: #e2e8f0;
-            --ink-100: #f1f5f9;
-            --ink-50:  #f8fafc;
+{% extends 'base.html.twig' %}
 
-            --accent:      #4f46e5;
-            --accent-dark: #4338ca;
-            --accent-soft: rgba(79, 70, 229, 0.08);
+{% block title %}Guérite{% endblock %}
+
+{% block fil %}Logistique <span class="pg-sep">/</span> <strong>Guérite</strong>{% endblock %}
+
+{% block stylesheets %}
+<style>
+:root {
+            --ink-900: #172033;
+            --ink-700: #334155;
+            --ink-500: #556074;
+            --ink-400: #6B7588;
+            --ink-300: #cbd5e1;
+            --ink-200: #DCE2EB;
+            --ink-100: #EEF1F5;
+            --ink-50:  #F6F8FB;
+
+            --accent:      #1F5FAF;
+            --accent-dark: #174A8A;
+            --accent-soft: rgba(31, 95, 175, 0.08);
 
             --ok:       #059669;
             --ok-soft:  rgba(5, 150, 105, 0.08);
@@ -31,21 +30,11 @@
             --line: #e5eaf2;
         }
 
-        body {
-            background-color: #f4f6f9;
-            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
-            color: var(--ink-700);
-            font-size: 0.92rem;
-        }
-
-        /* ═══════════════════════════════════════════════════════
-           FILTRES
-        ═══════════════════════════════════════════════════════ */
         .filter-section {
             background: #ffffff;
-            border-radius: 12px;
+            border-radius: 8px;
             padding: 1.25rem 1.5rem;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            box-shadow: none;
             margin-bottom: 1.5rem;
             border: 1px solid var(--line);
         }
@@ -53,8 +42,7 @@
             font-weight: 600;
             font-size: 0.78rem;
             color: var(--ink-500);
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
+            text-transform: none;
             margin-bottom: 0.35rem;
         }
         .filter-section .form-control-sm,
@@ -67,23 +55,19 @@
         .filter-section .form-control-sm:focus,
         .filter-section .form-select-sm:focus {
             border-color: var(--accent);
-            box-shadow: 0 0 0 3px var(--accent-soft);
+            box-shadow: none;
         }
 
-        /* ═══════════════════════════════════════════════════════
-           STATISTIQUES — barre latérale fine, pas d'icône criarde
-        ═══════════════════════════════════════════════════════ */
         .stat-card {
             transition: transform 0.2s ease, box-shadow 0.2s ease;
-            border-radius: 14px;
+            border-radius: 8px;
             border: 1px solid var(--line);
             background: #fff;
             position: relative;
             overflow: hidden;
         }
         .stat-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06) !important;
+            box-shadow: none;
         }
         .stat-card::before {
             content: '';
@@ -102,8 +86,7 @@
             font-size: 0.7rem;
             font-weight: 700;
             color: var(--ink-500);
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
+            text-transform: none;
             margin-bottom: 0.35rem;
         }
         .stat-card .stat-value {
@@ -111,7 +94,6 @@
             font-weight: 800;
             color: var(--ink-900);
             line-height: 1;
-            letter-spacing: -0.5px;
             font-variant-numeric: tabular-nums;
         }
         .stat-card .stat-icon {
@@ -120,7 +102,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            border-radius: 9px;
+            border-radius: 8px;
             background: var(--ink-100);
             color: var(--ink-500);
             font-size: 0.95rem;
@@ -130,12 +112,8 @@
         .stat-card.border-success .stat-icon { background: var(--ok-soft); color: var(--ok); }
         .stat-card.border-danger  .stat-icon { background: var(--danger-soft); color: var(--danger); }
 
-        /* Retirer les bordures bootstrap trop épaisses */
         .stat-card.border-start.border-4 { border-left-width: 1px !important; border-left-color: var(--line) !important; }
 
-        /* ═══════════════════════════════════════════════════════
-           BOUTONS — 2 styles uniques, sobres
-        ═══════════════════════════════════════════════════════ */
         .btn-app {
             display: inline-flex;
             align-items: center;
@@ -154,7 +132,7 @@
         }
         .btn-app:focus {
             outline: none;
-            box-shadow: 0 0 0 3px var(--accent-soft);
+            box-shadow: none;
         }
         .btn-app-primary {
             background: var(--accent);
@@ -182,7 +160,6 @@
             border-radius: 6px;
         }
 
-        /* Bouton danger sobre (pour clôturer) */
         .btn-app-danger-ghost {
             background: #fff;
             color: var(--danger);
@@ -194,16 +171,13 @@
             border-color: rgba(220, 38, 38, 0.4);
         }
 
-        /* ═══════════════════════════════════════════════════════
-           CARDS / SECTIONS
-        ═══════════════════════════════════════════════════════ */
         .section-card {
             background: #fff;
             border: 1px solid var(--line);
-            border-radius: 16px;
+            border-radius: 8px;
             overflow: hidden;
             margin-bottom: 1.25rem;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            box-shadow: none;
         }
         .section-head {
             padding: 1rem 1.25rem;
@@ -224,7 +198,7 @@
         .section-head .section-icon {
             width: 36px;
             height: 36px;
-            border-radius: 9px;
+            border-radius: 8px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -243,7 +217,6 @@
             font-weight: 700;
             color: var(--ink-900);
             margin: 0;
-            letter-spacing: -0.2px;
         }
         .section-head .section-sub {
             font-size: 0.78rem;
@@ -271,16 +244,12 @@
             height: 6px;
             background: currentColor;
             border-radius: 50%;
-            animation: pulseDot 1.8s ease-in-out infinite;
         }
         @keyframes pulseDot {
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.5; transform: scale(1.3); }
         }
 
-        /* ═══════════════════════════════════════════════════════
-           TABLES — colonnes alignées
-        ═══════════════════════════════════════════════════════ */
         .table-app {
             width: 100%;
             margin: 0;
@@ -292,8 +261,7 @@
             color: var(--ink-500);
             font-size: 0.68rem;
             font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
+            text-transform: none;
             padding: 0.75rem 1rem;
             text-align: left;
             border-bottom: 1px solid var(--ink-200);
@@ -316,16 +284,12 @@
         .table-app .cell-detail .name { font-weight: 600; color: var(--ink-900); }
         .table-app .cell-detail .sub  { font-size: 0.74rem; color: var(--ink-400); }
 
-        /* Cellule d'action : toujours centrée, gap uniforme */
         .table-app .cell-action {
             text-align: center;
             white-space: nowrap;
         }
         .table-app .cell-action > * { vertical-align: middle; }
 
-        /* ═══════════════════════════════════════════════════════
-           TAGS — un seul style sobre
-        ═══════════════════════════════════════════════════════ */
         .tag {
             display: inline-flex;
             align-items: center;
@@ -347,9 +311,6 @@
         .tag-danger  { background: var(--danger-soft); color: var(--danger); }
         .tag-neutral { background: var(--ink-100); color: var(--ink-500); }
 
-        /* ═══════════════════════════════════════════════════════
-           SECTION PRIORITAIRE
-        ═══════════════════════════════════════════════════════ */
         .section-card.priority {
             border: 1px solid var(--ok);
             border-left: 4px solid var(--ok);
@@ -363,9 +324,6 @@
             color: #fff;
         }
 
-        /* ═══════════════════════════════════════════════════════
-           EMPTY STATE
-        ═══════════════════════════════════════════════════════ */
         .empty-pro {
             text-align: center;
             padding: 2.75rem 1rem;
@@ -380,15 +338,12 @@
         .empty-pro .title { font-weight: 600; color: var(--ink-500); font-size: 0.9rem; }
         .empty-pro .sub   { font-size: 0.8rem; color: var(--ink-400); margin-top: 4px; }
 
-        /* ═══════════════════════════════════════════════════════
-           FLASH
-        ═══════════════════════════════════════════════════════ */
         .flash-pro {
             display: flex;
             align-items: center;
             gap: 0.75rem;
             padding: 0.85rem 1.1rem;
-            border-radius: 12px;
+            border-radius: 8px;
             margin-bottom: 1rem;
             font-size: 0.87rem;
             font-weight: 500;
@@ -411,36 +366,17 @@
         }
         .flash-pro .btn-close { margin-left: auto; font-size: 0.7rem; }
 
-        /* ═══════════════════════════════════════════════════════
-           RESPONSIVE
-        ═══════════════════════════════════════════════════════ */
         @media (max-width: 768px) {
             .section-head { padding: 0.9rem 1rem; }
             .table-app thead th,
             .table-app tbody td { padding: 0.7rem 0.85rem; }
         }
-    </style>
-</head>
-<body>
+</style>
+{% endblock %}
 
-    {# ═══ NAVBAR ═══ #}
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm py-3">
-        <div class="container-fluid px-4">
-            <a class="navbar-brand fw-bold fs-5" href="#">
-                <i class="fas fa-shield-alt text-warning me-2"></i>Dispro<span class="text-primary">malt</span>
-                <span class="fw-light fs-6 text-muted ms-1">| Sécurité Guérite</span>
-            </a>
-            <div class="d-flex align-items-center gap-2">
-                <div class="bg-secondary bg-opacity-20 text-white px-3 py-1 rounded-pill small border border-secondary d-none d-md-inline-flex align-items-center">
-                    <span style="width:7px;height:7px;background:#10b981;border-radius:50%;margin-right:8px;"></span>
-                    <strong>Agent de sécurité</strong>
-                </div>
-                <a href="/logout" class="btn-app btn-app-ghost" style="background:transparent;border-color:rgba(255,255,255,.15);color:#cbd5e1;">
-                    <i class="fas fa-power-off"></i> Déconnexion
-                </a>
-            </div>
-        </div>
-    </nav>
+{% block main_content %}
+{# ═══ NAVBAR ═══ #}
+    
 
     {# ═══ MAIN ═══ #}
     <div class="container py-4">
@@ -448,7 +384,7 @@
         {# HEADER #}
         <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom flex-wrap gap-3">
             <div>
-                <h1 class="fw-bold text-dark m-0" style="font-size:1.45rem;letter-spacing:-0.4px;">Contrôle de sécurité entrées / sorties</h1>
+                <h1 class="fw-bold text-dark m-0" style="font-size:1.45rem;">Contrôle de sécurité entrées / sorties</h1>
                 <p class="text-muted m-0 mt-1" style="font-size:0.87rem;">Gestion en temps réel des flux de matériel et des visiteurs.</p>
             </div>
             <button class="btn-app btn-app-primary" data-bs-toggle="modal" data-bs-target="#modalVisiteur">
@@ -470,7 +406,7 @@
         {# ═══ STATISTIQUES ═══ #}
         <div class="row g-3 mb-4">
             <div class="col-md-3 col-sm-6">
-                <div class="stat-card border-warning p-3 shadow-sm">
+                <div class="stat-card border-warning p-3 ">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <div class="stat-label">Bons de sortie</div>
@@ -481,7 +417,7 @@
                 </div>
             </div>
             <div class="col-md-3 col-sm-6">
-                <div class="stat-card border-info p-3 shadow-sm">
+                <div class="stat-card border-info p-3 ">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <div class="stat-label">Visiteurs en attente</div>
@@ -492,7 +428,7 @@
                 </div>
             </div>
             <div class="col-md-3 col-sm-6">
-                <div class="stat-card border-success p-3 shadow-sm">
+                <div class="stat-card border-success p-3 ">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <div class="stat-label">Rendez-vous réservés</div>
@@ -503,7 +439,7 @@
                 </div>
             </div>
             <div class="col-md-3 col-sm-6">
-                <div class="stat-card border-danger p-3 shadow-sm">
+                <div class="stat-card border-danger p-3 ">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <div class="stat-label">Visites terminées</div>
@@ -565,7 +501,7 @@
             </form>
         </div>
 
-        {# ═══ 🎯 BONS PRÊTS POUR SORTIE ═══ #}
+        {# ═══ BONS PRÊTS POUR SORTIE ═══ #}
         {% set bonsPrets = [] %}
         {% for b in bonsSortie %}
             {% if b.statut == 'Validé Chef Service' or b.statut == 'Validé Coordon' or b.statut == 'Validé Caisse' or b.statut == 'Validé Secrétariat' %}
@@ -889,10 +825,10 @@
     {# ═══ MODAL : ENREGISTRER UN VISITEUR ═══ #}
     <div class="modal fade" id="modalVisiteur" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content" style="border: none; border-radius: 16px; overflow: hidden; box-shadow: 0 24px 60px rgba(15,23,42,.20);">
+            <div class="modal-content" style="border: none; border-radius: 8px; overflow: hidden; box-shadow: none;">
                 <div class="modal-header" style="background: var(--ink-50); border-bottom: 1px solid var(--ink-100); padding: 1.25rem 1.5rem;">
                     <div class="d-flex align-items-center gap-3">
-                        <div style="width: 44px; height: 44px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem;">
+                        <div style="width: 44px; height: 44px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem;">
                             <i class="fas fa-user-plus"></i>
                         </div>
                         <div>
@@ -912,43 +848,43 @@
                         {{ form_start(formVisiteGuerite) }}
                             <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.05em;">
+                                    <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform: none;">
                                         Nom du visiteur <span style="color:var(--danger);">*</span>
                                     </label>
                                     {{ form_widget(formVisiteGuerite.nomVisiteur, {'attr': {'class': 'form-control', 'style': 'border-radius:8px;padding:0.6rem 0.85rem;font-size:0.87rem;', 'placeholder': 'Nom complet'}}) }}
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.05em;">
+                                    <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform: none;">
                                         Département visité <span style="color:var(--danger);">*</span>
                                     </label>
                                     {{ form_widget(formVisiteGuerite.departement, {'attr': {'class': 'form-control', 'style': 'border-radius:8px;padding:0.6rem 0.85rem;font-size:0.87rem;', 'placeholder': 'Ex : Production'}}) }}
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.05em;">
+                                    <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform: none;">
                                         Motif <span style="color:var(--danger);">*</span>
                                     </label>
                                     {{ form_widget(formVisiteGuerite.motif, {'attr': {'class': 'form-control', 'style': 'border-radius:8px;padding:0.6rem 0.85rem;font-size:0.87rem;', 'placeholder': 'Raison de la visite'}}) }}
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.05em;">
+                                    <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform: none;">
                                         Société
                                     </label>
                                     {{ form_widget(formVisiteGuerite.societe, {'attr': {'class': 'form-control', 'style': 'border-radius:8px;padding:0.6rem 0.85rem;font-size:0.87rem;', 'placeholder': 'Facultatif', 'list': 'societes-connues'}}) }}
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.05em;">
+                                    <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform: none;">
                                         Téléphone
                                     </label>
                                     {{ form_widget(formVisiteGuerite.telephone, {'attr': {'class': 'form-control', 'style': 'border-radius:8px;padding:0.6rem 0.85rem;font-size:0.87rem;', 'placeholder': 'Numéro de téléphone'}}) }}
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.05em;">
+                                    <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform: none;">
                                         Email
                                     </label>
                                     {{ form_widget(formVisiteGuerite.email, {'attr': {'class': 'form-control', 'style': 'border-radius:8px;padding:0.6rem 0.85rem;font-size:0.87rem;', 'placeholder': 'email@exemple.com'}}) }}
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform:uppercase;letter-spacing:0.05em;">
+                                    <label class="form-label" style="font-size:0.72rem;font-weight:700;color:var(--ink-500);text-transform: none;">
                                         Pièce d'identité
                                     </label>
                                     {{ form_widget(formVisiteGuerite.pieceIdentite, {'attr': {'class': 'form-control', 'style': 'border-radius:8px;padding:0.6rem 0.85rem;font-size:0.87rem;', 'placeholder': 'CIN, Passeport...'}}) }}
@@ -977,8 +913,10 @@
     </div>
 
     {# ═══ SCRIPTS ═══ #}
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
+{% endblock %}
+
+{% block javascripts %}
+<script>
         document.addEventListener('DOMContentLoaded', function () {
             document.querySelectorAll('.flash-pro').forEach(alert => {
                 setTimeout(() => {
@@ -989,6 +927,4 @@
             });
         });
     </script>
-{% include '_notifications.html.twig' %}
-</body>
-</html>
+{% endblock %}
