@@ -1,809 +1,15 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Espace Membre - Dispromalt</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <style>
-        :root {
-            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            --gradient-3: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            --gradient-4: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-            --gradient-5: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-            --shadow-soft: 0 4px 20px rgba(0,0,0,0.06);
-            --shadow-hover: 0 12px 30px rgba(0,0,0,0.10);
-        }
-        * { transition: all 0.25s ease; }
-        html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background: #f0f2f7;
-            background-image:
-                radial-gradient(at 0% 0%, rgba(102, 126, 234, 0.08) 0px, transparent 50%),
-                radial-gradient(at 100% 100%, rgba(220, 38, 38, 0.06) 0px, transparent 50%);
-            min-height: 100vh;
-        }
+{% extends 'base.html.twig' %}
 
-        .main-wrapper {
-            width: 100% !important;
-            max-width: 100% !important;
-            margin: 0 auto;
-            padding-left: clamp(1rem, 2.5vw, 3rem);
-            padding-right: clamp(1rem, 2.5vw, 3rem);
-        }
+{# Cette page a son propre interrupteur Web Push, dans le menu de la cloche. #}
+{% set push_button = false %}
 
-        .navbar-modern { background: rgba(30,41,59,0.98); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,0.06); }
-        .navbar-brand-modern { font-weight: 800; font-size: 1.4rem; letter-spacing: -0.5px; }
+{% block title %}Mon espace{% endblock %}
 
-        /* CLOCHE DE NOTIFICATION */
-        .notification-bell {
-            width: 44px; height: 44px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
-            color: #fff; position: relative; font-size: 1.05rem;
-        }
-        .notification-bell:hover { background: rgba(220,38,38,0.9); transform: scale(1.05); }
+{% block fil %}Mon espace <span class="pg-sep">/</span> <strong>Tableau de bord</strong>{% endblock %}
 
-        .notification-bell.has-notif {
-            background: rgba(239, 68, 68, 0.15);
-            border-color: rgba(239, 68, 68, 0.45);
-            animation: bellPulse 2s infinite;
-        }
-        @keyframes bellPulse {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
-            50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-        }
+{% block notif_base %}{% set totalNotifs = (reunionsDelegation is defined ? reunionsDelegation|length : 0) + (bonsChefService|default([])|length) %}{{ totalNotifs }}{% endblock %}
 
-        .notification-bell .badge {
-            font-size: 0.72rem !important;
-            min-width: 22px;
-            height: 22px;
-            padding: 0 6px !important;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 800;
-            border: 2px solid #1e293b;
-            box-shadow: 0 2px 8px rgba(220,38,38,0.6);
-            animation: badgePulse 2s infinite;
-        }
-        @keyframes badgePulse {
-            0%, 100% { box-shadow: 0 2px 8px rgba(220,38,38,0.6), 0 0 0 0 rgba(220,38,38,0.7); }
-            50% { box-shadow: 0 2px 8px rgba(220,38,38,0.6), 0 0 0 6px rgba(220,38,38,0); }
-        }
-
-        .role-pill {
-            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
-            color: #e2e8f0; padding: 8px 16px; border-radius: 50px; font-size: 0.85rem;
-        }
-        .stat-card { border: none; border-radius: 18px; padding: 1.4rem; position: relative; overflow: hidden; background: #fff; box-shadow: var(--shadow-soft); }
-        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--gradient-1); }
-        .stat-card.stat-warning::before { background: var(--gradient-5); }
-        .stat-card.stat-primary::before { background: var(--gradient-3); }
-        .stat-card.stat-success::before { background: var(--gradient-4); }
-        .stat-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-hover); }
-        .stat-icon { width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
-        .stat-icon-warning { background: rgba(250,112,154,0.12); color: #f5576c; }
-        .stat-icon-primary { background: rgba(79,172,254,0.12); color: #3b82f6; }
-        .stat-icon-success { background: rgba(67,233,123,0.12); color: #10b981; }
-        .main-card { border: none; border-radius: 20px; box-shadow: var(--shadow-soft); background: #fff; overflow: visible; position: relative; width: 100%; }
-        .nav-tabs-modern { border-bottom: 1px solid #e2e8f0; padding: 0 1rem; gap: 0.25rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-        .nav-tabs-modern::-webkit-scrollbar { display: none; }
-        .nav-tabs-modern .nav-link {
-            border: none !important; color: #64748b; font-weight: 600;
-            font-size: 0.9rem; padding: 1rem 1.1rem; white-space: nowrap;
-            border-radius: 0; position: relative; background: none;
-        }
-        .nav-tabs-modern .nav-link:hover { color: #1e293b; }
-        .nav-tabs-modern .nav-link.active { color: #1e293b !important; background: none; }
-        .nav-tabs-modern .nav-link.active::after {
-            content: ''; position: absolute; bottom: -1px; left: 1rem; right: 1rem;
-            height: 3px; background: var(--gradient-1); border-radius: 3px 3px 0 0;
-        }
-        .nav-tabs-modern .nav-link i { margin-right: 0.5rem; }
-        .nav-tabs-modern .nav-link .tab-badge {
-            background: #ef4444;
-            color: #fff;
-            padding: 0.15rem 0.5rem;
-            border-radius: 999px;
-            font-size: 0.68rem;
-            font-weight: 800;
-            margin-left: 0.35rem;
-            animation: pulse 1.8s infinite;
-        }
-        @keyframes pulse {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: .6; transform: scale(1.1); }
-        }
-
-        @keyframes spinRefresh {
-            from { transform: rotate(0deg); }
-            to   { transform: rotate(360deg); }
-        }
-        .fa-sync-alt.fa-spin {
-            animation: spinRefresh 0.6s linear infinite;
-        }
-
-        .mobile-tab-toggle { display: none; }
-        .mobile-tab-overlay { display: none; }
-
-        .table-modern { margin: 0; width: 100%; }
-        .table-modern thead th {
-            background: #f8fafc; color: #475569; font-size: 0.72rem;
-            font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
-            padding: 1rem 0.9rem; border-bottom: 2px solid #e2e8f0; white-space: nowrap;
-        }
-        .table-modern tbody td { padding: 1rem 0.9rem; vertical-align: middle; border-color: #f1f5f9; }
-        .table-modern tbody tr:hover { background: #f8fafc; }
-        .badge-soft { padding: 0.4rem 0.75rem; border-radius: 8px; font-weight: 600; font-size: 0.75rem; }
-        .badge-soft-warning { background: rgba(250,112,154,0.12); color: #d63384; }
-        .badge-soft-primary { background: rgba(79,172,254,0.12); color: #2563eb; }
-        .badge-soft-success { background: rgba(67,233,123,0.15); color: #059669; }
-        .badge-soft-danger  { background: rgba(220,38,38,0.12); color: #dc2626; }
-        .badge-soft-info    { background: rgba(14,165,233,0.12); color: #0284c7; }
-        .badge-soft-secondary { background: #f1f5f9; color: #475569; }
-        .form-card { border: 1px solid #eef2f7; border-radius: 16px; background: #fff; padding: 1.75rem; }
-        .form-card-header {
-            display: flex; align-items: center; gap: 0.85rem;
-            margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px dashed #e2e8f0;
-        }
-        .form-card-icon {
-            width: 48px; height: 48px; border-radius: 12px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 1.2rem; flex-shrink: 0;
-        }
-        .form-card-icon-blue { background: rgba(79,172,254,0.12); color: #2563eb; }
-        .form-card-icon-green { background: rgba(67,233,123,0.15); color: #059669; }
-        .form-card-icon-yellow { background: rgba(250,210,90,0.18); color: #ca8a04; }
-        .form-card-icon-purple { background: rgba(168,85,247,0.12); color: #9333ea; }
-        .btn-modern { border-radius: 10px; font-weight: 600; padding: 0.7rem 1.25rem; border: none; }
-        .btn-modern:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0,0,0,0.12); }
-        .form-control, .form-select { border-radius: 10px; border: 1px solid #e2e8f0; padding: 0.65rem 0.9rem; font-size: 0.9rem; }
-        .form-control:focus, .form-select:focus { border-color: #667eea; box-shadow: 0 0 0 4px rgba(102,126,234,0.10); }
-        .empty-state { text-align: center; padding: 3rem 1rem; color: #94a3b8; }
-        .empty-state i { font-size: 3rem; color: #cbd5e1; margin-bottom: 1rem; display: block; }
-        .page-title { font-weight: 800; font-size: 1.85rem; letter-spacing: -0.5px; color: #1e293b; margin: 0; }
-        .page-subtitle { color: #64748b; font-size: 0.95rem; margin: 0; }
-        .hero-banner {
-            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
-            border-radius: 20px; padding: 1.75rem 2rem; color: #fff;
-            margin-bottom: 1.75rem; position: relative; overflow: hidden;
-            box-shadow: 0 12px 30px rgba(30,41,59,0.15);
-            width: 100%;
-        }
-        .hero-banner::before {
-            content: ''; position: absolute; top: -50%; right: -10%;
-            width: 380px; height: 380px; border-radius: 50%;
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            opacity: 0.25; filter: blur(60px);
-        }
-        .hero-banner-content { position: relative; z-index: 1; }
-        .hero-badge-chef {
-            display: inline-flex; align-items: center; gap: 0.5rem;
-            background: rgba(212,175,55,0.15); border: 1px solid rgba(212,175,55,0.3);
-            color: #f9d976; padding: 0.4rem 1rem; border-radius: 50px;
-            font-size: 0.72rem; font-weight: 700;
-            text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.75rem;
-        }
-
-        .chef-devis-banner {
-            background: linear-gradient(135deg, rgba(250,210,90,0.12) 0%, rgba(250,210,90,0.03) 100%);
-            border: 1.5px dashed rgba(202, 138, 4, 0.35);
-            border-radius: 16px;
-            padding: 1.35rem 1.5rem;
-            margin-bottom: 1.5rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 1rem;
-            flex-wrap: wrap;
-        }
-        .chef-devis-banner-left { display: flex; align-items: center; gap: 1rem; }
-        .chef-devis-banner-icon {
-            width: 52px; height: 52px;
-            border-radius: 14px;
-            background: var(--gradient-5);
-            color: #fff;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 1.35rem; flex-shrink: 0;
-            box-shadow: 0 6px 16px rgba(250, 112, 154, 0.35);
-        }
-        .chef-devis-banner-title {
-            font-size: 1rem; font-weight: 800;
-            color: #1e293b; margin: 0; letter-spacing: -0.2px;
-        }
-        .chef-devis-banner-subtitle {
-            font-size: 0.83rem; color: #64748b;
-            margin: 0.15rem 0 0; font-weight: 500;
-        }
-        .btn-creer-devis {
-            background: var(--gradient-5);
-            color: #fff; border: none;
-            border-radius: 12px;
-            padding: 0.75rem 1.4rem;
-            font-weight: 700; font-size: 0.92rem;
-            display: inline-flex; align-items: center; gap: 0.5rem;
-            box-shadow: 0 8px 20px rgba(250, 112, 154, 0.35);
-            text-decoration: none; white-space: nowrap;
-        }
-        .btn-creer-devis:hover {
-            color: #fff; transform: translateY(-2px);
-            box-shadow: 0 12px 28px rgba(250, 112, 154, 0.5);
-        }
-
-        .chef-stats-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
-        .chef-stat-chip {
-            display: inline-flex; align-items: center; gap: 0.5rem;
-            padding: 0.55rem 1rem;
-            background: #f8fafc; border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            font-size: 0.82rem; font-weight: 700; color: #475569;
-        }
-        .chef-stat-chip i { font-size: 0.95rem; }
-        .chef-stat-chip.chip-warning { background: rgba(250,112,154,0.08); border-color: rgba(250,112,154,0.25); color: #d63384; }
-        .chef-stat-chip.chip-success { background: rgba(67,233,123,0.08); border-color: rgba(67,233,123,0.25); color: #059669; }
-        .chef-stat-chip.chip-info    { background: rgba(14,165,233,0.08); border-color: rgba(14,165,233,0.25); color: #0284c7; }
-
-        .bons-section {
-            background: linear-gradient(135deg, #fffbeb, #fff);
-            border: 2px solid #f59e0b;
-            border-radius: 18px;
-            overflow: hidden;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 8px 24px rgba(245, 158, 11, 0.12);
-        }
-        .bons-section-head {
-            background: linear-gradient(135deg, #fef3c7, #fde68a);
-            padding: 1.15rem 1.4rem;
-            border-bottom: 2px solid rgba(245, 158, 11, 0.3);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 1rem;
-        }
-        .bons-section-head-left { display: flex; align-items: center; gap: 1rem; }
-        .bons-section-icon {
-            width: 48px; height: 48px;
-            border-radius: 13px;
-            background: linear-gradient(135deg, #f59e0b, #ef4444);
-            color: #fff;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 1.1rem;
-            box-shadow: 0 6px 16px rgba(245, 158, 11, 0.4);
-            flex-shrink: 0;
-        }
-        .bons-section-title {
-            font-size: 1rem; font-weight: 800;
-            color: #78350f; margin: 0; letter-spacing: -0.2px;
-        }
-        .bons-section-sub {
-            font-size: 0.8rem; color: #92400e;
-            margin: 0.1rem 0 0; font-weight: 500;
-        }
-        .bons-section-count {
-            background: #fff;
-            color: #b45309;
-            padding: 0.45rem 0.95rem;
-            border-radius: 999px;
-            font-size: 0.76rem;
-            font-weight: 800;
-            border: 1.5px solid rgba(245, 158, 11, 0.4);
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-        }
-        .bons-section-count .dot-live {
-            width: 7px; height: 7px;
-            background: #ef4444; border-radius: 50%;
-            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.20);
-            animation: pulse 1.8s infinite;
-        }
-
-        .machine-info-box {
-            display: none;
-            margin-top: 0.75rem;
-            padding: 0.85rem 1rem;
-            border-radius: 12px;
-            background: linear-gradient(135deg, rgba(79,172,254,0.10) 0%, rgba(168,85,247,0.06) 100%);
-            border: 1.5px dashed rgba(79,172,254,0.35);
-            align-items: center;
-            gap: 0.85rem;
-        }
-        .machine-info-box.show { display: flex; }
-        .machine-info-icon {
-            width: 42px; height: 42px;
-            border-radius: 11px;
-            background: var(--gradient-3);
-            color: #fff;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 1.1rem; flex-shrink: 0;
-            box-shadow: 0 6px 14px rgba(79,172,254,0.35);
-        }
-        .machine-info-label {
-            font-size: 0.68rem; font-weight: 800;
-            text-transform: uppercase; letter-spacing: 0.08em;
-            color: #2563eb; margin: 0;
-        }
-        .machine-info-value {
-            font-size: 0.95rem; font-weight: 800;
-            color: #1e293b; margin: 0.1rem 0 0;
-        }
-        .machine-info-hint {
-            font-size: 0.72rem; color: #64748b;
-            margin: 0.2rem 0 0;
-        }
-
-        .attribut-option-machine {
-            color: #2563eb;
-            font-weight: 700;
-        }
-
-        .btn-refresh-hero {
-            background: rgba(255,255,255,0.15);
-            border: 1px solid rgba(255,255,255,0.25);
-            color: #fff;
-            border-radius: 10px;
-            padding: 0.7rem 1.25rem;
-            font-weight: 700;
-            font-size: 0.9rem;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            white-space: nowrap;
-        }
-        .btn-refresh-hero:hover {
-            background: rgba(255,255,255,0.25);
-            color: #fff;
-            transform: translateY(-2px);
-        }
-
-        .form-errors-box {
-            background: #fef2f2;
-            border: 1.5px solid #fecaca;
-            border-radius: 12px;
-            padding: 1rem 1.15rem;
-            margin-top: 1rem;
-            margin-bottom: 1rem;
-        }
-        .form-errors-box .errors-title {
-            color: #991b1b;
-            font-weight: 800;
-            font-size: 0.9rem;
-            margin: 0 0 0.5rem 0;
-        }
-        .form-errors-box ul {
-            margin: 0;
-            padding-left: 1.25rem;
-            color: #b91c1c;
-            font-size: 0.85rem;
-        }
-        .form-errors-box ul li { margin-bottom: 0.35rem; }
-        .form-errors-box ul li strong { color: #7f1d1d; }
-
-        /* ══════════════════════════════════════════════════════════════
-           ═══ AJOUT WEB PUSH — Styles du toggle de notifications  ═══
-           ══════════════════════════════════════════════════════════════ */
-        .push-toggle-item {
-            padding: 0.75rem 1rem;
-            background: #f8fafc;
-            border-top: 1px solid #e2e8f0;
-        }
-        .push-toggle-item .push-label {
-            font-size: 0.72rem;
-            font-weight: 800;
-            color: #1e293b;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-        }
-        .push-toggle-item .push-status {
-            font-size: 0.7rem;
-            color: #64748b;
-            margin-top: 0.15rem;
-        }
-        .push-toggle-item .push-status.is-on     { color: #059669; }
-        .push-toggle-item .push-status.is-off    { color: #64748b; }
-        .push-toggle-item .push-status.is-denied { color: #dc2626; }
-
-        #pushToggleBtn {
-            font-size: 0.75rem;
-            padding: 0.35rem 0.85rem;
-            border-radius: 999px;
-            font-weight: 700;
-            transition: all 0.25s ease;
-        }
-        #pushToggleBtn.btn-primary {
-            background: linear-gradient(135deg, #4facfe, #00f2fe);
-            border: none;
-            color: #fff;
-            box-shadow: 0 4px 12px rgba(79,172,254,0.35);
-        }
-        #pushToggleBtn.btn-outline-danger {
-            border: 1.5px solid #fecaca;
-            color: #dc2626;
-            background: #fff;
-        }
-        #pushToggleBtn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-        /* ═══ FIN AJOUT WEB PUSH ═══ */
-
-        /* ============================================================
-           RESPONSIVE MOBILE — NOTIFICATIONS
-           ============================================================ */
-        @media (max-width: 768px) {
-            .notification-bell {
-                width: 46px; height: 46px;
-                font-size: 1.15rem;
-            }
-            .notification-bell .badge {
-                font-size: 0.78rem !important;
-                min-width: 24px;
-                height: 24px;
-                padding: 0 7px !important;
-                border-width: 2.5px;
-            }
-
-            .nav-tabs-modern { display: none !important; }
-
-            .mobile-tab-toggle {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                width: 100%;
-                padding: 1rem 1.15rem;
-                background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
-                border: none;
-                border-bottom: 3px solid transparent;
-                border-image: var(--gradient-1) 1;
-                color: #fff;
-                font-weight: 700;
-                font-size: 0.92rem;
-                cursor: pointer;
-                text-align: left;
-                letter-spacing: -0.2px;
-            }
-            .mobile-tab-toggle:hover { background: linear-gradient(135deg, #0f172a, #1e293b); }
-            .mobile-tab-toggle .toggle-left {
-                display: flex; align-items: center; gap: 0.6rem;
-                overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-                flex: 1;
-                min-width: 0;
-            }
-            .mobile-tab-toggle .toggle-left i { color: #a5b4fc; flex-shrink: 0; }
-            .mobile-tab-toggle .toggle-right {
-                display: flex;
-                align-items: center;
-                gap: 0.55rem;
-                flex-shrink: 0;
-            }
-            .mobile-tab-toggle .fa-chevron-down {
-                font-size: 0.85rem;
-                color: #a5b4fc;
-                transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-                flex-shrink: 0;
-            }
-            .mobile-tab-toggle.open .fa-chevron-down {
-                transform: rotate(180deg);
-            }
-
-            .mobile-tab-toggle .global-notif-badge {
-                background: linear-gradient(135deg, #ef4444, #dc2626);
-                color: #fff;
-                padding: 0.2rem 0.6rem;
-                border-radius: 999px;
-                font-size: 0.75rem;
-                font-weight: 800;
-                min-width: 24px;
-                text-align: center;
-                animation: pulse 1.5s infinite;
-                box-shadow: 0 2px 10px rgba(220, 38, 38, 0.55);
-            }
-
-            .mobile-tab-overlay {
-                display: none;
-                position: absolute;
-                top: 100%;
-                left: 0;
-                right: 0;
-                z-index: 1050;
-                background: #fff;
-                box-shadow: 0 20px 40px rgba(15, 23, 42, 0.18), 0 8px 16px rgba(15, 23, 42, 0.08);
-                max-height: 70vh;
-                overflow-y: auto;
-                border-radius: 0 0 16px 16px;
-                border: 1px solid #e2e8f0;
-                border-top: none;
-            }
-            .mobile-tab-overlay.show {
-                display: block;
-                animation: slideDownMenu 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            }
-            @keyframes slideDownMenu {
-                from { opacity: 0; transform: translateY(-10px); }
-                to   { opacity: 1; transform: translateY(0); }
-            }
-            .mobile-tab-overlay .overlay-item {
-                display: flex;
-                align-items: center;
-                gap: 0.85rem;
-                padding: 1rem 1.15rem;
-                border: none;
-                background: none;
-                width: 100%;
-                text-align: left;
-                font-weight: 600;
-                color: #475569;
-                border-bottom: 1px solid #f1f5f9;
-                cursor: pointer;
-                font-size: 0.92rem;
-                border-left: 4px solid transparent;
-            }
-            .mobile-tab-overlay .overlay-item:last-child { border-bottom: none; }
-            .mobile-tab-overlay .overlay-item:hover { background: #f8fafc; color: #1e293b; }
-            .mobile-tab-overlay .overlay-item.active {
-                background: linear-gradient(90deg, rgba(102, 126, 234, 0.10), rgba(102, 126, 234, 0.01));
-                color: #1e293b;
-                border-left-color: #667eea;
-            }
-            .mobile-tab-overlay .overlay-item i { width: 22px; text-align: center; font-size: 1rem; flex-shrink: 0; }
-
-            .mobile-tab-overlay .overlay-item .tab-badge {
-                margin-left: auto;
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                min-width: 26px; height: 26px;
-                padding: 0 8px;
-                border-radius: 13px;
-                background: linear-gradient(135deg, #ef4444, #dc2626);
-                color: #fff;
-                font-size: 0.78rem;
-                font-weight: 800;
-                line-height: 1;
-                box-shadow: 0 2px 8px rgba(220, 38, 38, 0.4);
-                animation: pulse 1.5s infinite;
-            }
-            .mobile-tab-overlay .overlay-item span:first-of-type {
-                flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-            }
-
-            .form-card { padding: 1.15rem; }
-            .form-card-header { gap: 0.65rem; }
-            .page-title { font-size: 1.4rem; }
-            .chef-devis-banner { padding: 1rem; }
-            .chef-devis-banner-title { font-size: 0.92rem; }
-            .chef-devis-banner-subtitle { font-size: 0.78rem; }
-            .btn-creer-devis { padding: 0.65rem 1.1rem; font-size: 0.85rem; width: 100%; justify-content: center; }
-            .bons-section-head { padding: 0.9rem 1rem; }
-            .bons-section-title { font-size: 0.9rem; }
-            .bons-section-sub { font-size: 0.75rem; }
-            .hero-banner { padding: 1.25rem 1.15rem; border-radius: 18px; }
-            .hero-banner h1 { font-size: 1.25rem !important; }
-            .stat-card { padding: 1.1rem; }
-            .stat-card h3 { font-size: 1.6rem !important; }
-            .table-modern thead th, .table-modern tbody td { padding: 0.75rem 0.6rem; font-size: 0.82rem; }
-            .chef-stat-chip { padding: 0.45rem 0.8rem; font-size: 0.75rem; }
-        }
-
-        @media (max-width: 576px) {
-            .notification-dropdown {
-                position: fixed !important;
-                top: auto !important;
-                bottom: 0 !important;
-                left: 0 !important;
-                right: 0 !important;
-                width: 100vw !important;
-                max-width: 100vw !important;
-                margin: 0 !important;
-                border-radius: 20px 20px 0 0 !important;
-                max-height: 80vh;
-                overflow-y: auto;
-                padding: 0 !important;
-                transform: none !important;
-                box-shadow: 0 -10px 50px rgba(0,0,0,0.3) !important;
-            }
-            .notification-dropdown.show {
-                animation: notifSheetUp 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-            }
-            @keyframes notifSheetUp {
-                from { transform: translateY(100%); opacity: 0; }
-                to   { transform: translateY(0); opacity: 1; }
-            }
-            .notification-dropdown .dropdown-header {
-                padding: 1.1rem 1.15rem !important;
-                font-size: 0.9rem !important;
-                position: sticky;
-                top: 0;
-                background: #fff;
-                z-index: 2;
-                border-top-left-radius: 20px;
-                border-top-right-radius: 20px;
-                border-bottom: 2px solid #f1f5f9 !important;
-            }
-            .notification-dropdown .dropdown-item {
-                padding: 1rem 1.15rem !important;
-                font-size: 0.95rem !important;
-                border-radius: 0 !important;
-                margin: 0 !important;
-                border-bottom: 1px solid #f8fafc;
-            }
-            .notification-dropdown .dropdown-item .small,
-            .notification-dropdown .dropdown-item .fw-bold.text-dark.small {
-                font-size: 0.92rem !important;
-            }
-            .notification-dropdown .dropdown-item div[style*="font-size: 0.72rem"],
-            .notification-dropdown .dropdown-item div[style*="font-size: 0.75rem"] {
-                font-size: 0.82rem !important;
-            }
-            .stat-card h3 { font-size: 1.4rem !important; }
-            .form-card { padding: 1rem; }
-        }
-
-        /* ============================================================
-           TABLES → CARTES sur mobile (plus de scroll horizontal)
-           ============================================================ */
-        @media (max-width: 768px) {
-            .table-responsive {
-                overflow-x: visible !important;
-            }
-
-            .table-modern,
-            .table-modern thead,
-            .table-modern tbody,
-            .table-modern th,
-            .table-modern td,
-            .table-modern tr {
-                display: block !important;
-                width: 100% !important;
-            }
-
-            .table-modern thead {
-                display: none !important;
-            }
-
-            .table-modern tbody tr {
-                margin-bottom: 1rem !important;
-                border: 1.5px solid #e2e8f0 !important;
-                border-radius: 14px !important;
-                padding: 0.85rem 1rem !important;
-                background: #fff !important;
-                box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06) !important;
-                overflow: hidden;
-            }
-
-            .table-modern tbody td {
-                display: flex !important;
-                justify-content: space-between !important;
-                align-items: center !important;
-                gap: 0.75rem;
-                padding: 0.65rem 0 !important;
-                border: none !important;
-                border-bottom: 1px dashed #f1f5f9 !important;
-                font-size: 0.88rem !important;
-                background: transparent !important;
-                color: #1e293b;
-            }
-
-            .table-modern tbody td:last-child {
-                border-bottom: none !important;
-            }
-
-            .table-modern tbody td::before {
-                content: attr(data-label);
-                font-weight: 800;
-                color: #64748b;
-                text-transform: uppercase;
-                font-size: 0.68rem;
-                letter-spacing: 0.06em;
-                flex-shrink: 0;
-                white-space: nowrap;
-            }
-
-            .table-modern tbody td > * {
-                text-align: right;
-                word-break: break-word;
-            }
-
-            .table-modern tbody td[data-label="Action"],
-            .table-modern tbody td[data-label="Actions"],
-            .table-modern tbody td[data-label="Action Chef"],
-            .table-modern tbody td[data-label="Action Stock"] {
-                flex-direction: column !important;
-                align-items: stretch !important;
-                padding-top: 0.85rem !important;
-            }
-
-            .table-modern tbody td[data-label="Action"]::before,
-            .table-modern tbody td[data-label="Actions"]::before,
-            .table-modern tbody td[data-label="Action Chef"]::before,
-            .table-modern tbody td[data-label="Action Stock"]::before {
-                margin-bottom: 0.35rem;
-            }
-
-            .table-modern tbody td form {
-                width: 100%;
-                justify-content: stretch !important;
-            }
-
-            .table-modern tbody td form .btn,
-            .table-modern tbody td form .input-group {
-                width: 100% !important;
-                max-width: 100% !important;
-            }
-
-            .table-modern tbody td[colspan] {
-                display: block !important;
-                text-align: center !important;
-                border-bottom: none !important;
-                padding: 2rem 0.5rem !important;
-            }
-            .table-modern tbody td[colspan]::before {
-                display: none !important;
-            }
-
-            .bons-section .table-responsive .table tbody tr {
-                margin-bottom: 1rem !important;
-                border: 1.5px solid #e2e8f0 !important;
-                border-radius: 14px !important;
-                padding: 0.85rem 1rem !important;
-                background: #fff !important;
-            }
-            .bons-section .table-responsive .table tbody td {
-                display: flex !important;
-                justify-content: space-between !important;
-                align-items: center !important;
-                padding: 0.65rem 0 !important;
-                border: none !important;
-                border-bottom: 1px dashed #f1f5f9 !important;
-                font-size: 0.88rem !important;
-            }
-            .bons-section .table-responsive .table tbody td::before {
-                content: attr(data-label);
-                font-weight: 800;
-                color: #64748b;
-                text-transform: uppercase;
-                font-size: 0.68rem;
-                letter-spacing: 0.06em;
-                flex-shrink: 0;
-                margin-right: 0.5rem;
-            }
-            .bons-section .table-responsive .table tbody td[data-label="Actions"] {
-                flex-direction: column !important;
-                align-items: stretch !important;
-            }
-        }
-    </style>
-</head>
-<body>
-{% import '_macros/devis.html.twig' as devisUi %}
-
-{# Compteur global de notifications #}
-{% set totalNotifs = (reunionsDelegation is defined ? reunionsDelegation|length : 0) + (bonsChefService|default([])|length) %}
-
-{# NAVBAR #}
-<nav class="navbar navbar-expand-lg navbar-modern py-3 sticky-top">
-    <div class="container-fluid px-4">
-        <a class="navbar-brand navbar-brand-modern text-white d-flex align-items-center" href="#">
-            <img src="{{ asset('images/logo.png') }}" alt="Logo Dispromalt" style="height: 40px; width: auto; margin-right: 10px;">
-            Dispro<span class="text-primary">malt</span>
-            <span class="fw-light fs-6 text-white-50 ms-2 d-none d-lg-inline">| Espace Opérationnel</span>
-        </a>
-        <div class="d-flex align-items-center gap-3">
-
-            <div class="dropdown">
-                <button class="notification-bell {% if totalNotifs > 0 %}has-notif{% endif %}"
-                        type="button" id="notificationsMenu"
-                        data-bs-toggle="dropdown" data-bs-auto-close="outside" data-notif-open aria-expanded="false"
-                        aria-label="Notifications{% if totalNotifs > 0 %} ({{ totalNotifs }} non lues){% endif %}">
-                    <i class="fas fa-bell"></i>
-                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" data-notif-badge data-base="{{ totalNotifs }}" {% if totalNotifs == 0 %}hidden{% endif %}>{{ totalNotifs }}</span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-3 p-2 mt-3 notification-dropdown" style="width: 360px;">
-                    {% include '_notifications_section.html.twig' %}
+{% block notifications %}
                     {% if bonsChefService|default([])|length > 0 %}
                         <li class="dropdown-header fw-bold text-warning border-bottom pb-2 mb-2">
                             <i class="fas fa-hourglass-half me-2"></i>Bons à valider ({{ bonsChefService|length }})
@@ -860,75 +66,785 @@
                         </div>
                     </li>
                     {# ═══ FIN AJOUT WEB PUSH ═══ #}
-                </ul>
-            </div>
+                
+{% endblock %}
 
-            <button type="button"
-                    id="btnRefreshNavbar"
-                    class="btn btn-light btn-sm fw-bold px-3 rounded-pill"
-                    title="Actualiser la page">
-                <i class="fas fa-sync-alt me-1"></i>
-                <span class="d-none d-md-inline">Actualiser</span>
-            </button>
+{% block stylesheets %}
+<style>
+:root {
+            --gradient-1: #1F5FAF;
+            --gradient-3: #1F5FAF;
+            --gradient-4: #1D7A4C;
+            --gradient-5: #1F5FAF;
+            --shadow-soft: none;
+            --shadow-hover: none;
+        }
+        * { transition: all 0.25s ease; }
 
-            <div class="role-pill d-none d-md-inline-flex align-items-center">
-                <i class="fas fa-user-shield text-info me-2"></i>
-                <span class="fw-bold">{{ userRole }}</span>
-            </div>
-            <a href="/logout" class="btn btn-danger btn-sm fw-bold px-3 rounded-pill">
-                <i class="fas fa-sign-out-alt me-1"></i> <span class="d-none d-sm-inline">Déconnexion</span>
-            </a>
-        </div>
-    </div>
-</nav>
+        .main-wrapper {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 auto;
+            padding-left: clamp(1rem, 2.5vw, 3rem);
+            padding-right: clamp(1rem, 2.5vw, 3rem);
+        }
+
+        .navbar-modern { background: rgba(30,41,59,0.98); border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .navbar-brand-modern { font-weight: 800; font-size: 1.4rem; }
+
+        .notification-bell {
+            width: 44px; height: 44px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+            color: #fff; position: relative; font-size: 1.05rem;
+        }
+        .notification-bell:hover { background: rgba(220,38,38,0.9); }
+
+        .notification-bell.has-notif {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: rgba(239, 68, 68, 0.45);
+        }
+        @keyframes bellPulse {
+            0%, 100% { box-shadow: none; }
+            50% { box-shadow: none; }
+        }
+
+        .notification-bell .badge {
+            font-size: 0.72rem !important;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 6px !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            border: 2px solid #172033;
+            box-shadow: none;
+        }
+        @keyframes badgePulse {
+            0%, 100% { box-shadow: none; }
+            50% { box-shadow: none; }
+        }
+
+        .role-pill {
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+            color: #DCE2EB; padding: 8px 16px; border-radius: 50px; font-size: 0.85rem;
+        }
+        .stat-card { border: none; border-radius: 8px; padding: 1.4rem; position: relative; overflow: hidden; background: #fff; box-shadow: none; }
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--gradient-1); }
+        .stat-card.stat-warning::before { background: var(--gradient-5); }
+        .stat-card.stat-primary::before { background: var(--gradient-3); }
+        .stat-card.stat-success::before { background: var(--gradient-4); }
+        .stat-card:hover { box-shadow: none; }
+        .stat-icon { width: 56px; height: 56px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+        .stat-icon-warning { background: rgba(250,112,154,0.12); color: #B42318; }
+        .stat-icon-primary { background: rgba(79,172,254,0.12); color: #1F5FAF; }
+        .stat-icon-success { background: rgba(67,233,123,0.12); color: #10b981; }
+        .main-card { border: none; border-radius: 8px; box-shadow: none; background: #fff; overflow: visible; position: relative; width: 100%; }
+        .nav-tabs-modern { border-bottom: 1px solid #DCE2EB; padding: 0 1rem; gap: 0.25rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+        .nav-tabs-modern::-webkit-scrollbar { display: none; }
+        .nav-tabs-modern .nav-link {
+            border: none !important; color: #556074; font-weight: 600;
+            font-size: 0.9rem; padding: 1rem 1.1rem; white-space: nowrap;
+            border-radius: 0; position: relative; background: none;
+        }
+        .nav-tabs-modern .nav-link:hover { color: #172033; }
+        .nav-tabs-modern .nav-link.active { color: #172033 !important; background: none; }
+        .nav-tabs-modern .nav-link.active::after {
+            content: ''; position: absolute; bottom: -1px; left: 1rem; right: 1rem;
+            height: 3px; background: var(--gradient-1); border-radius: 3px 3px 0 0;
+        }
+        .nav-tabs-modern .nav-link i { margin-right: 0.5rem; }
+        .nav-tabs-modern .nav-link .tab-badge {
+            background: #ef4444;
+            color: #fff;
+            padding: 0.15rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            font-weight: 800;
+            margin-left: 0.35rem;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: .6; transform: scale(1.1); }
+        }
+
+        @keyframes spinRefresh {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
+        .fa-sync-alt.fa-spin {
+            animation: spinRefresh 0.6s linear infinite;
+        }
+
+        .mobile-tab-toggle { display: none; }
+        .mobile-tab-overlay { display: none; }
+
+        .table-modern { margin: 0; width: 100%; }
+        .table-modern thead th {
+            background: #F6F8FB; color: #475569; font-size: 0.72rem;
+            font-weight: 700; text-transform: none;
+            padding: 1rem 0.9rem; border-bottom: 2px solid #DCE2EB; white-space: nowrap;
+        }
+        .table-modern tbody td { padding: 1rem 0.9rem; vertical-align: middle; border-color: #EEF1F5; }
+        .table-modern tbody tr:hover { background: #F6F8FB; }
+        .badge-soft { padding: 0.4rem 0.75rem; border-radius: 8px; font-weight: 600; font-size: 0.75rem; }
+        .badge-soft-warning { background: rgba(250,112,154,0.12); color: #d63384; }
+        .badge-soft-primary { background: rgba(79,172,254,0.12); color: #1F5FAF; }
+        .badge-soft-success { background: rgba(67,233,123,0.15); color: #059669; }
+        .badge-soft-danger  { background: rgba(220,38,38,0.12); color: #dc2626; }
+        .badge-soft-info    { background: rgba(14,165,233,0.12); color: #1F5FAF; }
+        .badge-soft-secondary { background: #EEF1F5; color: #475569; }
+        .form-card { border: 1px solid #eef2f7; border-radius: 8px; background: #fff; padding: 1.75rem; }
+        .form-card-header {
+            display: flex; align-items: center; gap: 0.85rem;
+            margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px dashed #DCE2EB;
+        }
+        .form-card-icon {
+            width: 48px; height: 48px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; flex-shrink: 0;
+        }
+        .form-card-icon-blue { background: rgba(79,172,254,0.12); color: #1F5FAF; }
+        .form-card-icon-green { background: rgba(67,233,123,0.15); color: #059669; }
+        .form-card-icon-yellow { background: rgba(250,210,90,0.18); color: #ca8a04; }
+        .form-card-icon-purple { background: rgba(31, 95, 175,0.12); color: #174A8A; }
+        .btn-modern { border-radius: 8px; font-weight: 600; padding: 0.7rem 1.25rem; border: none; }
+        .btn-modern:hover { box-shadow: none; }
+        .form-control, .form-select { border-radius: 8px; border: 1px solid #DCE2EB; padding: 0.65rem 0.9rem; font-size: 0.9rem; }
+        .form-control:focus, .form-select:focus { border-color: #1F5FAF; box-shadow: none; }
+        .empty-state { text-align: center; padding: 3rem 1rem; color: #6B7588; }
+        .empty-state i { font-size: 3rem; color: #cbd5e1; margin-bottom: 1rem; display: block; }
+        .page-title { font-weight: 800; font-size: 1.85rem; color: #172033; margin: 0; }
+        .page-subtitle { color: #556074; font-size: 0.95rem; margin: 0; }
+        .hero-banner {
+            background: #172033;
+            border-radius: 8px; padding: 1.75rem 2rem; color: #fff;
+            margin-bottom: 1.75rem; position: relative; overflow: hidden;
+            box-shadow: none;
+            width: 100%;
+        }
+        .hero-banner::before {
+            content: ''; position: absolute; top: -50%; right: -10%;
+            width: 380px; height: 380px; border-radius: 50%;
+            background: #1F5FAF;
+            opacity: 0.25; filter: blur(60px);
+        }
+        .hero-banner-content { position: relative; z-index: 1; }
+        .hero-badge-chef {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            background: rgba(212,175,55,0.15); border: 1px solid rgba(212,175,55,0.3);
+            color: #f9d976; padding: 0.4rem 1rem; border-radius: 50px;
+            font-size: 0.72rem; font-weight: 700;
+            text-transform: none; margin-bottom: 0.75rem;
+        }
+
+        .chef-devis-banner {
+            background: rgba(250,210,90,0.12);
+            border: 1.5px dashed rgba(202, 138, 4, 0.35);
+            border-radius: 8px;
+            padding: 1.35rem 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .chef-devis-banner-left { display: flex; align-items: center; gap: 1rem; }
+        .chef-devis-banner-icon {
+            width: 52px; height: 52px;
+            border-radius: 8px;
+            background: var(--gradient-5);
+            color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.35rem; flex-shrink: 0;
+            box-shadow: none;
+        }
+        .chef-devis-banner-title {
+            font-size: 1rem; font-weight: 800;
+            color: #172033; margin: 0;
+        }
+        .chef-devis-banner-subtitle {
+            font-size: 0.83rem; color: #556074;
+            margin: 0.15rem 0 0; font-weight: 500;
+        }
+        .btn-creer-devis {
+            background: var(--gradient-5);
+            color: #fff; border: none;
+            border-radius: 8px;
+            padding: 0.75rem 1.4rem;
+            font-weight: 700; font-size: 0.92rem;
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            box-shadow: none;
+            text-decoration: none; white-space: nowrap;
+        }
+        .btn-creer-devis:hover {
+            color: #fff;
+            box-shadow: none;
+        }
+
+        .chef-stats-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+        .chef-stat-chip {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            padding: 0.55rem 1rem;
+            background: #F6F8FB; border: 1px solid #DCE2EB;
+            border-radius: 8px;
+            font-size: 0.82rem; font-weight: 700; color: #475569;
+        }
+        .chef-stat-chip i { font-size: 0.95rem; }
+        .chef-stat-chip.chip-warning { background: rgba(250,112,154,0.08); border-color: rgba(250,112,154,0.25); color: #d63384; }
+        .chef-stat-chip.chip-success { background: rgba(67,233,123,0.08); border-color: rgba(67,233,123,0.25); color: #059669; }
+        .chef-stat-chip.chip-info    { background: rgba(14,165,233,0.08); border-color: rgba(14,165,233,0.25); color: #1F5FAF; }
+
+        .bons-section {
+            background: #fffbeb;
+            border: 2px solid #f59e0b;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            box-shadow: none;
+        }
+        .bons-section-head {
+            background: #fef3c7;
+            padding: 1.15rem 1.4rem;
+            border-bottom: 2px solid rgba(245, 158, 11, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .bons-section-head-left { display: flex; align-items: center; gap: 1rem; }
+        .bons-section-icon {
+            width: 48px; height: 48px;
+            border-radius: 8px;
+            background: #f59e0b;
+            color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem;
+            box-shadow: none;
+            flex-shrink: 0;
+        }
+        .bons-section-title {
+            font-size: 1rem; font-weight: 800;
+            color: #78350f; margin: 0;
+        }
+        .bons-section-sub {
+            font-size: 0.8rem; color: #92400e;
+            margin: 0.1rem 0 0; font-weight: 500;
+        }
+        .bons-section-count {
+            background: #fff;
+            color: #b45309;
+            padding: 0.45rem 0.95rem;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 800;
+            border: 1.5px solid rgba(245, 158, 11, 0.4);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .bons-section-count .dot-live {
+            width: 7px; height: 7px;
+            background: #ef4444; border-radius: 50%;
+            box-shadow: none;
+        }
+
+        .machine-info-box {
+            display: none;
+            margin-top: 0.75rem;
+            padding: 0.85rem 1rem;
+            border-radius: 8px;
+            background: rgba(79,172,254,0.10);
+            border: 1.5px dashed rgba(79,172,254,0.35);
+            align-items: center;
+            gap: 0.85rem;
+        }
+        .machine-info-box.show { display: flex; }
+        .machine-info-icon {
+            width: 42px; height: 42px;
+            border-radius: 8px;
+            background: var(--gradient-3);
+            color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; flex-shrink: 0;
+            box-shadow: none;
+        }
+        .machine-info-label {
+            font-size: 0.68rem; font-weight: 800;
+            text-transform: none;
+            color: #1F5FAF; margin: 0;
+        }
+        .machine-info-value {
+            font-size: 0.95rem; font-weight: 800;
+            color: #172033; margin: 0.1rem 0 0;
+        }
+        .machine-info-hint {
+            font-size: 0.72rem; color: #556074;
+            margin: 0.2rem 0 0;
+        }
+
+        .attribut-option-machine {
+            color: #1F5FAF;
+            font-weight: 700;
+        }
+
+        .btn-refresh-hero {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.25);
+            color: #fff;
+            border-radius: 8px;
+            padding: 0.7rem 1.25rem;
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            white-space: nowrap;
+        }
+        .btn-refresh-hero:hover {
+            background: rgba(255,255,255,0.25);
+            color: #fff;
+        }
+
+        .form-errors-box {
+            background: #fef2f2;
+            border: 1.5px solid #fecaca;
+            border-radius: 8px;
+            padding: 1rem 1.15rem;
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+        }
+        .form-errors-box .errors-title {
+            color: #991b1b;
+            font-weight: 800;
+            font-size: 0.9rem;
+            margin: 0 0 0.5rem 0;
+        }
+        .form-errors-box ul {
+            margin: 0;
+            padding-left: 1.25rem;
+            color: #b91c1c;
+            font-size: 0.85rem;
+        }
+        .form-errors-box ul li { margin-bottom: 0.35rem; }
+        .form-errors-box ul li strong { color: #7f1d1d; }
+
+        .push-toggle-item {
+            padding: 0.75rem 1rem;
+            background: #F6F8FB;
+            border-top: 1px solid #DCE2EB;
+        }
+        .push-toggle-item .push-label {
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: #172033;
+            text-transform: none;
+        }
+        .push-toggle-item .push-status {
+            font-size: 0.7rem;
+            color: #556074;
+            margin-top: 0.15rem;
+        }
+        .push-toggle-item .push-status.is-on     { color: #059669; }
+        .push-toggle-item .push-status.is-off    { color: #556074; }
+        .push-toggle-item .push-status.is-denied { color: #dc2626; }
+
+        #pushToggleBtn {
+            font-size: 0.75rem;
+            padding: 0.35rem 0.85rem;
+            border-radius: 999px;
+            font-weight: 700;
+            transition: all 0.25s ease;
+        }
+        #pushToggleBtn.btn-primary {
+            background: #1F5FAF;
+            border: none;
+            color: #fff;
+            box-shadow: none;
+        }
+        #pushToggleBtn.btn-outline-danger {
+            border: 1.5px solid #fecaca;
+            color: #dc2626;
+            background: #fff;
+        }
+        #pushToggleBtn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 768px) {
+            .notification-bell {
+                width: 46px; height: 46px;
+                font-size: 1.15rem;
+            }
+            .notification-bell .badge {
+                font-size: 0.78rem !important;
+                min-width: 24px;
+                height: 24px;
+                padding: 0 7px !important;
+                border-width: 2.5px;
+            }
+
+            .nav-tabs-modern { display: none !important; }
+
+            .mobile-tab-toggle {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                width: 100%;
+                padding: 1rem 1.15rem;
+                background: #172033;
+                border: none;
+                border-bottom: 3px solid transparent;
+                border-image: var(--gradient-1) 1;
+                color: #fff;
+                font-weight: 700;
+                font-size: 0.92rem;
+                cursor: pointer;
+                text-align: left;
+            }
+            .mobile-tab-toggle:hover { background: #172033; }
+            .mobile-tab-toggle .toggle-left {
+                display: flex; align-items: center; gap: 0.6rem;
+                overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                flex: 1;
+                min-width: 0;
+            }
+            .mobile-tab-toggle .toggle-left i { color: #A9C3E6; flex-shrink: 0; }
+            .mobile-tab-toggle .toggle-right {
+                display: flex;
+                align-items: center;
+                gap: 0.55rem;
+                flex-shrink: 0;
+            }
+            .mobile-tab-toggle .fa-chevron-down {
+                font-size: 0.85rem;
+                color: #A9C3E6;
+                transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                flex-shrink: 0;
+            }
+            .mobile-tab-toggle.open .fa-chevron-down {
+                transform: rotate(180deg);
+            }
+
+            .mobile-tab-toggle .global-notif-badge {
+                background: #ef4444;
+                color: #fff;
+                padding: 0.2rem 0.6rem;
+                border-radius: 999px;
+                font-size: 0.75rem;
+                font-weight: 800;
+                min-width: 24px;
+                text-align: center;
+                box-shadow: none;
+            }
+
+            .mobile-tab-overlay {
+                display: none;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                z-index: 1050;
+                background: #fff;
+                box-shadow: none;
+                max-height: 70vh;
+                overflow-y: auto;
+                border-radius: 0 0 8px 8px;
+                border: 1px solid #DCE2EB;
+                border-top: none;
+            }
+            .mobile-tab-overlay.show {
+                display: block;
+                animation: slideDownMenu 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+            @keyframes slideDownMenu {
+                from { opacity: 0; transform: translateY(-10px); }
+                to   { opacity: 1; transform: translateY(0); }
+            }
+            .mobile-tab-overlay .overlay-item {
+                display: flex;
+                align-items: center;
+                gap: 0.85rem;
+                padding: 1rem 1.15rem;
+                border: none;
+                background: none;
+                width: 100%;
+                text-align: left;
+                font-weight: 600;
+                color: #475569;
+                border-bottom: 1px solid #EEF1F5;
+                cursor: pointer;
+                font-size: 0.92rem;
+                border-left: 4px solid transparent;
+            }
+            .mobile-tab-overlay .overlay-item:last-child { border-bottom: none; }
+            .mobile-tab-overlay .overlay-item:hover { background: #F6F8FB; color: #172033; }
+            .mobile-tab-overlay .overlay-item.active {
+                background: rgba(102, 126, 234, 0.10);
+                color: #172033;
+                border-left-color: #1F5FAF;
+            }
+            .mobile-tab-overlay .overlay-item i { width: 22px; text-align: center; font-size: 1rem; flex-shrink: 0; }
+
+            .mobile-tab-overlay .overlay-item .tab-badge {
+                margin-left: auto;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 26px; height: 26px;
+                padding: 0 8px;
+                border-radius: 8px;
+                background: #ef4444;
+                color: #fff;
+                font-size: 0.78rem;
+                font-weight: 800;
+                line-height: 1;
+                box-shadow: none;
+            }
+            .mobile-tab-overlay .overlay-item span:first-of-type {
+                flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+            }
+
+            .form-card { padding: 1.15rem; }
+            .form-card-header { gap: 0.65rem; }
+            .page-title { font-size: 1.4rem; }
+            .chef-devis-banner { padding: 1rem; }
+            .chef-devis-banner-title { font-size: 0.92rem; }
+            .chef-devis-banner-subtitle { font-size: 0.78rem; }
+            .btn-creer-devis { padding: 0.65rem 1.1rem; font-size: 0.85rem; width: 100%; justify-content: center; }
+            .bons-section-head { padding: 0.9rem 1rem; }
+            .bons-section-title { font-size: 0.9rem; }
+            .bons-section-sub { font-size: 0.75rem; }
+            .hero-banner { padding: 1.25rem 1.15rem; border-radius: 8px; }
+            .hero-banner h1 { font-size: 1.25rem !important; }
+            .stat-card { padding: 1.1rem; }
+            .stat-card h3 { font-size: 1.6rem !important; }
+            .table-modern thead th, .table-modern tbody td { padding: 0.75rem 0.6rem; font-size: 0.82rem; }
+            .chef-stat-chip { padding: 0.45rem 0.8rem; font-size: 0.75rem; }
+        }
+
+        @media (max-width: 576px) {
+            .notification-dropdown {
+                position: fixed !important;
+                top: auto !important;
+                bottom: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                width: 100vw !important;
+                max-width: 100vw !important;
+                margin: 0 !important;
+                border-radius: 8px 8px 0 0 !important;
+                max-height: 80vh;
+                overflow-y: auto;
+                padding: 0 !important;
+                transform: none !important;
+                box-shadow: none;
+            }
+            .notification-dropdown.show {
+                animation: notifSheetUp 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+            @keyframes notifSheetUp {
+                from { transform: translateY(100%); opacity: 0; }
+                to   { transform: translateY(0); opacity: 1; }
+            }
+            .notification-dropdown .dropdown-header {
+                padding: 1.1rem 1.15rem !important;
+                font-size: 0.9rem !important;
+                position: sticky;
+                top: 0;
+                background: #fff;
+                z-index: 2;
+                border-top-left-radius: 8px;
+                border-top-right-radius: 8px;
+                border-bottom: 2px solid #EEF1F5 !important;
+            }
+            .notification-dropdown .dropdown-item {
+                padding: 1rem 1.15rem !important;
+                font-size: 0.95rem !important;
+                border-radius: 0 !important;
+                margin: 0 !important;
+                border-bottom: 1px solid #F6F8FB;
+            }
+            .notification-dropdown .dropdown-item .small,
+            .notification-dropdown .dropdown-item .fw-bold.text-dark.small {
+                font-size: 0.92rem !important;
+            }
+            .notification-dropdown .dropdown-item div[style*="font-size: 0.72rem"],
+            .notification-dropdown .dropdown-item div[style*="font-size: 0.75rem"] {
+                font-size: 0.82rem !important;
+            }
+            .stat-card h3 { font-size: 1.4rem !important; }
+            .form-card { padding: 1rem; }
+        }
+
+        @media (max-width: 768px) {
+            .table-responsive {
+                overflow-x: visible !important;
+            }
+
+            .table-modern,
+            .table-modern thead,
+            .table-modern tbody,
+            .table-modern th,
+            .table-modern td,
+            .table-modern tr {
+                display: block !important;
+                width: 100% !important;
+            }
+
+            .table-modern thead {
+                display: none !important;
+            }
+
+            .table-modern tbody tr {
+                margin-bottom: 1rem !important;
+                border: 1.5px solid #DCE2EB !important;
+                border-radius: 8px !important;
+                padding: 0.85rem 1rem !important;
+                background: #fff !important;
+                box-shadow: none;
+                overflow: hidden;
+            }
+
+            .table-modern tbody td {
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+                gap: 0.75rem;
+                padding: 0.65rem 0 !important;
+                border: none !important;
+                border-bottom: 1px dashed #EEF1F5 !important;
+                font-size: 0.88rem !important;
+                background: transparent !important;
+                color: #172033;
+            }
+
+            .table-modern tbody td:last-child {
+                border-bottom: none !important;
+            }
+
+            .table-modern tbody td::before {
+                content: attr(data-label);
+                font-weight: 800;
+                color: #556074;
+                text-transform: none;
+                font-size: 0.68rem;
+                flex-shrink: 0;
+                white-space: nowrap;
+            }
+
+            .table-modern tbody td > * {
+                text-align: right;
+                word-break: break-word;
+            }
+
+            .table-modern tbody td[data-label="Action"],
+            .table-modern tbody td[data-label="Actions"],
+            .table-modern tbody td[data-label="Action Chef"],
+            .table-modern tbody td[data-label="Action Stock"] {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                padding-top: 0.85rem !important;
+            }
+
+            .table-modern tbody td[data-label="Action"]::before,
+            .table-modern tbody td[data-label="Actions"]::before,
+            .table-modern tbody td[data-label="Action Chef"]::before,
+            .table-modern tbody td[data-label="Action Stock"]::before {
+                margin-bottom: 0.35rem;
+            }
+
+            .table-modern tbody td form {
+                width: 100%;
+                justify-content: stretch !important;
+            }
+
+            .table-modern tbody td form .btn,
+            .table-modern tbody td form .input-group {
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+
+            .table-modern tbody td[colspan] {
+                display: block !important;
+                text-align: center !important;
+                border-bottom: none !important;
+                padding: 2rem 0.5rem !important;
+            }
+            .table-modern tbody td[colspan]::before {
+                display: none !important;
+            }
+
+            .bons-section .table-responsive .table tbody tr {
+                margin-bottom: 1rem !important;
+                border: 1.5px solid #DCE2EB !important;
+                border-radius: 8px !important;
+                padding: 0.85rem 1rem !important;
+                background: #fff !important;
+            }
+            .bons-section .table-responsive .table tbody td {
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+                padding: 0.65rem 0 !important;
+                border: none !important;
+                border-bottom: 1px dashed #EEF1F5 !important;
+                font-size: 0.88rem !important;
+            }
+            .bons-section .table-responsive .table tbody td::before {
+                content: attr(data-label);
+                font-weight: 800;
+                color: #556074;
+                text-transform: none;
+                font-size: 0.68rem;
+                flex-shrink: 0;
+                margin-right: 0.5rem;
+            }
+            .bons-section .table-responsive .table tbody td[data-label="Actions"] {
+                flex-direction: column !important;
+                align-items: stretch !important;
+            }
+        }
+</style>
+{% endblock %}
+
+{% block main_content %}
+{% import '_macros/devis.html.twig' as devisUi %}
+
+{# Compteur global de notifications #}
+{% set totalNotifs = (reunionsDelegation is defined ? reunionsDelegation|length : 0) + (bonsChefService|default([])|length) %}
+
+{# NAVBAR #}
+
 
 {# MAIN CONTAINER #}
 <div class="main-wrapper py-4">
 
     {# HERO BANNER CHEF DE SERVICE #}
     {% if isChefService|default(false) %}
-    <div class="hero-banner">
-        <div class="hero-banner-content d-flex justify-content-between align-items-center flex-wrap gap-3">
-            <div>
-                <div class="hero-badge-chef">
-                    <i class="fas fa-user-tie"></i>
-                    Chef de service
-                </div>
-                <h1 class="fw-bold mb-1" style="font-size: 1.7rem; letter-spacing: -0.5px;">
-                    Espace de supervision — {{ app.user.service ? app.user.service.nom : 'Service' }}
-                </h1>
-                <p class="mb-0" style="color: rgba(255,255,255,0.75); font-size: 0.92rem;">
-                    Validez les demandes de votre équipe et suivez les devis émis par vos collaborateurs.
-                </p>
-            </div>
-
-            <button type="button"
-                    id="btnRefreshHeader"
-                    class="btn-refresh-hero">
-                <i class="fas fa-sync-alt"></i>
-                Actualiser
-            </button>
+    <div class="pg-entete">
+        <div>
+            <h1>Mon service : {{ app.user.service ? app.user.service.nom : 'Service' }}</h1>
+            <p>Chef de service : validez les demandes de votre équipe et suivez les devis émis par vos collaborateurs.</p>
         </div>
     </div>
     {% else %}
-    <div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="pg-entete">
         <div>
-            <h1 class="page-title">Espace de Gestion des Flux</h1>
-            <p class="page-subtitle">Créez vos demandes, rédigez vos devis et traitez les autorisations logistiques.</p>
+            <h1>Mon espace</h1>
+            <p>Créez vos demandes, rédigez vos devis et traitez les autorisations logistiques.</p>
         </div>
-
-        <button type="button"
-                id="btnRefreshHeader"
-                class="btn btn-modern btn-primary shadow-sm">
-            <i class="fas fa-sync-alt me-2"></i>Actualiser
-        </button>
     </div>
     {% endif %}
 
     {# Flash Messages #}
     {% for label, messages in app.flashes %}
         {% for message in messages %}
-            <div class="alert alert-{{ label == 'danger' ? 'danger' : (label == 'warning' ? 'warning' : 'success') }} alert-dismissible fade show shadow-sm mb-4 border-0 rounded-3" role="alert">
+            <div class="alert alert-{{ label == 'danger' ? 'danger' : (label == 'warning' ? 'warning' : 'success') }} alert-dismissible fade show  mb-4 border-0 rounded-3" role="alert">
                 <i class="fas {{ label == 'danger' ? 'fa-exclamation-triangle' : (label == 'warning' ? 'fa-info-circle' : 'fa-check-circle') }} me-2"></i> {{ message }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
             </div>
@@ -941,7 +857,7 @@
             <div class="stat-card stat-warning">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">
+                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">
                             {% if isChefService|default(false) %}Demandes à valider{% else %}Demandes en attente{% endif %}
                         </h6>
                         <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ stats.demandes_attente|default(0) }}</h3>
@@ -954,7 +870,7 @@
             <div class="stat-card stat-primary">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Bons à signer</h6>
+                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Bons à signer</h6>
                         <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ stats.bons_a_valider|default(0) }}</h3>
                     </div>
                     <div class="stat-icon stat-icon-primary"><i class="fas fa-pen-nib"></i></div>
@@ -965,7 +881,7 @@
             <div class="stat-card stat-success">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Bons validés Guérite</h6>
+                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Bons validés Guérite</h6>
                         <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ stats.bons_guerite|default(0) }}</h3>
                     </div>
                     <div class="stat-icon stat-icon-success"><i class="fas fa-shield-alt"></i></div>
@@ -1159,10 +1075,10 @@
                                                         <input type="number" step="0.01" name="nouveau_montant" class="form-control text-end fw-bold text-primary" value="{{ devis.montant }}">
                                                         <span class="input-group-text bg-light small fw-bold" style="font-size: 0.7rem;">{{ devis.devise }}</span>
                                                     </div>
-                                                    <button type="submit" class="btn btn-sm btn-success fw-bold rounded-pill px-3">
+                                                    <button type="submit" class="btn btn-sm btn-success fw-bold  px-3">
                                                         <i class="fas fa-check me-1"></i> Transmettre
                                                     </button>
-                                                    <button type="button" class="btn btn-sm btn-outline-danger fw-bold rounded-pill px-3"
+                                                    <button type="button" class="btn btn-sm btn-outline-danger fw-bold  px-3"
                                                             data-bs-toggle="modal" data-bs-target="#rejetDevisChef"
                                                             data-url="{{ path('app_chef_service_rejeter_devis', {'id': devis.id}) }}"
                                                             data-libelle="Devis #{{ devis.id }} — {{ devis.entete }}">
@@ -1237,14 +1153,14 @@
 
                             <div class="table-responsive">
                                 <table class="table mb-0" style="font-size: 0.9rem;">
-                                    <thead style="background: #f8fafc;">
+                                    <thead style="background: #F6F8FB;">
                                         <tr>
-                                            <th style="padding:1rem;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#475569;border-bottom:2px solid #e2e8f0;">ID</th>
-                                            <th style="padding:1rem;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#475569;border-bottom:2px solid #e2e8f0;">Employé</th>
-                                            <th style="padding:1rem;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#475569;border-bottom:2px solid #e2e8f0;">Département</th>
-                                            <th style="padding:1rem;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#475569;border-bottom:2px solid #e2e8f0;">Motif</th>
-                                            <th style="padding:1rem;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#475569;border-bottom:2px solid #e2e8f0;">Date</th>
-                                            <th style="padding:1rem;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#475569;border-bottom:2px solid #e2e8f0;" class="text-center">Actions</th>
+                                            <th style="padding:1rem;font-size:.72rem;font-weight:800;text-transform: none;color:#475569;border-bottom:2px solid #DCE2EB;">ID</th>
+                                            <th style="padding:1rem;font-size:.72rem;font-weight:800;text-transform: none;color:#475569;border-bottom:2px solid #DCE2EB;">Employé</th>
+                                            <th style="padding:1rem;font-size:.72rem;font-weight:800;text-transform: none;color:#475569;border-bottom:2px solid #DCE2EB;">Département</th>
+                                            <th style="padding:1rem;font-size:.72rem;font-weight:800;text-transform: none;color:#475569;border-bottom:2px solid #DCE2EB;">Motif</th>
+                                            <th style="padding:1rem;font-size:.72rem;font-weight:800;text-transform: none;color:#475569;border-bottom:2px solid #DCE2EB;">Date</th>
+                                            <th style="padding:1rem;font-size:.72rem;font-weight:800;text-transform: none;color:#475569;border-bottom:2px solid #DCE2EB;" class="text-center">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1252,7 +1168,7 @@
                                             <tr>
                                                 <td data-label="ID" class="fw-bold">#{{ bon.id }}</td>
                                                 <td data-label="Employé">
-                                                    <span class="badge" style="background:#e0e7ff;color:#3730a3;padding:.4rem .75rem;border-radius:8px;font-weight:600;">
+                                                    <span class="badge" style="background:#E7EFF9;color:#174A8A;padding:.4rem .75rem;border-radius:8px;font-weight:600;">
                                                         <i class="fas fa-user me-1"></i>{{ bon.nomEmploye }}
                                                     </span>
                                                 </td>
@@ -1275,7 +1191,7 @@
                                                               onsubmit="return confirm('Valider ce bon de sortie ?\n\nIl sera transmis au coordonnateur.');">
                                                             <button type="submit"
                                                                     class="btn btn-sm fw-bold"
-                                                                    style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;border-radius:8px;padding:.5rem 1rem;font-size:.78rem;box-shadow:0 4px 12px rgba(16,185,129,.3);">
+                                                                    style="background:#10b981;color:#fff;border:none;border-radius:8px;padding:.5rem 1rem;font-size:.78rem;box-shadow: none;">
                                                                 <i class="fas fa-check me-1"></i>Valider
                                                             </button>
                                                         </form>
@@ -1310,9 +1226,9 @@
                 {# MODAL : Motif de rejet #}
                 <div class="modal fade" id="modalRejetBonChef" tabindex="-1">
                     <div class="modal-dialog modal-dialog-centered">
-                        <div class="modal-content" style="border:none;border-radius:18px;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.25);">
+                        <div class="modal-content" style="border:none;border-radius:8px;overflow:hidden;box-shadow: none;">
 
-                            <div class="modal-header" style="background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;border:none;padding:1.25rem 1.5rem;">
+                            <div class="modal-header" style="background:#ef4444;color:#fff;border:none;padding:1.25rem 1.5rem;">
                                 <h5 class="modal-title fw-bold mb-0">
                                     <i class="fas fa-ban me-2"></i>Rejeter le bon
                                 </h5>
@@ -1337,7 +1253,7 @@
                                               rows="3"
                                               required
                                               placeholder="Expliquez pourquoi ce bon est rejeté…"
-                                              style="border:1.5px solid #e2e8f0;border-radius:10px;font-size:.9rem;"></textarea>
+                                              style="border:1.5px solid #DCE2EB;border-radius:8px;font-size:.9rem;"></textarea>
 
                                     <small class="text-muted d-block mt-2" style="font-size:.78rem;">
                                         <i class="fas fa-info-circle me-1"></i>
@@ -1346,12 +1262,12 @@
                                 </div>
 
                                 <div class="modal-footer border-0 p-4 pt-0 gap-2">
-                                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">
+                                    <button type="button" class="btn btn-outline-secondary  px-4" data-bs-dismiss="modal">
                                         Annuler
                                     </button>
                                     <button type="submit"
-                                            class="btn fw-bold rounded-pill px-4"
-                                            style="background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;border:none;">
+                                            class="btn fw-bold  px-4"
+                                            style="background:#ef4444;color:#fff;border:none;">
                                         <i class="fas fa-ban me-1"></i>Confirmer le rejet
                                     </button>
                                 </div>
@@ -1582,10 +1498,10 @@
                                             <td data-label="Action Chef" class="text-center">
                                                 {% if d.statut == 'En attente' %}
                                                     <form action="{{ path('app_chef_service_traiter', {'id': d.id}) }}" method="POST" class="d-inline-flex gap-1">
-                                                        <button type="submit" name="action" value="valider" class="btn btn-sm btn-success fw-bold rounded-pill px-3">
+                                                        <button type="submit" name="action" value="valider" class="btn btn-sm btn-success fw-bold  px-3">
                                                             <i class="fas fa-check me-1"></i> Valider
                                                         </button>
-                                                        <button type="submit" name="action" value="rejeter" class="btn btn-sm btn-outline-danger rounded-pill px-2"
+                                                        <button type="submit" name="action" value="rejeter" class="btn btn-sm btn-outline-danger  px-2"
                                                                 onclick="return confirm('Rejeter cette demande ?');">
                                                             <i class="fas fa-times"></i>
                                                         </button>
@@ -1598,7 +1514,7 @@
                                         {% if is_granted('ROLE_STOCK') %}
                                             <td data-label="Action Stock" class="text-center">
                                                 <form action="{{ path('app_demande_livrer', {'id': d.id}) }}" method="POST" class="d-inline">
-                                                    <button class="btn btn-sm btn-success fw-bold rounded-pill px-3">
+                                                    <button class="btn btn-sm btn-success fw-bold  px-3">
                                                         <i class="fas fa-truck me-1"></i> Livrer
                                                     </button>
                                                 </form>
@@ -1654,7 +1570,7 @@
                                         {% if is_granted('ROLE_COORDON') %}
                                             <td data-label="Action" class="text-center">
                                                 <form action="{{ path('app_bon_valider', {'id': b.id}) }}" method="POST" class="d-inline">
-                                                    <button class="btn btn-sm btn-success fw-bold rounded-pill px-3">
+                                                    <button class="btn btn-sm btn-success fw-bold  px-3">
                                                         <i class="fas fa-pen-fancy me-1"></i> Signer
                                                     </button>
                                                 </form>
@@ -1683,7 +1599,7 @@
                     <div class="row justify-content-center">
                         <div class="col-lg-10">
 
-                            <div class="form-card mb-4" style="background: linear-gradient(135deg, rgba(250,210,90,0.08) 0%, rgba(250,210,90,0.02) 100%);">
+                            <div class="form-card mb-4" style="background: rgba(250,210,90,0.08);">
                                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
                                     <div class="d-flex align-items-center gap-3">
                                         <div class="form-card-icon form-card-icon-yellow">
@@ -1982,7 +1898,9 @@
 </div>
 
 {# SCRIPTS #}
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+{% endblock %}
+
+{% block javascripts %}
 <script>
     document.addEventListener("DOMContentLoaded", function() {
 
@@ -2541,6 +2459,4 @@
 </script>
 {% endif %}
 <script src="{{ asset_v('js/liste-paginee.js') }}"></script>
-{% include '_notifications.html.twig' with { floating_bell: false, push_button: false } %}
-</body>
-</html>
+{% endblock %}
