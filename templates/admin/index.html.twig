@@ -1,43 +1,25 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Panneau de Contrôle Général - Administration</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+{% extends 'base.html.twig' %}
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <style>
-        :root {
-            --dg-primary: #1e293b;
+{% block title %}Administration{% endblock %}
+
+{% block fil %}Administration <span class="pg-sep">/</span> <strong>Tableau de bord</strong>{% endblock %}
+
+{% block stylesheets %}
+<style>
+:root {
+            --dg-primary: #172033;
             --dg-accent: #dc2626;
-            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            --gradient-2: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            --gradient-3: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            --gradient-4: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-            --gradient-5: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-            --gradient-purple: linear-gradient(135deg, #a855f7 0%, #6366f1 100%);
-            --shadow-soft: 0 4px 20px rgba(0,0,0,0.06);
-            --shadow-hover: 0 12px 30px rgba(0,0,0,0.10);
+            --gradient-1: #1F5FAF;
+            --gradient-2: #1F5FAF;
+            --gradient-3: #1F5FAF;
+            --gradient-4: #1D7A4C;
+            --gradient-5: #1F5FAF;
+            --gradient-purple: #1F5FAF;
+            --shadow-soft: none;
+            --shadow-hover: none;
         }
 
         * { transition: background-color 0.25s ease, color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease; }
-
-        html, body {
-            width: 100%;
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background: #f0f2f7;
-            background-image:
-                radial-gradient(at 0% 0%, rgba(102, 126, 234, 0.08) 0px, transparent 50%),
-                radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.06) 0px, transparent 50%);
-            overflow-y: auto;
-        }
 
         .full-width-container {
             width: 100%;
@@ -51,14 +33,13 @@
 
         .navbar-modern {
             background: rgba(30, 41, 59, 0.98);
-            backdrop-filter: blur(12px);
             border-bottom: 1px solid rgba(255,255,255,0.06);
         }
-        .navbar-brand-modern { font-weight: 800; font-size: 1.4rem; letter-spacing: -0.5px; }
+        .navbar-brand-modern { font-weight: 800; font-size: 1.4rem; }
         .role-pill {
             background: rgba(255,255,255,0.08);
             border: 1px solid rgba(255,255,255,0.12);
-            color: #e2e8f0;
+            color: #DCE2EB;
             padding: 8px 16px;
             border-radius: 50px;
             font-size: 0.85rem;
@@ -66,12 +47,12 @@
 
         .stat-card {
             border: none;
-            border-radius: 18px;
+            border-radius: 8px;
             padding: 1.4rem;
             position: relative;
             overflow: hidden;
             background: #fff;
-            box-shadow: var(--shadow-soft);
+            box-shadow: none;
         }
         .stat-card::before {
             content: '';
@@ -85,34 +66,34 @@
         .stat-card.stat-purple::before { background: var(--gradient-purple); }
         .stat-card.stat-warning::before { background: var(--gradient-5); }
         .stat-card.stat-info::before { background: var(--gradient-2); }
-        .stat-card.stat-danger::before { background: linear-gradient(135deg, #dc2626, #f5576c); }
-        .stat-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-hover); }
+        .stat-card.stat-danger::before { background: #dc2626; }
+        .stat-card:hover { box-shadow: none; }
 
         .stat-icon {
             width: 56px; height: 56px;
-            border-radius: 14px;
+            border-radius: 8px;
             display: flex; align-items: center; justify-content: center;
             font-size: 1.5rem;
             flex-shrink: 0;
         }
-        .stat-icon-primary { background: rgba(79, 172, 254, 0.12); color: #3b82f6; }
+        .stat-icon-primary { background: rgba(79, 172, 254, 0.12); color: #1F5FAF; }
         .stat-icon-success { background: rgba(67, 233, 123, 0.12); color: #10b981; }
-        .stat-icon-purple  { background: rgba(168, 85, 247, 0.12); color: #9333ea; }
-        .stat-icon-warning { background: rgba(250, 112, 154, 0.12); color: #f5576c; }
+        .stat-icon-purple  { background: rgba(31, 95, 175, 0.12); color: #174A8A; }
+        .stat-icon-warning { background: rgba(250, 112, 154, 0.12); color: #B42318; }
         .stat-icon-info    { background: rgba(240, 147, 251, 0.12); color: #d946ef; }
         .stat-icon-danger  { background: rgba(220, 38, 38, 0.12); color: #dc2626; }
 
         .main-card {
             border: none;
-            border-radius: 20px;
-            box-shadow: var(--shadow-soft);
+            border-radius: 8px;
+            box-shadow: none;
             background: #fff;
             overflow: hidden;
             width: 100%;
         }
 
         .nav-tabs-modern {
-            border-bottom: 1px solid #e2e8f0;
+            border-bottom: 1px solid #DCE2EB;
             padding: 0.5rem 1rem;
             gap: 0.35rem;
             flex-wrap: wrap !important;
@@ -122,21 +103,21 @@
         .nav-tabs-modern .nav-item { flex: 0 1 auto; }
         .nav-tabs-modern .nav-link {
             border: 1px solid transparent !important;
-            color: #64748b;
+            color: #556074;
             font-weight: 600;
             font-size: 0.9rem;
             padding: 0.65rem 1rem;
             white-space: nowrap;
-            border-radius: 10px;
+            border-radius: 8px;
             position: relative;
-            background: #f8fafc;
+            background: #F6F8FB;
             margin: 2px;
         }
         .nav-tabs-modern .nav-link:hover { color: var(--dg-primary); background: #eef2f7; }
         .nav-tabs-modern .nav-link.active {
             color: #fff !important;
             background: var(--gradient-1) !important;
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.35);
+            box-shadow: none;
         }
         .nav-tabs-modern .nav-link.active::after { display: none; }
         .nav-tabs-modern .nav-link i { margin-right: 0.5rem; }
@@ -144,27 +125,26 @@
         @media (max-width: 575.98px) {
             .nav-tabs-modern { flex-direction: column; gap: 0.4rem; padding: 0.75rem; }
             .nav-tabs-modern .nav-item { width: 100%; }
-            .nav-tabs-modern .nav-link { width: 100%; text-align: left; border-radius: 10px; }
+            .nav-tabs-modern .nav-link { width: 100%; text-align: left; border-radius: 8px; }
         }
 
         .table-modern { margin: 0; }
         .table-modern thead th {
-            background: #f8fafc;
+            background: #F6F8FB;
             color: #475569;
             font-size: 0.72rem;
             font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
+            text-transform: none;
             padding: 1rem 0.9rem;
-            border-bottom: 2px solid #e2e8f0;
+            border-bottom: 2px solid #DCE2EB;
             white-space: nowrap;
         }
         .table-modern tbody td {
             padding: 1rem 0.9rem;
             vertical-align: middle;
-            border-color: #f1f5f9;
+            border-color: #EEF1F5;
         }
-        .table-modern tbody tr:hover { background: #f8fafc; }
+        .table-modern tbody tr:hover { background: #F6F8FB; }
 
         .badge-soft {
             padding: 0.4rem 0.75rem;
@@ -173,17 +153,17 @@
             font-size: 0.75rem;
         }
         .badge-soft-warning { background: rgba(250, 112, 154, 0.12); color: #d63384; }
-        .badge-soft-primary { background: rgba(79, 172, 254, 0.12); color: #2563eb; }
+        .badge-soft-primary { background: rgba(79, 172, 254, 0.12); color: #1F5FAF; }
         .badge-soft-success { background: rgba(67, 233, 123, 0.15); color: #059669; }
         .badge-soft-danger  { background: rgba(220, 38, 38, 0.12); color: #dc2626; }
-        .badge-soft-info    { background: rgba(14, 165, 233, 0.12); color: #0284c7; }
-        .badge-soft-secondary { background: #f1f5f9; color: #475569; }
-        .badge-soft-purple  { background: rgba(168, 85, 247, 0.12); color: #9333ea; }
+        .badge-soft-info    { background: rgba(14, 165, 233, 0.12); color: #1F5FAF; }
+        .badge-soft-secondary { background: #EEF1F5; color: #475569; }
+        .badge-soft-purple  { background: rgba(31, 95, 175, 0.12); color: #174A8A; }
         .badge-soft-gold    { background: rgba(212, 175, 55, 0.15); color: #8b6508; }
 
         .form-card {
             border: none;
-            border-radius: 16px;
+            border-radius: 8px;
             background: #fff;
             border: 1px solid #eef2f7;
             padding: 1.75rem;
@@ -194,41 +174,41 @@
             gap: 0.85rem;
             margin-bottom: 1.5rem;
             padding-bottom: 1rem;
-            border-bottom: 1px dashed #e2e8f0;
+            border-bottom: 1px dashed #DCE2EB;
         }
         .form-card-icon {
             width: 48px; height: 48px;
-            border-radius: 12px;
+            border-radius: 8px;
             display: flex; align-items: center; justify-content: center;
             font-size: 1.2rem;
             flex-shrink: 0;
         }
-        .form-card-icon-blue   { background: rgba(79, 172, 254, 0.12); color: #2563eb; }
+        .form-card-icon-blue   { background: rgba(79, 172, 254, 0.12); color: #1F5FAF; }
         .form-card-icon-green  { background: rgba(67, 233, 123, 0.15); color: #059669; }
         .form-card-icon-yellow { background: rgba(250, 210, 90, 0.18); color: #ca8a04; }
-        .form-card-icon-purple { background: rgba(168, 85, 247, 0.12); color: #9333ea; }
+        .form-card-icon-purple { background: rgba(31, 95, 175, 0.12); color: #174A8A; }
         .form-card-icon-red    { background: rgba(220, 38, 38, 0.12); color: #dc2626; }
         .form-card-icon-gold   { background: rgba(212, 175, 55, 0.15); color: #b8860b; }
         .form-card-icon-info   { background: rgba(240, 147, 251, 0.12); color: #d946ef; }
 
         .btn-modern {
-            border-radius: 10px;
+            border-radius: 8px;
             font-weight: 600;
             padding: 0.7rem 1.25rem;
             border: none;
             transition: all 0.25s ease;
         }
-        .btn-modern:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0,0,0,0.12); }
+        .btn-modern:hover { box-shadow: none; }
 
         .form-control, .form-select {
-            border-radius: 10px;
-            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            border: 1px solid #DCE2EB;
             padding: 0.65rem 0.9rem;
             font-size: 0.9rem;
         }
         .form-control:focus, .form-select:focus {
-            border-color: #667eea;
-            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.10);
+            border-color: #1F5FAF;
+            box-shadow: none;
         }
 
         .form-error-message,
@@ -246,37 +226,37 @@
         .empty-state {
             text-align: center;
             padding: 3rem 1rem;
-            color: #94a3b8;
+            color: #6B7588;
         }
         .empty-state i { font-size: 3rem; color: #cbd5e1; margin-bottom: 1rem; display: block; }
 
-        .page-title { font-weight: 800; font-size: 1.85rem; letter-spacing: -0.5px; color: var(--dg-primary); margin: 0; }
-        .page-subtitle { color: #64748b; font-size: 0.95rem; margin: 0; }
+        .page-title { font-weight: 800; font-size: 1.85rem; color: var(--dg-primary); margin: 0; }
+        .page-subtitle { color: #556074; font-size: 0.95rem; margin: 0; }
 
         .user-item {
             display: flex;
             justify-content: space-between;
             align-items: center;
             padding: 1rem 1.25rem;
-            border-bottom: 1px solid #f1f5f9;
+            border-bottom: 1px solid #EEF1F5;
             gap: 1rem;
             flex-wrap: wrap;
         }
-        .user-item:hover { background: #f8fafc; }
+        .user-item:hover { background: #F6F8FB; }
         .user-item:last-child { border-bottom: none; }
 
-        .text-purple { color: #9333ea !important; }
-        .bg-purple-soft { background: rgba(168, 85, 247, 0.12) !important; }
+        .text-purple { color: #174A8A !important; }
+        .bg-purple-soft { background: rgba(31, 95, 175, 0.12) !important; }
 
         .kpi360 {
             display: flex; justify-content: space-between; align-items: center;
-            padding: 1rem 1.25rem; border-radius: 14px;
+            padding: 1rem 1.25rem; border-radius: 8px;
             background: #fff; border: 1px solid #eef2f7;
-            box-shadow: var(--shadow-soft);
+            box-shadow: none;
             height: 100%;
         }
-        .kpi360 .kpi360-value { font-size: 1.75rem; font-weight: 800; line-height: 1; letter-spacing: -0.5px; }
-        .kpi360 .kpi360-label { font-size: 0.68rem; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.25rem; }
+        .kpi360 .kpi360-value { font-size: 1.75rem; font-weight: 800; line-height: 1; }
+        .kpi360 .kpi360-label { font-size: 0.68rem; color: #556074; font-weight: 700; text-transform: none; margin-top: 0.25rem; }
         .kpi360 .kpi360-icon { font-size: 1.75rem; opacity: 0.4; }
 
         .table-responsive {
@@ -295,51 +275,21 @@
             animation: spinRefresh 0.6s linear infinite;
         }
 
-        /* ═══════════════════════════════════════════════════════
-           🚨 ALERTE DEVIS EN RETARD (admin)
-        ═══════════════════════════════════════════════════════ */
         .alert-late-devis {
             border: 1px solid rgba(217, 119, 6, 0.30);
             border-left: 4px solid #d97706;
-            background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(255, 255, 255, 0.4));
-            animation: pulseLateDevis 2.5s ease-in-out infinite;
+            background: rgba(245, 158, 11, 0.08);
         }
         @keyframes pulseLateDevis {
-            0%, 100% { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06); }
-            50%      { box-shadow: 0 8px 28px -6px rgba(217, 119, 6, 0.35); }
+            0%, 100% { box-shadow: none; }
+            50%      { box-shadow: none; }
         }
-    </style>
-</head>
-<body>
+</style>
+{% endblock %}
 
+{% block main_content %}
 {# NAVBAR #}
-<nav class="navbar navbar-expand-lg navbar-modern py-3 sticky-top">
-    <div class="container-fluid px-3 px-lg-4">
-        <a class="navbar-brand navbar-brand-modern text-white d-flex align-items-center" href="#">
-            <img src="{{ asset('images/logo.png') }}" alt="Logo Dispromalt" style="height: 40px; width: auto; margin-right: 10px;">
-            Dispro<span class="text-primary">malt</span>
-            <span class="fw-light fs-6 text-white-50 ms-2 d-none d-md-inline">| Gérant imprimerie</span>
-        </a>
-        <div class="d-flex align-items-center gap-3">
-            <div class="role-pill d-none d-md-inline-flex align-items-center">
-                <i class="fas fa-user-shield text-warning me-2"></i>
-                <span class="fw-bold">Super-Administrateur</span>
-            </div>
 
-            <button type="button"
-                    onclick="this.querySelector('i').classList.add('fa-spin'); setTimeout(() => window.location.reload(), 250);"
-                    class="btn btn-light btn-sm fw-bold px-3 rounded-pill"
-                    title="Actualiser la page">
-                <i class="fas fa-sync-alt me-1"></i>
-                <span class="d-none d-sm-inline">Actualiser</span>
-            </button>
-
-            <a href="/logout" class="btn btn-danger btn-sm fw-bold px-3 rounded-pill">
-                <i class="fas fa-sign-out-alt me-1"></i> Déconnexion
-            </a>
-        </div>
-    </div>
-</nav>
 
 {# MAIN CONTAINER #}
 <div class="full-width-container">
@@ -354,7 +304,7 @@
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <button type="button"
                     id="btnRefreshHeader"
-                    class="btn btn-modern btn-primary shadow-sm"
+                    class="btn btn-modern btn-primary "
                     title="Actualiser les données">
                 <i class="fas fa-sync-alt me-2"></i>Actualiser
             </button>
@@ -368,7 +318,7 @@
     {# Flash Messages #}
     {% for label, messages in app.flashes %}
         {% for message in messages %}
-            <div class="alert alert-{{ label == 'danger' ? 'danger' : 'success' }} alert-dismissible fade show shadow-sm mb-4 border-0 rounded-3" role="alert">
+            <div class="alert alert-{{ label == 'danger' ? 'danger' : 'success' }} alert-dismissible fade show  mb-4 border-0 rounded-3" role="alert">
                 <i class="fas {{ label == 'danger' ? 'fa-exclamation-triangle' : 'fa-check-circle' }} me-2"></i> {{ message }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
             </div>
@@ -376,12 +326,12 @@
     {% endfor %}
 
     {# ═══════════════════════════════════════════════════════
-       🚨 DEVIS EN RETARD — Alerte globale (visible sur tous les onglets)
+       DEVIS EN RETARD — Alerte globale (visible sur tous les onglets)
     ═══════════════════════════════════════════════════════ #}
     {% if nbDevisEnRetard|default(0) > 0 %}
     <div class="form-card alert-late-devis mb-4">
         <div class="form-card-header" style="border-bottom-color: rgba(217, 119, 6, 0.20); margin-bottom: 1rem; padding-bottom: 1rem;">
-            <div class="form-card-icon" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff;">
+            <div class="form-card-icon" style="background: #f59e0b; color: #fff;">
                 <i class="fas fa-hourglass-end"></i>
             </div>
             <div class="flex-grow-1">
@@ -463,7 +413,7 @@
             <div class="stat-card stat-primary">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Demandes Totales</h6>
+                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Demandes Totales</h6>
                         <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ demandes|length }}</h3>
                     </div>
                     <div class="stat-icon stat-icon-primary"><i class="fas fa-box"></i></div>
@@ -474,7 +424,7 @@
             <div class="stat-card stat-success">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Bons de Sortie</h6>
+                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Bons de Sortie</h6>
                         <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ bons|length }}</h3>
                     </div>
                     <div class="stat-icon stat-icon-success"><i class="fas fa-file-signature"></i></div>
@@ -485,7 +435,7 @@
             <div class="stat-card stat-purple">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Agents Enregistrés</h6>
+                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Agents Enregistrés</h6>
                         <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ users|length }}</h3>
                     </div>
                     <div class="stat-icon stat-icon-purple"><i class="fas fa-users"></i></div>
@@ -496,7 +446,7 @@
             <div class="stat-card stat-warning">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Catégories / Machines</h6>
+                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Catégories / Machines</h6>
                         <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ categories|length }} / {{ machines|length }}</h3>
                     </div>
                     <div class="stat-icon stat-icon-warning"><i class="fas fa-layer-group"></i></div>
@@ -1177,11 +1127,11 @@
                         </div>
                     </div>
 
-                    {# 🚨 Résumé dédié aux devis en retard #}
+                    {# Résumé dédié aux devis en retard #}
                     {% if nbDevisEnRetard|default(0) > 0 %}
-                    <div class="form-card mb-4" style="border-color: rgba(220, 38, 38, 0.25); background: linear-gradient(135deg, rgba(220, 38, 38, 0.03), rgba(255,255,255,0.5));">
+                    <div class="form-card mb-4" style="border-color: rgba(220, 38, 38, 0.25); background: rgba(220, 38, 38, 0.03);">
                         <div class="form-card-header" style="border-bottom-color: rgba(220, 38, 38, 0.15);">
-                            <div class="form-card-icon" style="background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff;">
+                            <div class="form-card-icon" style="background: #ef4444; color: #fff;">
                                 <i class="fas fa-hourglass-end"></i>
                             </div>
                             <div class="flex-grow-1">
@@ -1549,7 +1499,7 @@
                                                     </button>
                                                 </form>
                                                 <form action="{{ path('app_admin_user_delete', {'id': u.id}) }}" method="POST" class="d-inline"
-                                                      onsubmit="return confirm('⚠️ Supprimer définitivement {{ u.email }} ?');">
+                                                      onsubmit="return confirm('Supprimer définitivement {{ u.email }} ?');">
                                                     <input type="hidden" name="_token" value="{{ csrf_token('delete_user_' ~ u.id) }}">
                                                     <button type="submit" class="btn btn-light border btn-sm text-danger" title="Supprimer">
                                                         <i class="fas fa-trash-alt"></i>
@@ -1902,7 +1852,7 @@
                                                     </button>
 
                                                     <form action="{{ path('app_admin_category_delete', {id: category.id}) }}" method="POST" class="d-inline"
-                                                          onsubmit="return confirm('⚠️ Supprimer la catégorie « {{ category.nom }} » ?');">
+                                                          onsubmit="return confirm('Supprimer la catégorie « {{ category.nom }} » ?');">
                                                         <input type="hidden" name="_token" value="{{ csrf_token('delete_category_' ~ category.id) }}">
                                                         <button type="submit" class="btn btn-light border btn-sm text-danger" title="Supprimer">
                                                             <i class="fas fa-trash"></i>
@@ -1961,7 +1911,7 @@
                                                             <i class="fas fa-pen"></i>
                                                         </button>
                                                         <form action="{{ path('app_admin_sub_category_delete', {id: sub.id}) }}" method="POST" class="d-inline"
-                                                              onsubmit="return confirm('⚠️ Supprimer la sous-catégorie « {{ sub.nom }} » ?');">
+                                                              onsubmit="return confirm('Supprimer la sous-catégorie « {{ sub.nom }} » ?');">
                                                             <input type="hidden" name="_token" value="{{ csrf_token('delete_sub_category_' ~ sub.id) }}">
                                                             <button type="submit" class="btn btn-light border btn-sm text-danger" title="Supprimer">
                                                                 <i class="fas fa-trash"></i>
@@ -2057,7 +2007,7 @@
                                                             <i class="fas fa-pen"></i>
                                                         </button>
                                                         <form action="{{ path('app_admin_machine_delete', {id: machine.id}) }}" method="POST" class="d-inline"
-                                                              onsubmit="return confirm('⚠️ Supprimer la machine « {{ machine.nom }} » ?');">
+                                                              onsubmit="return confirm('Supprimer la machine « {{ machine.nom }} » ?');">
                                                             <input type="hidden" name="_token" value="{{ csrf_token('delete_machine_' ~ machine.id) }}">
                                                             <button type="submit" class="btn btn-light border btn-sm text-danger" title="Supprimer">
                                                                 <i class="fas fa-trash"></i>
@@ -2458,7 +2408,7 @@
                                                     <i class="fas fa-pen"></i>
                                                 </button>
                                                 <form action="{{ path('app_admin_article_delete', {id: art.id}) }}" method="POST" class="d-inline"
-                                                      onsubmit="return confirm('⚠️ Supprimer l\'article « {{ art.nom }} » ?');">
+                                                      onsubmit="return confirm('Supprimer l\'article « {{ art.nom }} » ?');">
                                                     <input type="hidden" name="_token" value="{{ csrf_token('delete_article_' ~ art.id) }}">
                                                     <button type="submit" class="btn btn-light border btn-sm text-danger" title="Supprimer">
                                                         <i class="fas fa-trash"></i>
@@ -2488,7 +2438,7 @@
 <!-- MODAL : Modifier une Catégorie -->
 <div class="modal fade" id="editCategoryModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
-        <form method="POST" id="editCategoryForm" class="modal-content rounded-4 border-0 shadow-lg">
+        <form method="POST" id="editCategoryForm" class="modal-content  border-0 ">
             <div class="modal-header bg-primary text-white border-0">
                 <h5 class="modal-title"><i class="fas fa-pen me-2"></i>Modifier la catégorie</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -2499,8 +2449,8 @@
                 <input type="text" name="nom" id="editCategoryNom" class="form-control" required>
             </div>
             <div class="modal-footer border-0">
-                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
-                <button type="submit" class="btn btn-primary rounded-pill px-4">
+                <button type="button" class="btn btn-secondary  px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-primary  px-4">
                     <i class="fas fa-save me-1"></i>Enregistrer
                 </button>
             </div>
@@ -2511,7 +2461,7 @@
 <!-- MODAL : Modifier une Sous-Catégorie -->
 <div class="modal fade" id="editSubCategoryModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
-        <form method="POST" id="editSubCategoryForm" class="modal-content rounded-4 border-0 shadow-lg">
+        <form method="POST" id="editSubCategoryForm" class="modal-content  border-0 ">
             <div class="modal-header bg-success text-white border-0">
                 <h5 class="modal-title"><i class="fas fa-pen me-2"></i>Modifier la sous-catégorie</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -2532,8 +2482,8 @@
                 </div>
             </div>
             <div class="modal-footer border-0">
-                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
-                <button type="submit" class="btn btn-success rounded-pill px-4">
+                <button type="button" class="btn btn-secondary  px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-success  px-4">
                     <i class="fas fa-save me-1"></i>Enregistrer
                 </button>
             </div>
@@ -2544,7 +2494,7 @@
 <!-- MODAL : Modifier une Machine -->
 <div class="modal fade" id="editMachineModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
-        <form method="POST" id="editMachineForm" class="modal-content rounded-4 border-0 shadow-lg">
+        <form method="POST" id="editMachineForm" class="modal-content  border-0 ">
             <div class="modal-header bg-warning text-dark border-0">
                 <h5 class="modal-title"><i class="fas fa-pen me-2"></i>Modifier la machine</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -2565,8 +2515,8 @@
                 </div>
             </div>
             <div class="modal-footer border-0">
-                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
-                <button type="submit" class="btn btn-warning text-dark rounded-pill px-4">
+                <button type="button" class="btn btn-secondary  px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-warning text-dark  px-4">
                     <i class="fas fa-save me-1"></i>Enregistrer
                 </button>
             </div>
@@ -2577,7 +2527,7 @@
 <!-- MODAL : Modifier un Article -->
 <div class="modal fade" id="editArticleModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
-        <form method="POST" id="editArticleForm" class="modal-content rounded-4 border-0 shadow-lg">
+        <form method="POST" id="editArticleForm" class="modal-content  border-0 ">
             <div class="modal-header bg-info text-white border-0">
                 <h5 class="modal-title"><i class="fas fa-pen me-2"></i>Modifier l'article</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -2600,8 +2550,8 @@
                 </div>
             </div>
             <div class="modal-footer border-0">
-                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
-                <button type="submit" class="btn btn-info text-white rounded-pill px-4">
+                <button type="button" class="btn btn-secondary  px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="btn btn-info text-white  px-4">
                     <i class="fas fa-save me-1"></i>Enregistrer
                 </button>
             </div>
@@ -2610,21 +2560,21 @@
 </div>
 
 {# ═══════════════════════════════════════════════════════
-   🚨 MODAL D'ALERTE AUTOMATIQUE — Devis en retard
+   MODAL D'ALERTE AUTOMATIQUE — Devis en retard
    S'ouvre à l'arrivée sur la page (1× par jour)
 ═══════════════════════════════════════════════════════ #}
 {% if nbDevisEnRetard|default(0) > 0 %}
 <div class="modal fade" id="modalAlerteRetardAdmin" tabindex="-1" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 22px; overflow: hidden;">
-            <div class="modal-header border-0 text-white py-3" style="background: linear-gradient(135deg, #dc2626, #b91c1c);">
+        <div class="modal-content border-0 " style="border-radius: 8px; overflow: hidden;">
+            <div class="modal-header border-0 text-white py-3" style="background: #dc2626;">
                 <div class="d-flex align-items-center gap-3">
-                    <div style="width: 54px; height: 54px; border-radius: 14px; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
+                    <div style="width: 54px; height: 54px; border-radius: 8px; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
                         <i class="fas fa-triangle-exclamation"></i>
                     </div>
                     <div>
                         <h5 class="modal-title mb-0 fw-bold">
-                            ⚠️ {{ nbDevisEnRetard }} devis en retard à traiter
+                            {{ nbDevisEnRetard }} devis en retard à traiter
                         </h5>
                         <small class="text-white-50">
                             Des travaux décaissés dépassent le délai prévu
@@ -2690,8 +2640,9 @@
     </div>
 </div>
 {% endif %}
+{% endblock %}
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+{% block javascripts %}
 <script>
     document.addEventListener("DOMContentLoaded", function() {
 
@@ -2802,7 +2753,7 @@
                         title: {
                             display: topArticlesTotal > 10,
                             text: 'Top 10 sur ' + topArticlesTotal + ' article(s) référencé(s)',
-                            color: '#64748b',
+                            color: '#556074',
                             font: { size: 11, weight: '600' },
                             padding: { bottom: 10 }
                         },
@@ -2845,9 +2796,9 @@
 
         if (canvasCA && catLabelsAdmin.length > 0) {
             const palette = [
-                '#4f46e5', '#059669', '#d97706', '#dc2626', '#0891b2',
-                '#7c3aed', '#be185d', '#0d9488', '#65a30d', '#ea580c',
-                '#1e40af', '#9333ea', '#c026d3', '#0f766e', '#b45309'
+                '#1F5FAF', '#059669', '#d97706', '#dc2626', '#174A8A',
+                '#174A8A', '#174A8A', '#0d9488', '#65a30d', '#ea580c',
+                '#1e40af', '#174A8A', '#c026d3', '#0f766e', '#b45309'
             ];
 
             const totalCat = catQuantitesAdmin.reduce((s, q) => s + q, 0);
@@ -2888,6 +2839,4 @@
         }
     });
 </script>
-{% include '_notifications.html.twig' %}
-</body>
-</html>
+{% endblock %}
