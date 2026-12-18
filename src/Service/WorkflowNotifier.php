@@ -182,7 +182,7 @@ class WorkflowNotifier
                 break;
 
             case 'ATTENTE_CHEF_SERVICE':
-                $chefs = $this->chefsDuService($b->getDepartement());
+                $chefs = $b->getChefDesigne() !== null ? [$b->getChefDesigne()] : $this->chefsDuService($b->getDepartement());
                 if ($chefs === []) {
                     $chefs = $this->userRepository->findBy(['isChefService' => true, 'actif' => true]);
                 }
