@@ -432,3 +432,40 @@ body[class*="pg-module-"] .pg-barre { border-top: 3px solid var(--pg-module); }
     .pg-contenu .tab-pane.active .pg-tuile { animation: none !important; }
     .pg-contenu .btn:hover, .pg-contenu .btn:hover i { transform: none !important; }
 }
+
+/* ── Notifications : carte d'invitation, point sur la cloche, réglages dans son menu ── */
+.pg-invitation {
+    position: fixed; right: 20px; bottom: 20px; z-index: 10500;
+    display: flex; gap: 14px; width: min(400px, calc(100vw - 32px)); padding: 16px 18px;
+    background: #FFFFFF; border: 1px solid var(--pg-filet); border-left: 4px solid var(--pg-module, var(--pg-bleu));
+    border-radius: 12px; box-shadow: 0 16px 40px rgba(19, 35, 63, .18);
+    opacity: 0; transform: translateY(24px);
+    transition: opacity .25s ease, transform .35s cubic-bezier(.2, .9, .3, 1.2);
+}
+.pg-invitation.pg-visible { opacity: 1; transform: none; }
+.pg-invitation-icone {
+    flex: none; display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 50%; color: #FFFFFF; font-size: 1.05rem;
+    background: linear-gradient(135deg, var(--pg-module, var(--pg-bleu)), var(--pg-module-fonce, var(--pg-bleu-fonce)));
+}
+.pg-invitation-corps strong { display: block; font-size: .9375rem; color: var(--pg-texte); line-height: 1.35; }
+.pg-invitation-corps p { margin: 4px 0 10px; font-size: .8125rem; color: var(--pg-texte-2); line-height: 1.5; }
+.pg-invitation-actions { display: flex; gap: 8px; align-items: center; }
+.pg-invitation-actions .btn-link { color: var(--pg-texte-2); text-decoration: none; }
+@media (max-width: 576px) { .pg-invitation { left: 16px; right: 16px; bottom: 16px; width: auto; } }
+
+.pg-notif-off .pg-cloche::after {
+    content: ""; position: absolute; left: 6px; bottom: 6px; width: 9px; height: 9px; border-radius: 50%;
+    background: #E8860C; box-shadow: 0 0 0 2px #FFFFFF;
+}
+.pg-cloche { position: relative; }
+.pg-notif-reglage {
+    display: flex; align-items: center; gap: 10px; margin: 0 0 6px; padding: 10px 12px;
+    border-radius: 8px; background: #FDF0E3; color: #7A3E07; font-size: .8125rem;
+}
+.pg-notif-reglage span { flex: 1; }
+.pg-notif-reglage[data-pg-installer] { background: var(--pg-surface-2); color: var(--pg-texte); }
+
+@media (prefers-reduced-motion: reduce) {
+    .pg-invitation { transition: none; transform: none; }
+}

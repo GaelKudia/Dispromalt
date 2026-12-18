@@ -1464,6 +1464,11 @@
                                                 </div>
 
                                                 <div class="mt-2 d-flex gap-2 flex-wrap">
+                                                {% if u.id in usersAvecPush|default([]) %}
+                                                    <span class="badge bg-success" title="Reçoit les notifications même application fermée"><i class="fas fa-bell me-1"></i>Notifications activées</span>
+                                                {% else %}
+                                                    <span class="badge bg-warning" title="Ne reçoit les notifications que lorsque Dispromalt est ouverte"><i class="fas fa-bell-slash me-1"></i>Notifications désactivées</span>
+                                                {% endif %}
                                                     {% if u.localisation is defined and u.localisation %}
                                                         <span class="badge badge-soft badge-soft-primary"><i class="fas fa-map-marker-alt me-1"></i>{{ u.localisation|upper }}</span>
                                                     {% else %}

@@ -127,6 +127,16 @@
                                 <span class="pg-compteur" data-notif-badge data-base="{{ notifBase }}" {% if notifBase == '0' %}hidden{% endif %}>{{ notifBase }}</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end pg-notif-menu notification-dropdown">
+                                <li class="pg-notif-reglage" data-pg-notif-off hidden>
+                                    <i class="fa-solid fa-bell-slash" aria-hidden="true"></i>
+                                    <span>Notifications désactivées sur cet appareil</span>
+                                    <button type="button" class="btn btn-sm btn-primary" data-pg-activer>Activer</button>
+                                </li>
+                                <li class="pg-notif-reglage" data-pg-installer hidden>
+                                    <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
+                                    <span>Installer Dispromalt sur cet appareil</span>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" data-pg-installer-btn>Installer</button>
+                                </li>
                                 {% include '_notifications_section.html.twig' %}
                                 {% block notifications %}{% endblock %}
                             </ul>
@@ -346,6 +356,21 @@
             });
         })();
     </script>
+    {% if route != 'app_login' and app.user %}
+        {# Invitation à activer les notifications et à installer l'application #}
+        <div class="pg-invitation" id="pgInvitation" role="dialog" aria-labelledby="pgInvitationTitre" hidden>
+            <div class="pg-invitation-icone" aria-hidden="true"><i class="fa-solid fa-bell"></i></div>
+            <div class="pg-invitation-corps">
+                <strong id="pgInvitationTitre">Recevez vos alertes même quand Dispromalt est fermé</strong>
+                <p data-pg-invitation-texte>Une notification s'affiche sur votre téléphone ou votre ordinateur, comme un message.</p>
+                <div class="pg-invitation-actions">
+                    <button type="button" class="btn btn-sm btn-primary" data-pg-activer>Activer</button>
+                    <button type="button" class="btn btn-sm btn-link" data-pg-plus-tard>Plus tard</button>
+                </div>
+            </div>
+        </div>
+        <script src="{{ asset_v('js/invitation-notifications.js') }}" defer></script>
+    {% endif %}
     {% block javascripts %}{% endblock %}
     {# Bouton d'activation des notifications #}
     {% if route != 'app_login' %}

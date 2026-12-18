@@ -154,9 +154,8 @@
 <script src="{{ asset_v('js/notifications.js') }}" defer></script>
 
 {% if push_button ?? true %}
-<button id="enable-notifications" class="btn btn-primary btn-sm" style="position:fixed; bottom:20px; right:20px; z-index:9999; border-radius: 50px; padding: 12px 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
-    <i class="fas fa-bell"></i> Activer les notifications
-</button>
+{# Bouton d'accroche de push.js ; l'invitation visible est la carte de base.html.twig #}
+<button id="enable-notifications" type="button" hidden>Activer les notifications</button>
 
 <script src="{{ asset_v('js/push.js') }}"></script>
 {% endif %}

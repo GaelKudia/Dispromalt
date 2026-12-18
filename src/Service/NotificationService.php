@@ -31,7 +31,8 @@ class NotificationService
         #[Autowire(lazy: true)]
         private readonly WebPushService $webPushService,
         private readonly RoleHierarchyInterface $roleHierarchy,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly NotificationJeton $jeton,
     ) {
     }
 
@@ -144,6 +145,7 @@ class NotificationService
         }
 
         $notifications = [];
+        $parDestinataire = [];
         foreach ($recipients as $user) {
             $notification = (new Notification())
                 ->setUser($user)
@@ -154,6 +156,7 @@ class NotificationService
 
             $this->entityManager->persist($notification);
             $notifications[] = $notification;
+            $parDestinataire[$user->getId()] = $notification;
         }
 
         // Une seule écriture en base pour tous les destinataires.
@@ -166,13 +169,17 @@ class NotificationService
                 }
 
                 try {
+                    $enregistree = $parDestinataire[$user->getId()] ?? null;
+                    $id = $enregistree?->getId();
                     $this->webPushService->sendNotification($user, $title, $message, [
-                        'icon'  => '/images/icons/192.png',
-                        'badge' => '/images/icons/32.png',
-                        'tag'   => 'dispromalt-' . bin2hex(random_bytes(4)),
+                        // Une seule pile par appareil : le service worker regroupe les
+                        // notifications non lues (« 3 nouvelles notifications »).
+                        'tag'   => 'dispromalt-alertes',
                         'data'  => [
-                            'type' => $type,
-                            'url'  => $url ?? '/dashboard',
+                            'type'           => $type,
+                            'url'            => $url ?? '/dashboard',
+                            'notificationId' => $id,
+                            'jeton'          => $id !== null ? $this->jeton->pour($id, (int) $user->getId()) : null,
                         ],
                     ]);
                 } catch (\Throwable $e) {

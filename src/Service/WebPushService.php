@@ -25,7 +25,15 @@ class WebPushService
             return 0;
         }
 
-        $payload = array_merge(['title' => $title, 'body' => $body], $options);
+        // Titre sans émoji de tête (« 💰 Votre devis… ») : la notification porte déjà le logo.
+        $title = trim((string) preg_replace('/^[\p{So}\p{Sk}\x{FE0F}\x{200D}\s]+/u', '', $title));
+        $payload = array_merge([
+            'title' => $title,
+            'body'  => $body,
+            // Logo de l'application, et silhouette blanche pour la barre d'état d'Android
+            'icon'  => '/images/icons/app-192.png',
+            'badge' => '/images/icons/badge-96.png',
+        ], $options);
         // TTL 24 h : un téléphone en veille ou hors ligne reçoit le message à son réveil
         // (avec le TTL 0 par défaut, le message était perdu si l'appareil n'était pas joignable).
         // Urgence haute : livraison immédiate même en mode économie d'énergie (Android Doze).
@@ -110,12 +118,11 @@ class WebPushService
         }
 
         $montant = number_format((float) $devis->getMontant(), 2, ',', ' ') . ' ' . $devis->getDevise();
-        $title   = '💰 Votre devis a été décaissé';
-        $body    = sprintf('Devis #%d — %s. Vous pouvez venir retirer l\'argent à la caisse.', $devis->getId(), $montant);
+        $title   = sprintf('Devis #%d décaissé', $devis->getId());
+        $body    = sprintf('%s. Vous pouvez venir retirer l\'argent à la caisse.', $montant);
 
         return $this->sendNotification($user, $title, $body, [
-            'icon'  => '/assets/images/logo.png',
-            'badge' => '/assets/images/icons/32.png',
+            'tag'   => 'dispromalt-alertes',
             'data'  => [
                 'type'    => 'devis_decaisse',
                 'devisId' => $devis->getId(),
