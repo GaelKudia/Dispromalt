@@ -33,7 +33,7 @@
         ['pane-machines', 'Machines', 'fa-solid fa-gears'],
     ] %}
 {% elseif is_granted('ROLE_CAISSIER') %}
-    {# La caisse a déjà ses pages dans le menu. #}
+    {% set module = 'Caisse' %}{% set cle = 'caisse' %}
 {% elseif u.isChefService %}
     {% set module = 'Mon service' %}{% set cle = 'membre' %}
     {% set entrees = [
@@ -50,7 +50,7 @@
         {% set entrees = entrees|merge([['pane-visite', 'Réserver une visite', 'fa-solid fa-calendar-plus']]) %}
     {% endif %}
 {% elseif is_granted('ROLE_GUERITE') or is_granted('ROLE_ACCUEIL') or is_granted('ROLE_RECEPTION') %}
-    {# Pages sans onglets. #}
+    {% set module = is_granted('ROLE_GUERITE') ? 'Guérite' : 'Accueil' %}{% set cle = 'guerite' %}
 {% elseif is_granted('ROLE_COORDON') %}
     {% set module = 'Coordination' %}{% set cle = 'coordon' %}
     {% set entrees = [
@@ -123,25 +123,47 @@
     </a>
 {% endmacro %}
 
-{% if entrees is not empty %}
+{% set r = app.request.attributes.get('_route') %}
+{% macro page(route, actuelle, libelle, icone) %}
+    <a class="pg-lien {{ actuelle == route or (route == 'app_category_index' and actuelle starts with 'app_category') ? 'active' }}" href="{{ path(route) }}">
+        <i class="{{ icone }}" aria-hidden="true"></i> {{ libelle }}
+    </a>
+{% endmacro %}
+
+{% if module %}
     <span class="pg-menu-groupe" data-pg-module="{{ cle }}">{{ module }}</span>
+    {# Sans sections au menu (caisse, guérite, accueil) : le tableau de bord ouvre le module. #}
+    {% if entrees is empty %}
+        {{ _self.page('app_dashboard', r, 'Tableau de bord', 'fa-solid fa-gauge-high') }}
+    {% endif %}
     {% for e in entrees %}
         {{ _self.lien(e, pageModule, surPageModule and loop.first) }}
     {% endfor %}
+    {% if cle == 'caisse' %}
+        {{ _self.page('app_caisse_mouvements', r, 'Mes mouvements', 'fa-solid fa-cash-register') }}
+        {{ _self.page('app_caisse_entree', r, 'Enregistrer une entrée', 'fa-solid fa-arrow-down') }}
+        {{ _self.page('app_caisse_historique', r, 'Historique des entrées', 'fa-solid fa-clock-rotate-left') }}
+        {{ _self.page('app_caisse_rdv_dg', r, 'Rendez-vous du DG', 'fa-solid fa-calendar-days') }}
+        {{ _self.page('app_caisse_rdv_nouveau', r, 'Programmer une réunion', 'fa-solid fa-calendar-plus') }}
+    {% endif %}
+    {% if cle in ['compta', 'direction'] %}
+        {{ _self.page('app_historique_reappro', r, 'Historique des réappros', 'fa-solid fa-clock-rotate-left') }}
+    {% endif %}
+    {% if cle in ['compta', 'direction', 'stock'] %}
+        {{ _self.page('app_rapport', r, 'Rapport de stock', 'fa-solid fa-chart-line') }}
+    {% endif %}
+    {% if cle == 'stock' %}
+        {{ _self.page('app_category_index', r, 'Catégories', 'fa-solid fa-layer-group') }}
+    {% endif %}
+    {% if cle == 'membre' %}
+        {{ _self.page('app_devis_nouveau', r, 'Émettre un devis', 'fa-solid fa-file-pen') }}
+    {% endif %}
     {% if entreesParametrage is defined %}
-        <span class="pg-menu-groupe">Paramétrage</span>
+        <span class="pg-menu-groupe" data-pg-module="{{ cle }}">Paramétrage</span>
         {% for e in entreesParametrage %}
             {{ _self.lien(e, pageModule, false) }}
         {% endfor %}
     {% endif %}
-    {% if module in ['Comptabilité', 'Direction'] %}
-        <a class="pg-lien {{ app.request.attributes.get('_route') == 'app_historique_reappro' ? 'active' }}" href="{{ path('app_historique_reappro') }}">
-            <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historique des réappros
-        </a>
-    {% endif %}
-    {% if module in ['Mon service', 'Mon espace'] %}
-        <a class="pg-lien {{ app.request.attributes.get('_route') == 'app_devis_nouveau' ? 'active' }}" href="{{ path('app_devis_nouveau') }}">
-            <i class="fa-solid fa-file-pen" aria-hidden="true"></i> Émettre un devis
-        </a>
-    {% endif %}
+{% else %}
+    {{ _self.page('app_dashboard', r, 'Tableau de bord', 'fa-solid fa-gauge-high') }}
 {% endif %}

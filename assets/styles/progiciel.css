@@ -336,7 +336,7 @@ body[class*="pg-module-"] .pg-menu a.pg-lien.active { box-shadow: inset 3px 0 0 
 .pg-menu a.pg-lien:hover i { transform: scale(1.15); }
 
 /* En-tête de page : filet de la couleur du module */
-.pg-contenu .pg-entete { border-left: 4px solid var(--pg-module); padding-left: 14px; }
+/* (filet de l'en-tête remplacé par l'icône du module, plus bas) */
 
 /* Tuiles de chiffres colorées */
 .pg-contenu .pg-tuile {
@@ -380,4 +380,55 @@ body[class*="pg-module-"] .pg-menu a.pg-lien.active { box-shadow: inset 3px 0 0 
     .pg-contenu .pg-tuile, .pg-contenu .pg-tuile:hover { transform: none !important; transition: none !important; }
     .pg-contenu .tab-pane.active.show, .pg-menu a.pg-lien-urgent .pg-lien-compteur, .pg-compteur { animation: none !important; }
     .pg-menu a.pg-lien:hover i { transform: none; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   Peps : menu, barre du haut, en-tête, cascade des tuiles, boutons, pastilles
+   ══════════════════════════════════════════════════════════════════════ */
+.pg-menu { background: linear-gradient(180deg, #13233F 0%, #18305A 100%); }
+.pg-menu-groupe { display: flex; align-items: center; gap: 8px; }
+.pg-menu-groupe::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--pg-module-clair); box-shadow: 0 0 0 3px rgba(255, 255, 255, .06); }
+body[class*="pg-module-"] .pg-menu a.pg-lien.active {
+    background: rgba(255, 255, 255, .08);
+    background: color-mix(in srgb, var(--pg-module-clair) 22%, transparent);
+    box-shadow: inset 3px 0 0 var(--pg-module-clair), 0 0 18px color-mix(in srgb, var(--pg-module-clair) 25%, transparent);
+}
+body[class*="pg-module-"] .pg-barre { border-top: 3px solid var(--pg-module); }
+
+/* En-tête : icône du module et ligne d'accueil */
+.pg-contenu .pg-entete h1 { display: flex; align-items: center; gap: 14px; }
+.pg-entete-icone {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 46px; height: 46px; border-radius: 12px; font-size: 1.25rem;
+    background: linear-gradient(135deg, var(--pg-module) 0%, var(--pg-module-fonce) 100%); color: #FFFFFF;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--pg-module) 35%, transparent);
+}
+.pg-contenu .pg-entete .pg-salut { margin: 6px 0 0; font-size: .8125rem; font-weight: 500; color: var(--pg-module-fonce); }
+.pg-contenu .pg-entete .pg-salut::first-letter { text-transform: uppercase; }
+
+/* Cascade des tuiles à l'ouverture d'une section */
+@keyframes pg-tuile-entree { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+.pg-contenu .tab-pane.active .pg-tuile { animation: pg-tuile-entree .45s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(var(--pg-rang, 0) * 80ms); }
+
+/* Boutons principaux : relief au survol, icône qui glisse */
+.pg-contenu .btn-primary, .pg-contenu .btn-success, .pg-contenu .btn-danger, .pg-contenu .btn-warning, .pg-contenu .btn-info, .pg-contenu .btn-dark {
+    transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease !important;
+}
+.pg-contenu .btn-primary:hover, .pg-contenu .btn-success:hover, .pg-contenu .btn-danger:hover,
+.pg-contenu .btn-warning:hover, .pg-contenu .btn-info:hover, .pg-contenu .btn-dark:hover {
+    transform: translateY(-2px); box-shadow: 0 8px 18px rgba(19, 35, 63, .18) !important;
+}
+.pg-contenu .btn i { transition: transform .15s ease; }
+.pg-contenu .btn:hover i { transform: translateX(2px); }
+
+/* Pastilles de statut : couleurs plus franches */
+.badge.bg-success, .badge.text-bg-success, .pg-statut.ok { background: #D3F0DF !important; color: #11643B !important; }
+.badge.bg-danger, .badge.text-bg-danger, .pg-statut.refus { background: #FBDAD6 !important; color: #A11D13 !important; }
+.badge.bg-warning, .badge.text-bg-warning, .pg-statut.attente { background: #FDE7C8 !important; color: #9A4D09 !important; }
+.badge.bg-primary, .badge.text-bg-primary, .badge.bg-info, .badge.text-bg-info, .pg-statut.info { background: #D6E5F8 !important; color: #134A90 !important; }
+.badge.pg-urgent, .pg-lien-compteur { background: var(--pg-rouge) !important; color: #FFFFFF !important; }
+
+@media (prefers-reduced-motion: reduce) {
+    .pg-contenu .tab-pane.active .pg-tuile { animation: none !important; }
+    .pg-contenu .btn:hover, .pg-contenu .btn:hover i { transform: none !important; }
 }

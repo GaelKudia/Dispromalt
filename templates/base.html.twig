@@ -75,10 +75,11 @@
 </head>
 {% set menuModule = route != 'app_login' and app.user ? include('_menu_modules.html.twig') : '' %}
 {% set pgModule = null %}
-{% for k in ['admin', 'membre', 'coordon', 'compta', 'stock', 'direction'] %}
+{% for k in ['admin', 'membre', 'coordon', 'compta', 'stock', 'direction', 'caisse', 'guerite'] %}
     {% if ('data-pg-module="' ~ k ~ '"') in menuModule %}{% set pgModule = k %}{% endif %}
 {% endfor %}
-<body class="{% if route == 'app_login' %}login-page{% endif %}{% if pgModule %} pg-module-{{ pgModule }}{% endif %}">
+{% set pgPrenom = app.user ? (app.user.userIdentifier|split('@')|first|split('.')|first|replace({'_': ' ', '-': ' '})|capitalize) : '' %}
+<body class="{% if route == 'app_login' %}login-page{% endif %}{% if pgModule %} pg-module-{{ pgModule }}{% endif %}"{% if pgModule %} data-pg-module="{{ pgModule }}" data-pg-prenom="{{ pgPrenom }}"{% endif %}>
 {#
    Deux façons d'utiliser ce gabarit :
    - remplir « main_content » (ou « body ») : la page s'affiche dans le cadre commun
@@ -99,48 +100,8 @@
                 <img src="{{ asset('images/logo.png') }}" alt="">
                 <span><strong>Dispromalt</strong><small>Gestion interne</small></span>
             </a>
-            {% set ongletsAuMenu = 'data-pg-onglet' in menuModule %}
             <nav>
-                <span class="pg-menu-groupe">Pilotage</span>
-                <a class="pg-lien {{ route in ['app_dashboard', 'app_admin_dashboard'] and not ongletsAuMenu ? 'active' }}" href="{{ path('app_dashboard') }}">
-                    <i class="fa-solid fa-gauge-high" aria-hidden="true"></i> Tableau de bord
-                </a>
-                <a class="pg-lien {{ route == 'app_rapport' ? 'active' }}" href="{{ path('app_rapport') }}">
-                    <i class="fa-solid fa-chart-line" aria-hidden="true"></i> Rapports
-                </a>
-
                 {{ menuModule }}
-
-                <span class="pg-menu-groupe">Référentiel</span>
-                <a class="pg-lien {{ route starts with 'app_category' ? 'active' }}" href="{{ path('app_category_index') }}">
-                    <i class="fa-solid fa-layer-group" aria-hidden="true"></i> Catégories
-                </a>
-
-                {% if is_granted('ROLE_CAISSIER') or is_granted('ROLE_ADMIN') %}
-                    <span class="pg-menu-groupe">Caisse</span>
-                    <a class="pg-lien {{ route == 'app_caisse_mouvements' ? 'active' }}" href="{{ path('app_caisse_mouvements') }}">
-                        <i class="fa-solid fa-cash-register" aria-hidden="true"></i> Mes mouvements
-                    </a>
-                    <a class="pg-lien {{ route == 'app_caisse_entree' ? 'active' }}" href="{{ path('app_caisse_entree') }}">
-                        <i class="fa-solid fa-arrow-down" aria-hidden="true"></i> Enregistrer une entrée
-                    </a>
-                    <a class="pg-lien {{ route == 'app_caisse_historique' ? 'active' }}" href="{{ path('app_caisse_historique') }}">
-                        <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historique des entrées
-                    </a>
-                    <a class="pg-lien {{ route == 'app_caisse_rdv_dg' ? 'active' }}" href="{{ path('app_caisse_rdv_dg') }}">
-                        <i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Rendez-vous du DG
-                    </a>
-                    <a class="pg-lien {{ route == 'app_caisse_rdv_nouveau' ? 'active' }}" href="{{ path('app_caisse_rdv_nouveau') }}">
-                        <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i> Programmer une réunion
-                    </a>
-                {% endif %}
-
-                {% if (is_granted('ROLE_COMPTA') or is_granted('ROLE_CHEF_COMPTA') or is_granted('ROLE_DG')) and path('app_historique_reappro') not in menuModule %}
-                    <span class="pg-menu-groupe">Comptabilité</span>
-                    <a class="pg-lien {{ route == 'app_historique_reappro' ? 'active' }}" href="{{ path('app_historique_reappro') }}">
-                        <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historique des réappros
-                    </a>
-                {% endif %}
             </nav>
             <div class="pg-menu-pied">Dispromalt, gestion interne</div>
         </aside>
@@ -322,6 +283,29 @@
         })();
     </script>
     <script>
+        /* En-tête de page : icône du module et ligne d'accueil. */
+        (function () {
+            const corps = document.body, entete = document.querySelector('.pg-contenu .pg-entete');
+            const icones = { compta: 'fa-calculator', coordon: 'fa-diagram-project', direction: 'fa-landmark', stock: 'fa-warehouse',
+                             membre: 'fa-user-group', admin: 'fa-shield-halved', caisse: 'fa-cash-register', guerite: 'fa-door-open' };
+            const module = corps.dataset.pgModule;
+            if (!entete || !module) return;
+            const titre = entete.querySelector('h1');
+            if (titre) {
+                const icone = document.createElement('span');
+                icone.className = 'pg-entete-icone';
+                icone.setAttribute('aria-hidden', 'true');
+                icone.innerHTML = '<i class="fa-solid ' + (icones[module] || 'fa-gauge') + '"></i>';
+                titre.prepend(icone);
+            }
+            const zone = titre ? titre.parentElement : entete;
+            const salut = document.createElement('p');
+            salut.className = 'pg-salut';
+            const jour = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            salut.textContent = (corps.dataset.pgPrenom ? 'Bonjour ' + corps.dataset.pgPrenom : 'Bonjour') + ' · ' + jour;
+            zone.appendChild(salut);
+        })();
+
         /* Tuiles de chiffres : ton selon le libellé, et chiffres qui défilent jusqu'à leur valeur. */
         (function () {
             const tuiles = document.querySelectorAll('.pg-contenu .stat-card, .pg-contenu .stat-tile, .pg-contenu .kpi-card, .pg-contenu .kpi-mini, .pg-contenu .treso-card');
@@ -335,6 +319,9 @@
                 const libelle = (t.querySelector('h6, .stat-label, .treso-label, .kpi-label') || t).textContent;
                 const ton = tons.find(([, re]) => re.test(libelle));
                 t.classList.add('pg-tuile', 'pg-ton-' + (ton ? ton[0] : 'module'));
+                const rangee = t.closest('.row');
+                const rang = rangee ? Array.from(rangee.querySelectorAll('.pg-tuile, .stat-card, .stat-tile, .kpi-card, .kpi-mini, .treso-card')).indexOf(t) : 0;
+                t.style.setProperty('--pg-rang', Math.max(0, rang));
             });
             const defiler = racine => {
                 if (calme) return;
