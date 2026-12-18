@@ -1,345 +1,13 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% if isPDG|default(false) %}Direction Générale (PDG){% else %}Direction Générale{% endif %} - Dispromalt</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <style>
-        :root {
-            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            --gradient-3: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            --gradient-4: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-            --gradient-5: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-            --gradient-gold: linear-gradient(135deg, #d4af37 0%, #f9d976 50%, #b8860b 100%);
-            --gradient-dg: linear-gradient(135deg, #2c3e50 0%, #4b6584 100%);
-            --shadow-soft: 0 4px 20px rgba(0,0,0,0.06);
-            --shadow-hover: 0 12px 30px rgba(0,0,0,0.10);
-        }
-        * { transition: all 0.25s ease; }
-        html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background: #f0f2f7;
-            background-image:
-                radial-gradient(at 0% 0%, rgba(212, 175, 55, 0.06) 0px, transparent 50%),
-                radial-gradient(at 100% 100%, rgba(44, 62, 80, 0.06) 0px, transparent 50%);
-            min-height: 100vh;
-        }
-        .navbar-modern {
-            background: rgba(30, 41, 59, 0.98);
-            backdrop-filter: blur(12px);
-            border-bottom: 3px solid transparent;
-            border-image: var(--gradient-gold) 1;
-            padding-left: 1.5rem; padding-right: 1.5rem;
-        }
-        .navbar-brand-modern { font-weight: 800; font-size: 1.4rem; letter-spacing: -0.5px; }
-        .role-pill {
-            background: var(--gradient-gold); color: #1e293b;
-            padding: 8px 18px; border-radius: 50px;
-            font-size: 0.85rem; font-weight: 800;
-            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.35);
-        }
-        .notification-bell {
-            width: 42px; height: 42px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            background: rgba(255,255,255,0.08);
-            border: 1px solid rgba(255,255,255,0.12);
-            color: #fff; position: relative;
-        }
-        .notification-bell:hover { background: rgba(212,175,55,0.9); color: #1e293b; transform: scale(1.05); }
-        .dg-hero {
-            background: var(--gradient-dg); border-radius: 22px;
-            padding: 2rem 2.25rem; color: #fff;
-            position: relative; overflow: hidden;
-            margin-bottom: 1.75rem; box-shadow: 0 15px 40px rgba(30, 41, 59, 0.2);
-        }
-        .dg-hero::before {
-            content: ''; position: absolute; top: -50%; right: -10%;
-            width: 400px; height: 400px; border-radius: 50%;
-            background: var(--gradient-gold); opacity: 0.15; filter: blur(60px);
-        }
-        .dg-hero::after {
-            content: ''; position: absolute; bottom: -60%; left: -5%;
-            width: 300px; height: 300px; border-radius: 50%;
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            opacity: 0.25; filter: blur(70px);
-        }
-        .dg-hero-content { position: relative; z-index: 1; }
-        .dg-hero-badge {
-            display: inline-flex; align-items: center; gap: 0.5rem;
-            background: rgba(255,255,255,0.12);
-            border: 1px solid rgba(255,255,255,0.2);
-            color: #f9d976; padding: 0.4rem 1rem; border-radius: 50px;
-            font-size: 0.72rem; font-weight: 700;
-            text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1rem;
-        }
-        .dg-hero h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.5px; margin: 0 0 0.5rem; }
-        .dg-hero p { color: rgba(255,255,255,0.75); margin: 0; font-size: 0.95rem; }
-        .dg-hero-meta { display: flex; gap: 1.5rem; margin-top: 1.25rem; flex-wrap: wrap; }
-        .dg-hero-meta-item { display: flex; align-items: center; gap: 0.5rem; color: rgba(255,255,255,0.85); font-size: 0.85rem; }
-        .dg-hero-meta-item i { color: #f9d976; }
-        .stat-card {
-            border: none; border-radius: 18px; padding: 1.4rem;
-            position: relative; overflow: hidden;
-            background: #fff; box-shadow: var(--shadow-soft);
-        }
-        .stat-card::before {
-            content: ''; position: absolute; top: 0; left: 0; right: 0;
-            height: 4px; background: var(--gradient-1);
-        }
-        .stat-card.stat-warning::before { background: var(--gradient-5); }
-        .stat-card.stat-primary::before { background: var(--gradient-3); }
-        .stat-card.stat-success::before { background: var(--gradient-4); }
-        .stat-card.stat-gold::before    { background: var(--gradient-gold); }
-        .stat-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-hover); }
-        .stat-icon {
-            width: 56px; height: 56px; border-radius: 14px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 1.5rem; flex-shrink: 0;
-        }
-        .stat-icon-warning { background: rgba(250, 112, 154, 0.12); color: #f5576c; }
-        .stat-icon-primary { background: rgba(79, 172, 254, 0.12); color: #3b82f6; }
-        .stat-icon-success { background: rgba(67, 233, 123, 0.12); color: #10b981; }
-        .stat-icon-gold    { background: rgba(212, 175, 55, 0.15); color: #b8860b; }
-        .treso-card {
-            border-radius: 18px; padding: 1.15rem 1.4rem;
-            display: flex; justify-content: space-between; align-items: center;
-            box-shadow: var(--shadow-soft); height: 100%;
-        }
-        .treso-card .treso-label {
-            font-size: 0.7rem; text-transform: uppercase;
-            font-weight: 700; letter-spacing: 0.05em; margin-bottom: 0.35rem;
-        }
-        .treso-card .treso-value {
-            font-size: 1.6rem; font-weight: 800; line-height: 1;
-            letter-spacing: -0.5px;
-        }
-        .treso-card .treso-hint { font-size: 0.68rem; margin-top: 0.35rem; font-weight: 500; opacity: 0.75; line-height: 1.2; }
-        .treso-card .treso-icon { font-size: 2rem; opacity: 0.25; }
-        .treso-usd { background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border: 1px solid rgba(5, 150, 105, 0.25); }
-        .treso-usd .treso-label { color: #065f46; }
-        .treso-usd .treso-value { color: #059669; }
-        .treso-cdf { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid rgba(37, 99, 235, 0.25); }
-        .treso-cdf .treso-label { color: #1e40af; }
-        .treso-cdf .treso-value { color: #2563eb; }
-        .treso-caisse { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 1px solid rgba(212, 175, 55, 0.35); }
-        .treso-caisse .treso-label { color: #92400e; }
-        .treso-caisse .treso-value { color: #78350f; }
-        .main-card { border: none; border-radius: 20px; box-shadow: var(--shadow-soft); background: #fff; overflow: visible; width: 100%; position: relative; }
-        .nav-tabs-modern {
-            border-bottom: 1px solid #e2e8f0; padding: 0 1rem; gap: 0.25rem;
-            flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
-        }
-        .nav-tabs-modern::-webkit-scrollbar { display: none; }
-        .nav-tabs-modern .nav-link {
-            border: none !important; color: #64748b;
-            font-weight: 600; font-size: 0.9rem;
-            padding: 1rem 1.1rem; white-space: nowrap;
-            border-radius: 0; position: relative; background: none;
-        }
-        .nav-tabs-modern .nav-link:hover { color: #1e293b; }
-        .nav-tabs-modern .nav-link.active { color: #1e293b !important; background: none; }
-        .nav-tabs-modern .nav-link.active::after {
-            content: ''; position: absolute; bottom: -1px; left: 1rem; right: 1rem;
-            height: 3px; background: var(--gradient-gold); border-radius: 3px 3px 0 0;
-        }
-        .nav-tabs-modern .nav-link i { margin-right: 0.5rem; }
-        .nav-tabs-modern .nav-link .tab-badge {
-            display: inline-flex; align-items: center; justify-content: center;
-            min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px;
-            border-radius: 10px; background: linear-gradient(135deg, #ef4444, #dc2626);
-            color: #fff; font-size: 0.65rem; font-weight: 800; line-height: 1;
-            box-shadow: 0 2px 6px rgba(220, 38, 38, 0.4); animation: pulseDot 2s infinite;
-        }
-        @keyframes pulseDot {
-            0%, 100% { box-shadow: 0 2px 6px rgba(220, 38, 38, 0.4); }
-            50%      { box-shadow: 0 2px 12px rgba(220, 38, 38, 0.7); }
-        }
-        .mobile-tab-toggle { display: none; }
-        .mobile-tab-overlay { display: none; }
-        .table-responsive { width: 100%; }
-        .table-modern { margin: 0; width: 100% !important; }
-        .table-modern thead th {
-            background: #f8fafc; color: #475569;
-            font-size: 0.72rem; font-weight: 700;
-            text-transform: uppercase; letter-spacing: 0.06em;
-            padding: 1rem 0.9rem; border-bottom: 2px solid #e2e8f0; white-space: nowrap;
-        }
-        .table-modern tbody td { padding: 1rem 0.9rem; vertical-align: middle; border-color: #f1f5f9; }
-        .table-modern tbody tr:hover { background: #f8fafc; }
-        .row-pending { border-left: 4px solid #dc2626 !important; background-color: #fef2f2 !important; }
-        .row-pending:hover { background-color: #fee2e2 !important; }
-        .badge-soft { padding: 0.4rem 0.75rem; border-radius: 8px; font-weight: 600; font-size: 0.75rem; }
-        .badge-soft-warning { background: rgba(250, 112, 154, 0.12); color: #d63384; }
-        .badge-soft-primary { background: rgba(79, 172, 254, 0.12); color: #2563eb; }
-        .badge-soft-success { background: rgba(67, 233, 123, 0.15); color: #059669; }
-        .badge-soft-danger  { background: rgba(220, 38, 38, 0.12); color: #dc2626; }
-        .badge-soft-info    { background: rgba(14, 165, 233, 0.12); color: #0284c7; }
-        .badge-soft-secondary { background: #f1f5f9; color: #475569; }
-        .badge-soft-gold    { background: rgba(212, 175, 55, 0.15); color: #8b6508; }
-        .filter-bar { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem; }
-        .filter-bar .form-label { font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 0.3rem; }
-        .filter-bar .form-control,
-        .filter-bar .form-select { font-size: 0.88rem; border-radius: 10px; border: 1px solid #e2e8f0; padding: 0.6rem 0.85rem; }
-        .filter-bar .form-control:focus,
-        .filter-bar .form-select:focus { border-color: #d4af37; box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.10); }
-        .kpi-mini { background: #f8fafc; border: 1px solid #eef2f7; border-radius: 14px; padding: 1rem 1.15rem; text-align: center; }
-        .kpi-mini .kpi-value { font-size: 1.6rem; font-weight: 800; line-height: 1; margin-bottom: 0.35rem; letter-spacing: -0.5px; }
-        .kpi-mini .kpi-label { font-size: 0.7rem; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
-        .kpi-mini.kpi-warning  { background: rgba(250, 112, 154, 0.06); border-color: rgba(250, 112, 154, 0.15); }
-        .kpi-mini.kpi-primary  { background: rgba(79, 172, 254, 0.06); border-color: rgba(79, 172, 254, 0.15); }
-        .kpi-mini.kpi-success  { background: rgba(67, 233, 123, 0.06); border-color: rgba(67, 233, 123, 0.15); }
-        .kpi-mini.kpi-gold     { background: rgba(212, 175, 55, 0.08); border-color: rgba(212, 175, 55, 0.2); }
-        .kpi-mini.kpi-danger   { background: rgba(220, 38, 38, 0.06); border-color: rgba(220, 38, 38, 0.15); }
-        .empty-state { text-align: center; padding: 3rem 1rem; color: #94a3b8; }
-        .empty-state i { font-size: 3rem; color: #cbd5e1; margin-bottom: 1rem; display: block; }
-        .btn-export {
-            background: var(--gradient-gold); color: #1e293b;
-            border: none; font-weight: 700; border-radius: 10px;
-            padding: 0.65rem 1.15rem; font-size: 0.88rem;
-            box-shadow: 0 6px 16px rgba(212, 175, 55, 0.3);
-        }
-        .btn-export:hover { color: #1e293b; transform: translateY(-2px); box-shadow: 0 10px 24px rgba(212, 175, 55, 0.4); }
-        .status-timeline { display: flex; gap: 0.25rem; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 0.75rem; background: #f1f5f9; }
-        .status-segment { height: 100%; }
-        .status-seg-attente { background: #fa709a; }
-        .status-seg-valide  { background: #4facfe; }
-        .status-seg-livre   { background: #43e97b; }
-        .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 0.4rem; }
-        .alert-banner-stock { background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); border-radius: 16px; overflow: hidden; border: none; }
-        .alert-banner-stock .alert-header {
-            padding: 1rem 1.25rem; border-bottom: 1px solid rgba(220,38,38,0.2);
-            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;
-        }
-        .container-fluid { width: 100% !important; max-width: 100% !important; }
-        @media (min-width: 1920px) { .container-fluid { padding-left: 3rem !important; padding-right: 3rem !important; } }
-        @media (max-width: 1200px) {
-            .container-fluid { padding-left: 1.5rem !important; padding-right: 1.5rem !important; }
-            .dg-hero { padding: 1.75rem 1.5rem; }
-            .dg-hero h1 { font-size: 1.6rem; }
-        }
-        @media (max-width: 768px) {
-            .container-fluid { padding-left: 1rem !important; padding-right: 1rem !important; }
-            .navbar-modern { padding-left: 0.75rem; padding-right: 0.75rem; }
-            .navbar-brand-modern { font-size: 1rem; }
-            .navbar-brand-modern img { height: 32px !important; }
-            .dg-hero { padding: 1.25rem 1.15rem; border-radius: 18px; }
-            .dg-hero h1 { font-size: 1.35rem; }
-            .stat-card h3 { font-size: 1.6rem !important; }
-            .table-modern thead th, .table-modern tbody td { padding: 0.75rem 0.6rem; font-size: 0.82rem; }
-            .kpi-mini .kpi-value { font-size: 1.35rem; }
-            .main-card > .p-4 { padding: 1rem !important; }
-            .nav-tabs-modern { display: none !important; }
-            .mobile-tab-toggle {
-                display: flex; align-items: center; justify-content: space-between;
-                width: 100%; padding: 1rem 1.15rem; background: var(--gradient-dg);
-                border: none; border-bottom: 3px solid transparent; border-image: var(--gradient-gold) 1;
-                color: #fff; font-weight: 700; font-size: 0.92rem;
-                cursor: pointer; text-align: left; letter-spacing: -0.2px;
-            }
-            .mobile-tab-toggle:hover { background: linear-gradient(135deg, #1e293b, #2c3e50); }
-            .mobile-tab-toggle .toggle-left { display: flex; align-items: center; gap: 0.6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: calc(100% - 40px); }
-            .mobile-tab-toggle .toggle-left i { color: #f9d976; flex-shrink: 0; }
-            .mobile-tab-toggle .fa-chevron-down { font-size: 0.85rem; color: #f9d976; transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); flex-shrink: 0; }
-            .mobile-tab-toggle.open .fa-chevron-down { transform: rotate(180deg); }
-            .mobile-tab-overlay {
-                display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 1050;
-                background: #fff; box-shadow: 0 20px 40px rgba(15, 23, 42, 0.18), 0 8px 16px rgba(15, 23, 42, 0.08);
-                max-height: 70vh; overflow-y: auto; border-radius: 0 0 16px 16px;
-                border: 1px solid #e2e8f0; border-top: none;
-            }
-            .mobile-tab-overlay.show { display: block; animation: slideDownMenu 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
-            @keyframes slideDownMenu { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
-            .mobile-tab-overlay .overlay-item {
-                display: flex; align-items: center; gap: 0.85rem;
-                padding: 1rem 1.15rem; border: none; background: none; width: 100%;
-                text-align: left; font-weight: 600; color: #475569;
-                border-bottom: 1px solid #f1f5f9; cursor: pointer; font-size: 0.92rem;
-                border-left: 4px solid transparent;
-            }
-            .mobile-tab-overlay .overlay-item:last-child { border-bottom: none; }
-            .mobile-tab-overlay .overlay-item:hover { background: #f8fafc; color: #1e293b; }
-            .mobile-tab-overlay .overlay-item.active {
-                background: linear-gradient(90deg, rgba(212, 175, 55, 0.10), rgba(212, 175, 55, 0.01));
-                color: #1e293b; border-left-color: #d4af37;
-            }
-            .mobile-tab-overlay .overlay-item i { width: 22px; text-align: center; font-size: 1rem; flex-shrink: 0; }
-            .mobile-tab-overlay .overlay-item .tab-badge {
-                margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
-                min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px;
-                background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff;
-                font-size: 0.68rem; font-weight: 800; line-height: 1;
-                box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
-            }
-            .mobile-tab-overlay .overlay-item span:first-of-type { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+{% extends 'base.html.twig' %}
 
-            /* 📱 RESPONSIVE NOTIFICATIONS (CENTRÉ SUR MOBILE) */
-            .notification-dropdown {
-                position: fixed !important;
-                top: 75px !important;
-                left: 50% !important;
-                transform: translateX(-50%) !important;
-                width: 92vw !important;
-                max-width: 380px !important;
-                max-height: 80vh;
-                overflow-y: auto;
-                margin: 0 !important;
-                box-shadow: 0 10px 40px rgba(0,0,0,0.2) !important;
-                border: 1px solid #e2e8f0 !important;
-            }
-            .notification-bell { width: 38px; height: 38px; }
-            .notification-bell i { font-size: 0.9rem; }
-        }
-        @media (max-width: 576px) {
-            .container-fluid { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
-            .dg-hero { padding: 1rem 1rem; }
-            .dg-hero h1 { font-size: 1.15rem; }
-            .dg-hero-badge { font-size: 0.65rem; padding: 0.3rem 0.75rem; }
-            .dg-hero-meta { flex-direction: column; gap: 0.5rem; }
-            .stat-card h3 { font-size: 1.4rem !important; }
-            .treso-card { flex-direction: column; align-items: flex-start !important; gap: 0.5rem; }
-            .treso-card .treso-icon { display: none; }
-            .treso-card .treso-value { font-size: 1.2rem; }
-        }
-        @media print {
-            .navbar-modern, .nav-tabs-modern, .filter-bar, .btn-export, .no-print,
-            .mobile-tab-toggle, .mobile-tab-overlay { display: none !important; }
-            .main-card { box-shadow: none; }
-            .tab-content > .tab-pane { display: block !important; opacity: 1 !important; }
-            .tab-pane { page-break-inside: avoid; margin-bottom: 2rem; }
-        }
-    </style>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-</head>
-<body>
+{% block title %}Direction générale{% endblock %}
 
-{% set msgsDevisAttente = devisListe|default([])|filter(d => d.statut == 'ATTENTE_DIRECTEUR')|length %}
-{% set msgsAlertesStock = nbAlertesStock|default(0) %}
-{% set msgsRdv = isPDG|default(false) ? mesRdv|default([])|length : 0 %}
-{% set totalMessages = msgsDevisAttente + msgsAlertesStock + msgsRdv %}
+{% block fil %}Direction générale <span class="pg-sep">/</span> <strong>Tableau de bord</strong>{% endblock %}
 
-{# Réconciliation solde global #}
-{% set autresUSD = soldeCaisseUSD|default(0) - soldeUSD|default(0) - (totalEntreesCaisseUSD|default(0) - totalSortiesCaisseUSD|default(0)) %}
-{% set autresCDF = soldeCaisseCDF|default(0) - soldeCDF|default(0) - (totalEntreesCaisseCDF|default(0) - totalSortiesCaisseCDF|default(0)) %}
+{% block notif_base %}{% set msgsDevisAttente = devisListe|default([])|filter(d => d.statut == 'ATTENTE_DIRECTEUR')|length %}{% set msgsAlertesStock = nbAlertesStock|default(0) %}{% set msgsRdv = isPDG|default(false) ? mesRdv|default([])|length : 0 %}{{ msgsDevisAttente + msgsAlertesStock + msgsRdv }}{% endblock %}
 
-<nav class="navbar navbar-expand-lg navbar-modern py-3 sticky-top">
-    <div class="container-fluid px-4">
-        <a class="navbar-brand navbar-brand-modern text-white d-flex align-items-center" href="#">
-            <img src="{{ asset('images/logo.png') }}" alt="Logo Dispromalt" style="height: 40px; width: auto; margin-right: 10px;">
-            Dispro<span class="text-primary">malt</span>
-            <span class="fw-light fs-6 text-white-50 ms-2">| {% if isPDG|default(false) %}PDG{% else %}Direction Générale{% endif %}</span>
-        </a>
-        <div class="d-flex align-items-center gap-3">
-            <div class="dropdown">
-                <button class="notification-bell" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-notif-open aria-expanded="false" aria-label="Notifications">
-                    <i class="fas fa-bell"></i>
-                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.7rem;" data-notif-badge data-base="{{ totalMessages }}" {% if totalMessages == 0 %}hidden{% endif %}>{{ totalMessages }}</span>
-                </button>
-                {# Ajout de la classe notification-dropdown ici #}
-                <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-3 p-2 mt-3 notification-dropdown">
-                    {% include '_notifications_section.html.twig' %}
+{% block notifications %}
+{% set msgsDevisAttente = devisListe|default([])|filter(d => d.statut == 'ATTENTE_DIRECTEUR')|length %}{% set msgsAlertesStock = nbAlertesStock|default(0) %}{% set msgsRdv = isPDG|default(false) ? mesRdv|default([])|length : 0 %}{% set totalMessages = msgsDevisAttente + msgsAlertesStock + msgsRdv %}
                     {% if msgsDevisAttente > 0 %}
                         <li class="dropdown-header text-danger fw-bold small"><i class="fas fa-gavel me-1"></i>Devis à arbitrer ({{ msgsDevisAttente }})</li>
                         {% for devis in devisListe|default([])|filter(d => d.statut == 'ATTENTE_DIRECTEUR')|slice(0, 3) %}
@@ -383,49 +51,324 @@
                     {% if totalMessages == 0 %}
                         <li class="text-center text-muted py-3 small"><i class="fas fa-check-circle text-success mb-1 d-block"></i>Aucune notification.</li>
                     {% endif %}
-                </ul>
-            </div>
-            <a href="{{ path('app_historique_reappro') }}" class="btn btn-warning btn-sm rounded-pill px-3 fw-bold">
-                <i class="fas fa-history me-1"></i> Historique
-            </a>
-            <div class="role-pill d-none d-md-inline-flex align-items-center">
-                <i class="fas fa-crown me-2"></i>
-                <span>{% if isPDG|default(false) %}PDG{% else %}{{ userRole }}{% endif %}</span>
-            </div>
-            <a href="/logout" class="btn btn-danger btn-sm fw-bold px-3 rounded-pill">
-                <i class="fas fa-sign-out-alt me-1"></i> Déconnexion
-            </a>
-        </div>
-    </div>
-</nav>
+                
+{% endblock %}
+
+{% block stylesheets %}
+<style>
+:root {
+            --gradient-1: #1F5FAF;
+            --gradient-3: #1F5FAF;
+            --gradient-4: #1D7A4C;
+            --gradient-5: #1F5FAF;
+            --gradient-gold: #d4af37;
+            --gradient-dg: #13233F;
+            --shadow-soft: none;
+            --shadow-hover: none;
+        }
+        * { transition: all 0.25s ease; }
+        .navbar-modern {
+            background: rgba(30, 41, 59, 0.98);
+            border-bottom: 3px solid transparent;
+            border-image: var(--gradient-gold) 1;
+            padding-left: 1.5rem; padding-right: 1.5rem;
+        }
+        .navbar-brand-modern { font-weight: 800; font-size: 1.4rem; }
+        .role-pill {
+            background: var(--gradient-gold); color: #172033;
+            padding: 8px 18px; border-radius: 50px;
+            font-size: 0.85rem; font-weight: 800;
+            box-shadow: none;
+        }
+        .notification-bell {
+            width: 42px; height: 42px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.12);
+            color: #fff; position: relative;
+        }
+        .notification-bell:hover { background: rgba(212,175,55,0.9); color: #172033; }
+        .dg-hero {
+            background: var(--gradient-dg); border-radius: 8px;
+            padding: 2rem 2.25rem; color: #fff;
+            position: relative; overflow: hidden;
+            margin-bottom: 1.75rem; box-shadow: none;
+        }
+        .dg-hero::before {
+            content: ''; position: absolute; top: -50%; right: -10%;
+            width: 400px; height: 400px; border-radius: 50%;
+            background: var(--gradient-gold); opacity: 0.15; filter: blur(60px);
+        }
+        .dg-hero::after {
+            content: ''; position: absolute; bottom: -60%; left: -5%;
+            width: 300px; height: 300px; border-radius: 50%;
+            background: #1F5FAF;
+            opacity: 0.25; filter: blur(70px);
+        }
+        .dg-hero-content { position: relative; z-index: 1; }
+        .dg-hero-badge {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #f9d976; padding: 0.4rem 1rem; border-radius: 50px;
+            font-size: 0.72rem; font-weight: 700;
+            text-transform: none; margin-bottom: 1rem;
+        }
+        .dg-hero h1 { font-size: 2rem; font-weight: 800; margin: 0 0 0.5rem; }
+        .dg-hero p { color: rgba(255,255,255,0.75); margin: 0; font-size: 0.95rem; }
+        .dg-hero-meta { display: flex; gap: 1.5rem; margin-top: 1.25rem; flex-wrap: wrap; }
+        .dg-hero-meta-item { display: flex; align-items: center; gap: 0.5rem; color: rgba(255,255,255,0.85); font-size: 0.85rem; }
+        .dg-hero-meta-item i { color: #f9d976; }
+        .stat-card {
+            border: none; border-radius: 8px; padding: 1.4rem;
+            position: relative; overflow: hidden;
+            background: #fff; box-shadow: none;
+        }
+        .stat-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0;
+            height: 4px; background: var(--gradient-1);
+        }
+        .stat-card.stat-warning::before { background: var(--gradient-5); }
+        .stat-card.stat-primary::before { background: var(--gradient-3); }
+        .stat-card.stat-success::before { background: var(--gradient-4); }
+        .stat-card.stat-gold::before    { background: var(--gradient-gold); }
+        .stat-card:hover { box-shadow: none; }
+        .stat-icon {
+            width: 56px; height: 56px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; flex-shrink: 0;
+        }
+        .stat-icon-warning { background: rgba(250, 112, 154, 0.12); color: #B42318; }
+        .stat-icon-primary { background: rgba(79, 172, 254, 0.12); color: #1F5FAF; }
+        .stat-icon-success { background: rgba(67, 233, 123, 0.12); color: #10b981; }
+        .stat-icon-gold    { background: rgba(212, 175, 55, 0.15); color: #b8860b; }
+        .treso-card {
+            border-radius: 8px; padding: 1.15rem 1.4rem;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: none; height: 100%;
+        }
+        .treso-card .treso-label {
+            font-size: 0.7rem; text-transform: none;
+            font-weight: 700; margin-bottom: 0.35rem;
+        }
+        .treso-card .treso-value {
+            font-size: 1.6rem; font-weight: 800; line-height: 1;
+        }
+        .treso-card .treso-hint { font-size: 0.68rem; margin-top: 0.35rem; font-weight: 500; opacity: 0.75; line-height: 1.2; }
+        .treso-card .treso-icon { font-size: 2rem; opacity: 0.25; }
+        .treso-usd { background: #ecfdf5; border: 1px solid rgba(5, 150, 105, 0.25); }
+        .treso-usd .treso-label { color: #065f46; }
+        .treso-usd .treso-value { color: #059669; }
+        .treso-cdf { background: #eff6ff; border: 1px solid rgba(31, 95, 175, 0.25); }
+        .treso-cdf .treso-label { color: #1e40af; }
+        .treso-cdf .treso-value { color: #1F5FAF; }
+        .treso-caisse { background: #fef3c7; border: 1px solid rgba(212, 175, 55, 0.35); }
+        .treso-caisse .treso-label { color: #92400e; }
+        .treso-caisse .treso-value { color: #78350f; }
+        .main-card { border: none; border-radius: 8px; box-shadow: none; background: #fff; overflow: visible; width: 100%; position: relative; }
+        .nav-tabs-modern {
+            border-bottom: 1px solid #DCE2EB; padding: 0 1rem; gap: 0.25rem;
+            flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+        }
+        .nav-tabs-modern::-webkit-scrollbar { display: none; }
+        .nav-tabs-modern .nav-link {
+            border: none !important; color: #556074;
+            font-weight: 600; font-size: 0.9rem;
+            padding: 1rem 1.1rem; white-space: nowrap;
+            border-radius: 0; position: relative; background: none;
+        }
+        .nav-tabs-modern .nav-link:hover { color: #172033; }
+        .nav-tabs-modern .nav-link.active { color: #172033 !important; background: none; }
+        .nav-tabs-modern .nav-link.active::after {
+            content: ''; position: absolute; bottom: -1px; left: 1rem; right: 1rem;
+            height: 3px; background: var(--gradient-gold); border-radius: 3px 3px 0 0;
+        }
+        .nav-tabs-modern .nav-link i { margin-right: 0.5rem; }
+        .nav-tabs-modern .nav-link .tab-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px;
+            border-radius: 8px; background: #ef4444;
+            color: #fff; font-size: 0.65rem; font-weight: 800; line-height: 1;
+            box-shadow: none;
+        }
+        @keyframes pulseDot {
+            0%, 100% { box-shadow: none; }
+            50%      { box-shadow: none; }
+        }
+        .mobile-tab-toggle { display: none; }
+        .mobile-tab-overlay { display: none; }
+        .table-responsive { width: 100%; }
+        .table-modern { margin: 0; width: 100% !important; }
+        .table-modern thead th {
+            background: #F6F8FB; color: #475569;
+            font-size: 0.72rem; font-weight: 700;
+            text-transform: none;
+            padding: 1rem 0.9rem; border-bottom: 2px solid #DCE2EB; white-space: nowrap;
+        }
+        .table-modern tbody td { padding: 1rem 0.9rem; vertical-align: middle; border-color: #EEF1F5; }
+        .table-modern tbody tr:hover { background: #F6F8FB; }
+        .row-pending { border-left: 4px solid #dc2626 !important; background-color: #fef2f2 !important; }
+        .row-pending:hover { background-color: #fee2e2 !important; }
+        .badge-soft { padding: 0.4rem 0.75rem; border-radius: 8px; font-weight: 600; font-size: 0.75rem; }
+        .badge-soft-warning { background: rgba(250, 112, 154, 0.12); color: #d63384; }
+        .badge-soft-primary { background: rgba(79, 172, 254, 0.12); color: #1F5FAF; }
+        .badge-soft-success { background: rgba(67, 233, 123, 0.15); color: #059669; }
+        .badge-soft-danger  { background: rgba(220, 38, 38, 0.12); color: #dc2626; }
+        .badge-soft-info    { background: rgba(14, 165, 233, 0.12); color: #1F5FAF; }
+        .badge-soft-secondary { background: #EEF1F5; color: #475569; }
+        .badge-soft-gold    { background: rgba(212, 175, 55, 0.15); color: #8b6508; }
+        .filter-bar { background: #F6F8FB; border: 1px solid #DCE2EB; border-radius: 8px; padding: 1rem; }
+        .filter-bar .form-label { font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 0.3rem; }
+        .filter-bar .form-control,
+        .filter-bar .form-select { font-size: 0.88rem; border-radius: 8px; border: 1px solid #DCE2EB; padding: 0.6rem 0.85rem; }
+        .filter-bar .form-control:focus,
+        .filter-bar .form-select:focus { border-color: #d4af37; box-shadow: none; }
+        .kpi-mini { background: #F6F8FB; border: 1px solid #eef2f7; border-radius: 8px; padding: 1rem 1.15rem; text-align: center; }
+        .kpi-mini .kpi-value { font-size: 1.6rem; font-weight: 800; line-height: 1; margin-bottom: 0.35rem; }
+        .kpi-mini .kpi-label { font-size: 0.7rem; color: #556074; font-weight: 700; text-transform: none; }
+        .kpi-mini.kpi-warning  { background: rgba(250, 112, 154, 0.06); border-color: rgba(250, 112, 154, 0.15); }
+        .kpi-mini.kpi-primary  { background: rgba(79, 172, 254, 0.06); border-color: rgba(79, 172, 254, 0.15); }
+        .kpi-mini.kpi-success  { background: rgba(67, 233, 123, 0.06); border-color: rgba(67, 233, 123, 0.15); }
+        .kpi-mini.kpi-gold     { background: rgba(212, 175, 55, 0.08); border-color: rgba(212, 175, 55, 0.2); }
+        .kpi-mini.kpi-danger   { background: rgba(220, 38, 38, 0.06); border-color: rgba(220, 38, 38, 0.15); }
+        .empty-state { text-align: center; padding: 3rem 1rem; color: #6B7588; }
+        .empty-state i { font-size: 3rem; color: #cbd5e1; margin-bottom: 1rem; display: block; }
+        .btn-export {
+            background: var(--gradient-gold); color: #172033;
+            border: none; font-weight: 700; border-radius: 8px;
+            padding: 0.65rem 1.15rem; font-size: 0.88rem;
+            box-shadow: none;
+        }
+        .btn-export:hover { color: #172033; box-shadow: none; }
+        .status-timeline { display: flex; gap: 0.25rem; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 0.75rem; background: #EEF1F5; }
+        .status-segment { height: 100%; }
+        .status-seg-attente { background: #1F5FAF; }
+        .status-seg-valide  { background: #1F5FAF; }
+        .status-seg-livre   { background: #1D7A4C; }
+        .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 0.4rem; }
+        .alert-banner-stock { background: #fee2e2; border-radius: 8px; overflow: hidden; border: none; }
+        .alert-banner-stock .alert-header {
+            padding: 1rem 1.25rem; border-bottom: 1px solid rgba(220,38,38,0.2);
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;
+        }
+        .container-fluid { width: 100% !important; max-width: 100% !important; }
+        @media (min-width: 1920px) { .container-fluid { padding-left: 3rem !important; padding-right: 3rem !important; } }
+        @media (max-width: 1200px) {
+            .container-fluid { padding-left: 1.5rem !important; padding-right: 1.5rem !important; }
+            .dg-hero { padding: 1.75rem 1.5rem; }
+            .dg-hero h1 { font-size: 1.6rem; }
+        }
+        @media (max-width: 768px) {
+            .container-fluid { padding-left: 1rem !important; padding-right: 1rem !important; }
+            .navbar-modern { padding-left: 0.75rem; padding-right: 0.75rem; }
+            .navbar-brand-modern { font-size: 1rem; }
+            .navbar-brand-modern img { height: 32px !important; }
+            .dg-hero { padding: 1.25rem 1.15rem; border-radius: 8px; }
+            .dg-hero h1 { font-size: 1.35rem; }
+            .stat-card h3 { font-size: 1.6rem !important; }
+            .table-modern thead th, .table-modern tbody td { padding: 0.75rem 0.6rem; font-size: 0.82rem; }
+            .kpi-mini .kpi-value { font-size: 1.35rem; }
+            .main-card > .p-4 { padding: 1rem !important; }
+            .nav-tabs-modern { display: none !important; }
+            .mobile-tab-toggle {
+                display: flex; align-items: center; justify-content: space-between;
+                width: 100%; padding: 1rem 1.15rem; background: var(--gradient-dg);
+                border: none; border-bottom: 3px solid transparent; border-image: var(--gradient-gold) 1;
+                color: #fff; font-weight: 700; font-size: 0.92rem;
+                cursor: pointer; text-align: left;
+            }
+            .mobile-tab-toggle:hover { background: #172033; }
+            .mobile-tab-toggle .toggle-left { display: flex; align-items: center; gap: 0.6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: calc(100% - 40px); }
+            .mobile-tab-toggle .toggle-left i { color: #f9d976; flex-shrink: 0; }
+            .mobile-tab-toggle .fa-chevron-down { font-size: 0.85rem; color: #f9d976; transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); flex-shrink: 0; }
+            .mobile-tab-toggle.open .fa-chevron-down { transform: rotate(180deg); }
+            .mobile-tab-overlay {
+                display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 1050;
+                background: #fff; box-shadow: none;
+                max-height: 70vh; overflow-y: auto; border-radius: 0 0 8px 8px;
+                border: 1px solid #DCE2EB; border-top: none;
+            }
+            .mobile-tab-overlay.show { display: block; animation: slideDownMenu 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+            @keyframes slideDownMenu { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+            .mobile-tab-overlay .overlay-item {
+                display: flex; align-items: center; gap: 0.85rem;
+                padding: 1rem 1.15rem; border: none; background: none; width: 100%;
+                text-align: left; font-weight: 600; color: #475569;
+                border-bottom: 1px solid #EEF1F5; cursor: pointer; font-size: 0.92rem;
+                border-left: 4px solid transparent;
+            }
+            .mobile-tab-overlay .overlay-item:last-child { border-bottom: none; }
+            .mobile-tab-overlay .overlay-item:hover { background: #F6F8FB; color: #172033; }
+            .mobile-tab-overlay .overlay-item.active {
+                background: rgba(212, 175, 55, 0.10);
+                color: #172033; border-left-color: #d4af37;
+            }
+            .mobile-tab-overlay .overlay-item i { width: 22px; text-align: center; font-size: 1rem; flex-shrink: 0; }
+            .mobile-tab-overlay .overlay-item .tab-badge {
+                margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
+                min-width: 22px; height: 22px; padding: 0 7px; border-radius: 8px;
+                background: #ef4444; color: #fff;
+                font-size: 0.68rem; font-weight: 800; line-height: 1;
+                box-shadow: none;
+            }
+            .mobile-tab-overlay .overlay-item span:first-of-type { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+            .notification-dropdown {
+                position: fixed !important;
+                top: 75px !important;
+                left: 50% !important;
+                transform: translateX(-50%) !important;
+                width: 92vw !important;
+                max-width: 380px !important;
+                max-height: 80vh;
+                overflow-y: auto;
+                margin: 0 !important;
+                box-shadow: none;
+                border: 1px solid #DCE2EB !important;
+            }
+            .notification-bell { width: 38px; height: 38px; }
+            .notification-bell i { font-size: 0.9rem; }
+        }
+        @media (max-width: 576px) {
+            .container-fluid { padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
+            .dg-hero { padding: 1rem 1rem; }
+            .dg-hero h1 { font-size: 1.15rem; }
+            .dg-hero-badge { font-size: 0.65rem; padding: 0.3rem 0.75rem; }
+            .dg-hero-meta { flex-direction: column; gap: 0.5rem; }
+            .stat-card h3 { font-size: 1.4rem !important; }
+            .treso-card { flex-direction: column; align-items: flex-start !important; gap: 0.5rem; }
+            .treso-card .treso-icon { display: none; }
+            .treso-card .treso-value { font-size: 1.2rem; }
+        }
+        @media print {
+            .navbar-modern, .nav-tabs-modern, .filter-bar, .btn-export, .no-print,
+            .mobile-tab-toggle, .mobile-tab-overlay { display: none !important; }
+            .main-card { box-shadow: none; }
+            .tab-content > .tab-pane { display: block !important; opacity: 1 !important; }
+            .tab-pane { page-break-inside: avoid; margin-bottom: 2rem; }
+        }
+</style>
+{% endblock %}
+
+{% block main_content %}
+{% set msgsDevisAttente = devisListe|default([])|filter(d => d.statut == 'ATTENTE_DIRECTEUR')|length %}
+{% set msgsAlertesStock = nbAlertesStock|default(0) %}
+{% set msgsRdv = isPDG|default(false) ? mesRdv|default([])|length : 0 %}
+{% set totalMessages = msgsDevisAttente + msgsAlertesStock + msgsRdv %}
+
+{# Réconciliation solde global #}
+{% set autresUSD = soldeCaisseUSD|default(0) - soldeUSD|default(0) - (totalEntreesCaisseUSD|default(0) - totalSortiesCaisseUSD|default(0)) %}
+{% set autresCDF = soldeCaisseCDF|default(0) - soldeCDF|default(0) - (totalEntreesCaisseCDF|default(0) - totalSortiesCaisseCDF|default(0)) %}
+
+
 
 <div class="container-fluid py-4" style="max-width: 100%; padding-left: 2rem; padding-right: 2rem;">
 
     {# HERO #}
-    <div class="dg-hero">
-        <div class="dg-hero-content">
-            <div class="dg-hero-badge">
-                <i class="fas fa-crown"></i>
-                {% if isPDG|default(false) %}Tableau de bord PDG{% else %}Tableau de bord exécutif{% endif %}
-            </div>
-            <h1>Bienvenue, {% if isPDG|default(false) %}Président-Directeur Général{% else %}Direction Générale{% endif %}</h1>
-            <p>Vue stratégique de l'activité — supervision des demandes, bons, devis et performances globales.</p>
-            <div class="dg-hero-meta">
-                <div class="dg-hero-meta-item">
-                    <i class="fas fa-calendar-day"></i>
-                    <span>Période : <strong>{{ date_debut|date('d/m/Y') }}</strong> → <strong>{{ date_fin|date('d/m/Y') }}</strong></span>
-                </div>
-                <div class="dg-hero-meta-item">
-                    <i class="fas fa-shield-alt"></i>
-                    <span>Accès : <strong>{% if isPDG|default(false) %}PDG — supervision + agenda{% else %}Supervision totale{% endif %}</strong></span>
-                </div>
-                {% if totalMessages > 0 %}
-                <div class="dg-hero-meta-item" style="color:#fca5a5;">
-                    <i class="fas fa-bell"></i>
-                    <span><strong>{{ totalMessages }}</strong> notification{{ totalMessages > 1 ? 's' : '' }} en attente</span>
-                </div>
-                {% endif %}
-            </div>
+    <div class="pg-entete">
+        <div>
+            <h1>{% if isPDG|default(false) %}Tableau de bord du PDG{% else %}Tableau de bord de la direction{% endif %}</h1>
+            <p>Synthèse de l'activité du {{ date_debut|date('d/m/Y') }} au {{ date_fin|date('d/m/Y') }} : demandes, bons, devis et trésorerie.</p>
         </div>
     </div>
 
@@ -475,7 +418,7 @@
 
     {% for label, messages in app.flashes %}
         {% for message in messages %}
-            <div class="alert alert-{{ label == 'danger' ? 'danger' : (label == 'warning' ? 'warning' : 'success') }} alert-dismissible fade show shadow-sm mb-4 border-0 rounded-3" role="alert">
+            <div class="alert alert-{{ label == 'danger' ? 'danger' : (label == 'warning' ? 'warning' : 'success') }} alert-dismissible fade show  mb-4 border-0 rounded-3" role="alert">
                 <i class="fas {{ label == 'danger' ? 'fa-exclamation-triangle' : (label == 'warning' ? 'fa-info-circle' : 'fa-check-circle') }} me-2"></i> {{ message }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
             </div>
@@ -488,7 +431,7 @@
             <div class="stat-card stat-warning">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Demandes totales</h6>
+                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Demandes totales</h6>
                         <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ demandes|length }}</h3>
                         <span class="badge badge-soft badge-soft-warning mt-2"><i class="fas fa-chart-line me-1"></i>Activité en cours</span>
                     </div>
@@ -500,7 +443,7 @@
             <div class="stat-card stat-primary">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Bons de sortie</h6>
+                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Bons de sortie</h6>
                         <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ bonsSortie|default([])|length }}</h3>
                         <span class="badge badge-soft badge-soft-primary mt-2"><i class="fas fa-truck me-1"></i>Logistique</span>
                     </div>
@@ -512,7 +455,7 @@
             <div class="stat-card stat-success">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Devis transmis DG</h6>
+                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Devis transmis DG</h6>
                         <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ devisListe|default([])|length }}</h3>
                         <span class="badge badge-soft badge-soft-success mt-2"><i class="fas fa-clock me-1"></i>7 derniers jours</span>
                     </div>
@@ -525,7 +468,7 @@
                 <div class="stat-card stat-gold">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Mes rendez-vous</h6>
+                            <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Mes rendez-vous</h6>
                             <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ mesRdv|default([])|length }}</h3>
                             <span class="badge badge-soft badge-soft-gold mt-2"><i class="fas fa-calendar-check me-1"></i>Agenda PDG</span>
                         </div>
@@ -536,7 +479,7 @@
                 <div class="stat-card stat-gold">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem; letter-spacing: 0.05em;">Départements actifs</h6>
+                            <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Départements actifs</h6>
                             <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">
                                 {% set depts = [] %}
                                 {% for d in demandes %}
@@ -556,7 +499,7 @@
     {# VISITEURS DU JOUR #}
     <a href="{{ path('app_visiteurs_rapport') }}" id="visiteurs-du-jour" class="stat-card stat-primary d-flex justify-content-between align-items-center text-decoration-none mb-4">
         <span>
-            <span class="d-block text-muted text-uppercase fw-bold" style="font-size: 0.7rem; letter-spacing: 0.05em;">Visiteurs reçus aujourd'hui</span>
+            <span class="d-block text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Visiteurs reçus aujourd'hui</span>
             <span class="fw-bold text-dark" style="font-size: 2rem;">{{ visiteursDuJour.recus }}</span>
             <span class="text-muted ms-2">{{ visiteursDuJour.presents }} encore sur site · {{ visiteursDuJour.societes }} société(s)</span>
         </span>
@@ -571,7 +514,7 @@
                 <h6 class="fw-bold text-danger m-0"><i class="fas fa-exclamation-triangle me-2"></i>{{ nbAlertesStock }} article(s) sous le seuil critique</h6>
                 <small class="text-muted">Suivi du réapprovisionnement géré par la comptabilité.</small>
             </div>
-            <button class="btn btn-sm btn-danger rounded-pill px-3 fw-bold" data-bs-toggle="collapse" data-bs-target="#alerteCollapseDG">
+            <button class="btn btn-sm btn-danger  px-3 fw-bold" data-bs-toggle="collapse" data-bs-target="#alerteCollapseDG">
                 <i class="fas fa-eye me-1"></i> Voir le détail
             </button>
         </div>
@@ -730,9 +673,9 @@
                                 {% endfor %}
                                 {% if nb_total > 0 %}
                                     <div class="d-flex justify-content-between mb-2 small fw-bold">
-                                        <span><span class="legend-dot" style="background: #fa709a;"></span>Attente : {{ nb_attente }}</span>
-                                        <span><span class="legend-dot" style="background: #4facfe;"></span>Validées : {{ nb_valide }}</span>
-                                        <span><span class="legend-dot" style="background: #43e97b;"></span>Livrées : {{ nb_livre }}</span>
+                                        <span><span class="legend-dot" style="background: #1F5FAF;"></span>Attente : {{ nb_attente }}</span>
+                                        <span><span class="legend-dot" style="background: #1F5FAF;"></span>Validées : {{ nb_valide }}</span>
+                                        <span><span class="legend-dot" style="background: #1D7A4C;"></span>Livrées : {{ nb_livre }}</span>
                                     </div>
                                     <div class="status-timeline">
                                         <div class="status-segment status-seg-attente" style="width: {{ (nb_attente / nb_total * 100)|round }}%;"></div>
@@ -766,16 +709,16 @@
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center">
                                     <span class="small text-muted fw-semibold"><i class="fas fa-check-double text-primary me-1"></i>Décaissé CDF (7 j)</span>
-                                    <span class="fw-bold" style="color: #2563eb;">{{ totalDevisCDF|default(0)|number_format(0, ',', ' ') }} FC</span>
+                                    <span class="fw-bold" style="color: #1F5FAF;">{{ totalDevisCDF|default(0)|number_format(0, ',', ' ') }} FC</span>
                                 </div>
                             </div>
                         </div>
                         <div class="col-lg-4">
-                            <div class="p-3 rounded-3 border h-100" style="background: linear-gradient(135deg, #fef9e7 0%, #fdf2d0 100%); border-color: rgba(212, 175, 55, 0.3) !important;">
+                            <div class="p-3 rounded-3 border h-100" style="background: #fef9e7; border-color: rgba(212, 175, 55, 0.3) !important;">
                                 <h6 class="fw-bold mb-3" style="color: #8b6508;"><i class="fas fa-vault me-2"></i>Où est l'argent ?</h6>
                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                     <span class="small text-muted fw-semibold"><i class="fas fa-hand-holding-usd text-info me-1"></i>Compta USD</span>
-                                    <span class="fw-bold" style="color: #2563eb;">{{ soldeUSD|default(0)|number_format(2, ',', ' ') }} $</span>
+                                    <span class="fw-bold" style="color: #1F5FAF;">{{ soldeUSD|default(0)|number_format(2, ',', ' ') }} $</span>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                     <span class="small text-muted fw-semibold"><i class="fas fa-cash-register text-success me-1"></i>Caisse USD</span>
@@ -922,8 +865,8 @@
                             </select>
                         </div>
                         <div class="col-md-3 d-flex gap-2">
-                            <button type="submit" class="btn btn-primary flex-grow-1 fw-bold rounded-pill"><i class="fas fa-filter me-1"></i>Filtrer</button>
-                            <a href="{{ path('app_dashboard', {'tab': 'demandes'}) }}" class="btn btn-outline-secondary rounded-pill" title="Réinitialiser"><i class="fas fa-rotate"></i></a>
+                            <button type="submit" class="btn btn-primary flex-grow-1 fw-bold "><i class="fas fa-filter me-1"></i>Filtrer</button>
+                            <a href="{{ path('app_dashboard', {'tab': 'demandes'}) }}" class="btn btn-outline-secondary " title="Réinitialiser"><i class="fas fa-rotate"></i></a>
                         </div>
                     </form>
                     <div class="table-responsive">
@@ -1104,10 +1047,10 @@
                                                         <input type="number" step="0.01" name="nouveau_montant" class="form-control text-end fw-bold" value="{{ devis.montant }}" required>
                                                         <span class="input-group-text bg-light small fw-bold" style="font-size:0.7rem;">{{ devis.devise }}</span>
                                                     </div>
-                                                    <button type="submit" class="btn btn-sm btn-success fw-bold rounded-pill px-3"><i class="fas fa-check me-1"></i> Valider</button>
+                                                    <button type="submit" class="btn btn-sm btn-success fw-bold  px-3"><i class="fas fa-check me-1"></i> Valider</button>
                                                 </form>
                                                 <form method="POST" action="{{ path('app_devis_rejeter_dg', {'id': devis.id}) }}" class="d-inline" onsubmit="return confirm('Confirmer le rejet définitif de ce devis ?');">
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 mt-1"><i class="fas fa-ban"></i> Rejeter</button>
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger  px-2 mt-1"><i class="fas fa-ban"></i> Rejeter</button>
                                                 </form>
                                             {% elseif devis.statut == 'ATTENTE_DECAISSEMENT' %}
                                                 <span class="badge badge-soft badge-soft-info"><i class="fas fa-check-circle me-1"></i>Validé — chez la Compta</span>
@@ -1272,15 +1215,15 @@
                         </div>
                         <div class="d-flex flex-column gap-2 ps-4">
                             <div class="d-flex align-items-center gap-2">
-                                <span class="badge" style="background: #2563eb; min-width: 110px; font-size: 0.8rem;">🔵 Compta</span>
+                                <span class="badge" style="background: #1F5FAF; min-width: 110px; font-size: 0.8rem;">Compta</span>
                                 <span class="small">= l'argent géré par le <strong>Comptable</strong></span>
                             </div>
                             <div class="d-flex align-items-center gap-2">
-                                <span class="badge" style="background: #059669; min-width: 110px; font-size: 0.8rem;">🟢 Caisse</span>
+                                <span class="badge" style="background: #059669; min-width: 110px; font-size: 0.8rem;">Caisse</span>
                                 <span class="small">= l'argent géré par le <strong>Caissier</strong></span>
                             </div>
                             <div class="d-flex align-items-center gap-2">
-                                <span class="badge" style="background: #78350f; min-width: 110px; font-size: 0.8rem;">🟡 Global</span>
+                                <span class="badge" style="background: #78350f; min-width: 110px; font-size: 0.8rem;">Global</span>
                                 <span class="small"><strong>= Compta + Caisse</strong> = le vrai total disponible</span>
                             </div>
                         </div>
@@ -1292,10 +1235,10 @@
 
                     <div class="row g-3 mb-4">
                         <div class="col-md-4">
-                            <div class="treso-card" style="background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid rgba(37, 99, 235, 0.25);">
+                            <div class="treso-card" style="background: #eff6ff; border: 1px solid rgba(31, 95, 175, 0.25);">
                                 <div style="flex:1;">
                                     <div class="treso-label" style="color: #1e40af;"><i class="fas fa-hand-holding-usd me-1"></i>Compta</div>
-                                    <div class="treso-value" style="color: #2563eb; font-size: 1.2rem;">
+                                    <div class="treso-value" style="color: #1F5FAF; font-size: 1.2rem;">
                                         {{ soldeUSD|default(0)|number_format(2, ',', ' ') }} $
                                         <div style="font-size: 0.8rem; margin-top: 0.2rem;">{{ soldeCDF|default(0)|number_format(0, ',', ' ') }} FC</div>
                                     </div>
@@ -1304,7 +1247,7 @@
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <div class="treso-card" style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border: 1px solid rgba(5, 150, 105, 0.25);">
+                            <div class="treso-card" style="background: #ecfdf5; border: 1px solid rgba(5, 150, 105, 0.25);">
                                 <div style="flex:1;">
                                     <div class="treso-label" style="color: #065f46;"><i class="fas fa-cash-register me-1"></i>Caisse</div>
                                     <div class="treso-value" style="color: #059669; font-size: 1.2rem;">
@@ -1316,7 +1259,7 @@
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <div class="treso-card" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 1px solid rgba(212, 175, 55, 0.4);">
+                            <div class="treso-card" style="background: #fef3c7; border: 1px solid rgba(212, 175, 55, 0.4);">
                                 <div style="flex:1;">
                                     <div class="treso-label" style="color: #92400e;"><i class="fas fa-equals me-1"></i>Total (Global)</div>
                                     <div class="treso-value" style="color: #78350f; font-size: 1.2rem;">
@@ -1333,7 +1276,7 @@
                         <div class="alert alert-warning border-0 rounded-3 mb-4 d-flex gap-2 align-items-start">
                             <i class="fas fa-info-circle mt-1"></i>
                             <div class="small">
-                                <strong>💡 Petit écart normal :</strong>
+                                <strong>Petit écart normal :</strong>
                                 il reste <strong>{{ autresUSD|number_format(2, ',', ' ') }} $</strong>
                                 et <strong>{{ autresCDF|number_format(0, ',', ' ') }} FC</strong>
                                 qui proviennent d'autres opérations (ni Compta, ni Caisse). Rien d'anormal.
@@ -1433,8 +1376,9 @@
         Console de supervision — {% if isPDG|default(false) %}PDG{% else %}Direction Générale{% endif %} • Dispromalt {{ 'now'|date('Y') }}
     </div>
 </div>
+{% endblock %}
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+{% block javascripts %}
 <script>
 document.addEventListener("DOMContentLoaded", function() {
     // Tabs logic
@@ -1585,7 +1529,7 @@ document.addEventListener("DOMContentLoaded", function() {
     const categoriesQuantites = {{ categoriesQuantites|default([])|json_encode|raw }};
     const canvas2 = document.getElementById('chartCategories');
     if (canvas2 && categoriesLabels.length > 0 && categoriesQuantites.length > 0) {
-        const palette = ['#4f46e5','#059669','#d97706','#dc2626','#0891b2','#7c3aed','#be185d','#0d9488','#65a30d','#ea580c','#1e40af','#9333ea','#c026d3','#0f766e','#b45309'];
+        const palette = ['#1F5FAF','#059669','#d97706','#dc2626','#174A8A','#174A8A','#174A8A','#0d9488','#65a30d','#ea580c','#1e40af','#174A8A','#c026d3','#0f766e','#b45309'];
         const totalCat = categoriesQuantites.reduce(function (s, q) { return s + q; }, 0);
         new Chart(canvas2, {
             type: 'doughnut',
@@ -1600,7 +1544,5 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 });
-</script>   
-{% include '_notifications.html.twig' with { floating_bell: false } %}
-</body>
-</html>
+</script>
+{% endblock %}

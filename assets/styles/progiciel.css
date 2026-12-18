@@ -264,3 +264,40 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { font-family: var(--pg-pol
 .pg-compteur { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--pg-rouge); color: #FFFFFF; font-size: .6875rem; font-weight: 600; line-height: 18px; text-align: center; }
 .pg-notif-menu { width: min(360px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto; padding: 8px; }
 .pg-notif-menu .pg-notif-titre { display: block; padding: 10px 10px 4px; font-size: .8125rem; font-weight: 600; color: var(--pg-texte-2); }
+
+/* ── Passerelle : priorité sur les styles propres aux anciennes pages ──── */
+.pg-contenu .nav-tabs .nav-link { background: transparent !important; color: var(--pg-texte-2) !important; border: 0 !important; box-shadow: none !important; }
+.pg-contenu .nav-tabs .nav-link i { color: inherit !important; }
+.pg-contenu .nav-tabs .nav-link:hover { color: var(--pg-texte) !important; background: transparent !important; }
+.pg-contenu .nav-tabs .nav-link.active { color: var(--pg-texte) !important; font-weight: 600; box-shadow: inset 0 -2px 0 var(--pg-bleu) !important; }
+.pg-contenu .nav-tabs .nav-link.active::after, .pg-contenu .nav-tabs .nav-link.active::before { display: none !important; }
+.pg-contenu .table > thead > tr > th { text-transform: none !important; letter-spacing: 0 !important; }
+.pg-contenu .modal-header { background: var(--pg-surface) !important; color: var(--pg-texte) !important; }
+.pg-contenu .modal-header .btn-close-white { filter: none; }
+.pg-contenu .modal-header .text-white, .pg-contenu .modal-header .text-white-50 { color: var(--pg-texte-2) !important; }
+.pg-contenu .modal-header .modal-title.text-white, .pg-contenu .modal-header h5.text-white { color: var(--pg-texte) !important; }
+.pg-contenu > .container-fluid, .pg-contenu > .full-container, .pg-contenu > .container, .pg-contenu > .main-container { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+.pg-contenu .page-title { font-size: 1.625rem !important; font-weight: 600 !important; line-height: 1.2; color: var(--pg-texte) !important; margin: 0; }
+.pg-contenu .page-subtitle { font-size: .875rem !important; color: var(--pg-texte-2) !important; margin: 4px 0 0; }
+.pg-contenu .pg-entete h1 { font-size: 1.625rem; font-weight: 600; color: var(--pg-texte); }
+
+/* Tuiles de chiffres des anciennes pages : blanches, sans barre de couleur ni pastille d'icône */
+.pg-contenu .stat-card, .pg-contenu .stat-tile, .pg-contenu .kpi-card, .pg-contenu .kpi-mini, .pg-contenu .treso-card {
+    background: var(--pg-surface) !important; border: 1px solid var(--pg-filet) !important; border-radius: var(--pg-rayon-zone) !important; box-shadow: none !important;
+}
+.pg-contenu .stat-card::before, .pg-contenu .stat-card::after, .pg-contenu .stat-tile::before, .pg-contenu .kpi-card::before, .pg-contenu .treso-card::before, .pg-contenu .treso-card::after { display: none !important; }
+.pg-contenu .stat-card .stat-icon, .pg-contenu .stat-card > .d-flex > .stat-icon, .pg-contenu .stat-card .icon, .pg-contenu .stat-tile .stat-icon, .pg-contenu .treso-card .treso-icon { display: none !important; }
+.pg-contenu .stat-card h3, .pg-contenu .stat-card .stat-value, .pg-contenu .kpi-mini .kpi-value, .pg-contenu .treso-card .treso-value { color: var(--pg-texte) !important; font-weight: 600 !important; }
+.pg-contenu .stat-card h6, .pg-contenu .stat-card .stat-label, .pg-contenu .kpi-mini .kpi-label, .pg-contenu .treso-card .treso-label { color: var(--pg-texte-2) !important; }
+/* Variables de dégradé des anciennes pages : ramenées aux jetons */
+.pg-contenu {
+    --gradient-1: var(--pg-bleu); --gradient-2: var(--pg-bleu); --gradient-3: var(--pg-bleu); --gradient-4: var(--pg-vert);
+    --gradient-5: var(--pg-bleu); --gradient-purple: var(--pg-bleu); --gradient-coord: var(--pg-nuit); --gradient-dg: var(--pg-nuit);
+    --gradient-gold: var(--pg-or); --gradient-amber: #C27C0E; --gradient-danger: var(--pg-rouge);
+}
+.pg-contenu button:not(.btn-close):not(.pg-bouton-icone):not(.accordion-button), .pg-contenu .btn, .pg-contenu a.btn { border-radius: var(--pg-rayon) !important; }
+.pg-contenu .nav-pills .nav-link { color: var(--pg-texte-2) !important; background: transparent !important; border-radius: var(--pg-rayon) !important; font-weight: 500; }
+.pg-contenu .nav-pills .nav-link.active { color: var(--pg-bleu) !important; background: var(--pg-bleu-pale) !important; font-weight: 600; }
+.pg-contenu .nav-pills .nav-link.active i { color: inherit !important; }
+/* La barre du haut a déjà un bouton Actualiser */
+.pg-contenu #btnRefreshHeader { display: none !important; }

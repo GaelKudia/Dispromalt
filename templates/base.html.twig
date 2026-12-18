@@ -96,7 +96,7 @@
             </a>
             <nav>
                 <span class="pg-menu-groupe">Pilotage</span>
-                <a class="pg-lien {{ route == 'app_dashboard' ? 'active' }}" href="{{ path('app_dashboard') }}">
+                <a class="pg-lien {{ route in ['app_dashboard', 'app_admin_dashboard'] ? 'active' }}" href="{{ path('app_dashboard') }}">
                     <i class="fa-solid fa-gauge-high" aria-hidden="true"></i> Tableau de bord
                 </a>
                 <a class="pg-lien {{ route == 'app_rapport' ? 'active' }}" href="{{ path('app_rapport') }}">
@@ -153,11 +153,11 @@
                         {% if false %}{% block notif_base %}0{% endblock %}{% endif %}
                         {% set notifBase = block('notif_base')|trim %}
                         <div class="dropdown">
-                            <button type="button" class="pg-bouton-icone pg-cloche" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-notif-open aria-label="Notifications" aria-expanded="false">
+                            <button type="button" id="notificationsMenu" class="pg-bouton-icone pg-cloche" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-notif-open aria-label="Notifications" aria-expanded="false">
                                 <i class="fa-solid fa-bell" aria-hidden="true"></i>
                                 <span class="pg-compteur" data-notif-badge data-base="{{ notifBase }}" {% if notifBase == '0' %}hidden{% endif %}>{{ notifBase }}</span>
                             </button>
-                            <ul class="dropdown-menu dropdown-menu-end pg-notif-menu">
+                            <ul class="dropdown-menu dropdown-menu-end pg-notif-menu notification-dropdown">
                                 {% include '_notifications_section.html.twig' %}
                                 {% block notifications %}{% endblock %}
                             </ul>

@@ -1,34 +1,77 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Espace Comptabilité — Dispromalt</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <style>
-        :root {
+{% extends 'base.html.twig' %}
+
+{% block title %}Comptabilité{% endblock %}
+
+{% block fil %}Comptabilité <span class="pg-sep">/</span> <strong>Tableau de bord</strong>{% endblock %}
+
+{% block notif_base %}{% set totalNotifs = (reunionsDelegation is defined ? reunionsDelegation|length : 0) + (nbAlertesStock|default(0)) + (nbDevisEnRetard|default(0)) %}{{ totalNotifs }}{% endblock %}
+
+{% block notifications %}
+                        {% if nbDevisEnRetard|default(0) > 0 %}
+                            <li class="px-3 pt-2 pb-1">
+                                <small class="text-warning fw-bold" class="pg-notif-titre">
+                                    <i class="fas fa-hourglass-end me-1"></i>Devis en retard ({{ nbDevisEnRetard }})
+                                </small>
+                            </li>
+                            {% for item in devisEnRetard|slice(0, 3) %}
+                                {% set d = item.devis %}
+                                <li>
+                                    <a class="dropdown-item rounded-3 py-2" href="#retard-devis-{{ d.id }}">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="small fw-medium text-dark">Devis #{{ d.id }}</span>
+                                            <span class="tag tag-warn" style="font-size:0.7rem;">+{{ item.joursRetard }}j</span>
+                                        </div>
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        {% endif %}
+                        {% if nbAlertesStock|default(0) > 0 %}
+                            <li class="px-3 pt-2 pb-1">
+                                <small class="text-danger fw-bold" class="pg-notif-titre">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>Alertes stock ({{ nbAlertesStock }})
+                                </small>
+                            </li>
+                            {% for art in articlesEnAlerte|slice(0, 3) %}
+                                <li>
+                                    <a class="dropdown-item rounded-3 py-2" href="#alerte-stock-{{ art.id }}">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span class="small fw-medium text-dark">{{ art.nom }}</span>
+                                            <span class="tag tag-danger" style="font-size:0.7rem;">{{ art.quantite }}/{{ art.seuilAlerte }}</span>
+                                        </div>
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        {% endif %}
+                        {% if (nbAlertesStock|default(0) == 0) and (nbDevisEnRetard|default(0) == 0) and (reunionsDelegation is not defined or reunionsDelegation is empty) %}
+                            <li class="text-center text-muted py-4 small">
+                                <i class="fas fa-check-circle mb-2 d-block" style="font-size:1.5rem;color:var(--success);"></i>
+                                Aucune notification
+                            </li>
+                        {% endif %}
+                    
+{% endblock %}
+
+{% block stylesheets %}
+<style>
+:root {
             --ink-950: #0a0f1c;
-            --ink-900: #0f172a;
-            --ink-800: #1e293b;
+            --ink-900: #172033;
+            --ink-800: #172033;
             --ink-700: #334155;
             --ink-600: #475569;
-            --ink-500: #64748b;
-            --ink-400: #94a3b8;
+            --ink-500: #556074;
+            --ink-400: #6B7588;
             --ink-300: #cbd5e1;
-            --ink-200: #e2e8f0;
-            --ink-100: #f1f5f9;
-            --ink-50:  #f8fafc;
+            --ink-200: #DCE2EB;
+            --ink-100: #EEF1F5;
+            --ink-50:  #F6F8FB;
 
-            --primary: #4f46e5;
-            --primary-dark: #4338ca;
-            --primary-darker: #3730a3;
-            --primary-light: #818cf8;
-            --primary-soft: rgba(79, 70, 229, 0.10);
-            --primary-softer: rgba(79, 70, 229, 0.05);
+            --primary: #1F5FAF;
+            --primary-dark: #174A8A;
+            --primary-darker: #174A8A;
+            --primary-light: #5B8BD0;
+            --primary-soft: rgba(31, 95, 175, 0.10);
+            --primary-softer: rgba(31, 95, 175, 0.05);
 
             --success: #059669;
             --success-soft: rgba(5, 150, 105, 0.10);
@@ -39,40 +82,20 @@
             --danger: #dc2626;
             --danger-soft: rgba(220, 38, 38, 0.10);
 
-            --bg-main: #f4f6fb;
+            --bg-main: #F2F4F8;
 
-            --radius: 16px;
-            --radius-sm: 10px;
-            --radius-lg: 22px;
+            --radius: 8px;
+            --radius-sm: 8px;
+            --radius-lg: 8px;
 
-            --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-            --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
-            --shadow-lg: 0 20px 40px -12px rgba(15, 23, 42, 0.14), 0 8px 16px -8px rgba(15, 23, 42, 0.06);
-            --shadow-glow: 0 0 0 4px rgba(79, 70, 229, 0.10);
+            --shadow-xs: none;
+            --shadow-sm: none;
+            --shadow-md: none;
+            --shadow-lg: none;
+            --shadow-glow: none;
         }
 
         * { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
-        html, body { overflow-x: hidden; }
-
-        body {
-            background: var(--bg-main);
-            background-image:
-                radial-gradient(at 8% 0%, rgba(99, 102, 241, 0.06) 0px, transparent 45%),
-                radial-gradient(at 92% 5%, rgba(139, 92, 246, 0.05) 0px, transparent 40%),
-                radial-gradient(at 50% 100%, rgba(59, 130, 246, 0.04) 0px, transparent 50%);
-            background-attachment: fixed;
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            color: var(--ink-700);
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            min-height: 100vh;
-            width: 100%;
-            max-width: 100%;
-            margin: 0;
-            padding: 0;
-            letter-spacing: -0.01em;
-        }
 
         .full-container {
             width: 100% !important;
@@ -83,21 +106,20 @@
         }
 
         .navbar-pro {
-            background: linear-gradient(135deg, #0a0f1c 0%, #141b32 45%, #1e1b4b 100%);
+            background: #0a0f1c;
             padding: 0.9rem 0;
             border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-            box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px -12px rgba(0, 0, 0, 0.4);
+            box-shadow: none;
             position: relative;
             z-index: 100;
             width: 100%;
-            backdrop-filter: blur(12px);
         }
         .navbar-pro::after {
             content: '';
             position: absolute;
             bottom: -1px; left: 0; right: 0;
             height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(129, 140, 248, 0.5), transparent);
+            background: transparent;
         }
 
         .brand-logo {
@@ -106,27 +128,21 @@
             gap: 12px;
             font-weight: 800;
             font-size: 1.2rem;
-            letter-spacing: -0.5px;
         }
         .brand-text-primary { color: #fff; }
         .brand-text-accent {
-            color: #a5b4fc;
+            color: #A9C3E6;
             font-weight: 800;
-            background: linear-gradient(135deg, #a5b4fc, #c7d2fe);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
         }
         .brand-role-badge {
-            background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(139, 92, 246, 0.20));
+            background: rgba(31, 95, 175, 0.25);
             border: 1px solid rgba(129, 140, 248, 0.35);
-            color: #c7d2fe;
+            color: #C9DAF0;
             padding: 3px 10px;
             border-radius: 6px;
             font-size: 0.68rem;
             font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
+            text-transform: none;
         }
 
         .btn-ghost-light {
@@ -134,7 +150,7 @@
             border: 1px solid rgba(255, 255, 255, 0.10);
             color: #cbd5e1;
             padding: 0.5rem 1rem;
-            border-radius: 9px;
+            border-radius: 8px;
             font-size: 0.82rem;
             font-weight: 500;
             display: inline-flex;
@@ -145,12 +161,11 @@
             background: rgba(255, 255, 255, 0.12);
             color: #fff;
             border-color: rgba(255, 255, 255, 0.22);
-            transform: translateY(-1px);
         }
 
         .notif-btn {
             width: 40px; height: 40px;
-            border-radius: 10px;
+            border-radius: 8px;
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid rgba(255, 255, 255, 0.10);
             color: #cbd5e1;
@@ -159,20 +174,19 @@
         .notif-btn:hover {
             background: rgba(255, 255, 255, 0.12);
             color: #fff;
-            transform: translateY(-1px);
         }
         .notif-btn .badge-dot {
             position: absolute;
             top: -5px; right: -5px;
-            background: linear-gradient(135deg, #ef4444, #dc2626);
+            background: #ef4444;
             color: #fff;
             font-size: 0.65rem;
             font-weight: 700;
             padding: 0.15rem 0.45rem;
-            border-radius: 20px;
+            border-radius: 8px;
             border: 2px solid #0a0f1c;
             min-width: 20px;
-            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.20);
+            box-shadow: none;
         }
 
         .nav-pill {
@@ -180,7 +194,7 @@
             border: 1px solid rgba(255, 255, 255, 0.10);
             color: #cbd5e1;
             padding: 0.5rem 1rem;
-            border-radius: 9px;
+            border-radius: 8px;
             font-size: 0.82rem;
             display: inline-flex;
             align-items: center;
@@ -190,7 +204,7 @@
             width: 8px; height: 8px;
             border-radius: 50%;
             background: #10b981;
-            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.20);
+            box-shadow: none;
         }
 
         .btn-logout {
@@ -198,7 +212,7 @@
             border: 1px solid rgba(255, 255, 255, 0.10);
             color: #cbd5e1;
             padding: 0.5rem 0.85rem;
-            border-radius: 9px;
+            border-radius: 8px;
             font-size: 0.82rem;
             width: 40px; height: 40px;
             display: inline-flex;
@@ -206,24 +220,18 @@
             justify-content: center;
         }
         .btn-logout:hover {
-            background: linear-gradient(135deg, #ef4444, #dc2626);
+            background: #ef4444;
             border-color: transparent;
             color: #fff;
-            transform: translateY(-1px);
-            box-shadow: 0 6px 16px -4px rgba(220, 38, 38, 0.5);
+            box-shadow: none;
         }
 
         .page-header { padding: 2.25rem 0 1.75rem; }
         .page-header h1 {
             font-size: clamp(1.6rem, 2.4vw, 2.1rem);
             font-weight: 800;
-            letter-spacing: -0.7px;
             margin: 0 0 0.5rem;
             color: var(--ink-900);
-            background: linear-gradient(135deg, #0f172a 0%, #3730a3 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
         }
         .page-header p {
             color: var(--ink-500);
@@ -236,16 +244,15 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            background: linear-gradient(135deg, rgba(79, 70, 229, 0.12), rgba(139, 92, 246, 0.10));
+            background: rgba(31, 95, 175, 0.12);
             color: var(--primary-dark);
             padding: 5px 14px;
             border-radius: 50px;
             font-size: 0.7rem;
             font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
+            text-transform: none;
             margin-bottom: 0.85rem;
-            border: 1px solid rgba(99, 102, 241, 0.20);
+            border: 1px solid rgba(31, 95, 175, 0.20);
         }
         .page-header-badge i { color: var(--primary); }
 
@@ -257,11 +264,10 @@
             position: relative;
             overflow: hidden;
             height: 100%;
-            box-shadow: var(--shadow-sm);
+            box-shadow: none;
         }
         .stat-tile:hover {
-            transform: translateY(-4px);
-            box-shadow: var(--shadow-lg);
+            box-shadow: none;
             border-color: var(--primary-light);
         }
         .stat-tile::before {
@@ -269,18 +275,18 @@
             position: absolute;
             top: 0; left: 0; right: 0;
             height: 3px;
-            background: linear-gradient(90deg, var(--ink-300), var(--ink-200));
+            background: var(--ink-300);
         }
-        .stat-tile.is-warning::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
-        .stat-tile.is-accent::before  { background: linear-gradient(90deg, #6366f1, #8b5cf6); }
-        .stat-tile.is-success::before { background: linear-gradient(90deg, #10b981, #34d399); }
-        .stat-tile.is-danger::before  { background: linear-gradient(90deg, #ef4444, #f87171); }
+        .stat-tile.is-warning::before { background: #f59e0b; }
+        .stat-tile.is-accent::before  { background: #1F5FAF; }
+        .stat-tile.is-success::before { background: #10b981; }
+        .stat-tile.is-danger::before  { background: #ef4444; }
 
         .stat-tile .stat-icon {
             position: absolute;
             top: 1.2rem; right: 1.2rem;
             width: 44px; height: 44px;
-            border-radius: 13px;
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -301,8 +307,7 @@
             font-size: 0.72rem;
             font-weight: 700;
             color: var(--ink-500);
-            text-transform: uppercase;
-            letter-spacing: 0.07em;
+            text-transform: none;
             margin-bottom: 0.6rem;
             padding-right: 3.2rem;
         }
@@ -311,7 +316,6 @@
             font-weight: 800;
             color: var(--ink-900);
             line-height: 1;
-            letter-spacing: -1.2px;
             font-variant-numeric: tabular-nums;
         }
         .stat-tile .stat-hint {
@@ -325,17 +329,17 @@
             background: #fff;
             border: 1px solid var(--ink-200);
             border-left: 4px solid transparent;
-            border-image: linear-gradient(180deg, #ef4444, #dc2626) 1;
+            border-image: #ef4444 1;
             border-image-slice: 1;
             border-radius: var(--radius-lg);
             overflow: hidden;
             margin-bottom: 1.85rem;
-            box-shadow: var(--shadow-md);
+            box-shadow: none;
         }
         .alert-banner-header {
             padding: 1.2rem 1.5rem;
             border-bottom: 1px solid var(--ink-100);
-            background: linear-gradient(180deg, rgba(220, 38, 38, 0.02), transparent);
+            background: rgba(220, 38, 38, 0.02);
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -347,7 +351,6 @@
             font-size: 0.98rem;
             color: var(--ink-900);
             margin: 0;
-            letter-spacing: -0.2px;
         }
         .alert-banner-header h6 i {
             color: var(--danger);
@@ -355,44 +358,42 @@
         }
         .alert-banner-header small { color: var(--ink-500); font-size: 0.82rem; }
         .alert-banner .count-chip {
-            background: linear-gradient(135deg, var(--danger), #b91c1c);
+            background: var(--danger);
             color: #fff;
             padding: 0.4rem 0.95rem;
             border-radius: 50px;
             font-size: 0.76rem;
             font-weight: 700;
-            box-shadow: 0 4px 12px -4px rgba(220, 38, 38, 0.5);
+            box-shadow: none;
         }
 
         .alert-banner.is-retard {
-            border-image: linear-gradient(180deg, #f59e0b, #d97706) 1;
-            animation: pulseRetard 2.5s ease-in-out infinite;
+            border-image: #f59e0b 1;
         }
         .alert-banner.is-retard .alert-banner-header {
-            background: linear-gradient(180deg, rgba(245, 158, 11, 0.04), transparent);
+            background: rgba(245, 158, 11, 0.04);
         }
         .alert-banner.is-retard .alert-banner-header h6 i {
             color: var(--warning);
         }
         .alert-banner.is-retard .count-chip {
-            background: linear-gradient(135deg, var(--warning), #b45309);
-            box-shadow: 0 4px 12px -4px rgba(217, 119, 6, 0.5);
+            background: var(--warning);
+            box-shadow: none;
         }
 
         @keyframes pulseRetard {
-            0%, 100% { box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.08); }
-            50%      { box-shadow: 0 8px 28px -6px rgba(245, 158, 11, 0.35); }
+            0%, 100% { box-shadow: none; }
+            50%      { box-shadow: none; }
         }
 
         .card-pro {
             background: #fff;
             border: 1px solid var(--ink-200);
             border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-md);
+            box-shadow: none;
             overflow: hidden;
             width: 100%;
         }
-        .card-pro-body { padding: 1.6rem clamp(1rem, 2vw, 2rem); }
 
         .tabs-pro {
             border-bottom: 1px solid var(--ink-100);
@@ -401,7 +402,7 @@
             flex-wrap: nowrap;
             overflow-x: auto;
             scrollbar-width: none;
-            background: linear-gradient(180deg, #fff, var(--ink-50));
+            background: #fff;
         }
         .tabs-pro::-webkit-scrollbar { display: none; }
         .tabs-pro .nav-link {
@@ -412,7 +413,7 @@
             padding: 0.7rem 1.05rem;
             margin-bottom: 0.75rem;
             white-space: nowrap;
-            border-radius: 10px;
+            border-radius: 8px;
             position: relative;
             background: transparent;
             display: inline-flex;
@@ -425,9 +426,9 @@
         }
         .tabs-pro .nav-link.active {
             color: #fff !important;
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            background: var(--primary);
             font-weight: 700;
-            box-shadow: 0 6px 16px -6px rgba(79, 70, 229, 0.5);
+            box-shadow: none;
         }
         .tabs-pro .nav-link.active::after { display: none; }
         .tabs-pro .nav-link i { font-size: 0.9rem; }
@@ -439,8 +440,7 @@
             color: var(--ink-500);
             font-size: 0.7rem;
             font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.07em;
+            text-transform: none;
             padding: 0.95rem 1rem;
             border-bottom: 1px solid var(--ink-200);
             border-top: none;
@@ -454,7 +454,7 @@
         }
         .table-pro tbody tr { transition: background 0.15s ease; }
         .table-pro tbody tr:hover {
-            background: linear-gradient(90deg, var(--primary-softer), transparent);
+            background: var(--primary-softer);
         }
         .table-pro .cell-strong { font-weight: 600; color: var(--ink-900); }
         .table-pro .cell-muted { color: var(--ink-400); font-size: 0.8rem; }
@@ -470,7 +470,6 @@
             line-height: 1;
             background: var(--ink-100);
             color: var(--ink-600);
-            letter-spacing: -0.1px;
         }
         .tag i { font-size: 0.7rem; }
         .tag .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
@@ -484,49 +483,45 @@
             font-weight: 600;
             font-size: 0.82rem;
             padding: 0.6rem 1.15rem;
-            border-radius: 10px;
+            border-radius: 8px;
             border: 1px solid transparent;
             display: inline-flex;
             align-items: center;
             gap: 0.45rem;
-            letter-spacing: -0.1px;
         }
-        .btn-pro:active { transform: scale(0.98); }
+        .btn-pro:active { }
         .btn-pro-primary {
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            background: var(--primary);
             color: #fff;
             border-color: transparent;
-            box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.5);
+            box-shadow: none;
         }
         .btn-pro-primary:hover {
-            background: linear-gradient(135deg, var(--primary-dark), var(--primary-darker));
+            background: var(--primary-dark);
             color: #fff;
-            transform: translateY(-1px);
-            box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.6);
+            box-shadow: none;
         }
         .btn-pro-success {
-            background: linear-gradient(135deg, #10b981, #059669);
+            background: #10b981;
             color: #fff;
             border-color: transparent;
-            box-shadow: 0 4px 12px -4px rgba(16, 185, 129, 0.5);
+            box-shadow: none;
         }
         .btn-pro-success:hover {
-            background: linear-gradient(135deg, #059669, #047857);
+            background: #059669;
             color: #fff;
-            transform: translateY(-1px);
-            box-shadow: 0 8px 20px -6px rgba(16, 185, 129, 0.6);
+            box-shadow: none;
         }
         .btn-pro-danger {
-            background: linear-gradient(135deg, #ef4444, #dc2626);
+            background: #ef4444;
             color: #fff;
             border-color: transparent;
-            box-shadow: 0 4px 12px -4px rgba(220, 38, 38, 0.5);
+            box-shadow: none;
         }
         .btn-pro-danger:hover {
-            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            background: #dc2626;
             color: #fff;
-            transform: translateY(-1px);
-            box-shadow: 0 8px 20px -6px rgba(220, 38, 38, 0.6);
+            box-shadow: none;
         }
         .btn-pro-ghost {
             background: #fff;
@@ -537,8 +532,7 @@
             background: var(--ink-50);
             color: var(--ink-900);
             border-color: var(--ink-300);
-            transform: translateY(-1px);
-            box-shadow: var(--shadow-sm);
+            box-shadow: none;
         }
         .btn-pro-sm { padding: 0.45rem 0.9rem; font-size: 0.78rem; border-radius: 8px; }
 
@@ -548,19 +542,18 @@
             align-items: center;
             gap: 0.5rem;
             padding: 0.6rem 1.15rem;
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            background: var(--primary);
             color: #fff;
             border: none;
-            border-radius: 10px;
+            border-radius: 8px;
             font-size: 0.82rem;
             font-weight: 600;
             cursor: pointer;
-            box-shadow: 0 4px 12px -4px rgba(79, 70, 229, 0.5);
+            box-shadow: none;
         }
         .decision-btn:hover {
-            background: linear-gradient(135deg, var(--primary-dark), var(--primary-darker));
-            transform: translateY(-1px);
-            box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.6);
+            background: var(--primary-dark);
+            box-shadow: none;
         }
         .decision-btn .caret { margin-left: 0.25rem; font-size: 0.7rem; opacity: 0.85; }
 
@@ -571,8 +564,8 @@
             min-width: 290px;
             background: #fff;
             border: 1px solid var(--ink-200);
-            border-radius: 16px;
-            box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.18), 0 8px 16px -8px rgba(15, 23, 42, 0.10);
+            border-radius: 8px;
+            box-shadow: none;
             padding: 0.5rem;
             z-index: 1050;
             display: none;
@@ -589,7 +582,7 @@
             align-items: center;
             gap: 0.85rem;
             padding: 0.75rem 0.9rem;
-            border-radius: 10px;
+            border-radius: 8px;
             cursor: pointer;
             border: none;
             background: none;
@@ -606,7 +599,7 @@
 
         .decision-item .icon-wrap {
             width: 36px; height: 36px;
-            border-radius: 10px;
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -617,7 +610,7 @@
         }
         .decision-item .icon-wrap.icon-blue   { background: var(--primary-soft); color: var(--primary); }
         .decision-item .icon-wrap.icon-green  { background: var(--success-soft); color: var(--success); }
-        .decision-item .icon-wrap.icon-purple { background: rgba(139, 92, 246, 0.12); color: #7c3aed; }
+        .decision-item .icon-wrap.icon-purple { background: rgba(31, 95, 175, 0.12); color: #174A8A; }
         .decision-item .icon-wrap.icon-red    { background: var(--danger-soft); color: var(--danger); }
 
         .decision-item .item-text { display: flex; flex-direction: column; line-height: 1.35; }
@@ -631,37 +624,37 @@
 
         .modal-pro .modal-content {
             border: none;
-            border-radius: 22px;
-            box-shadow: 0 32px 80px -20px rgba(15, 23, 42, 0.35);
+            border-radius: 8px;
+            box-shadow: none;
             overflow: hidden;
         }
         .modal-pro .modal-header {
             border: none;
             padding: 1.6rem 1.85rem 1.1rem;
-            background: linear-gradient(180deg, var(--ink-50), #fff);
+            background: var(--ink-50);
             border-bottom: 1px solid var(--ink-100);
         }
         .modal-pro .modal-header .modal-icon {
             width: 54px; height: 54px;
-            border-radius: 15px;
-            background: linear-gradient(135deg, #ef4444, #dc2626);
+            border-radius: 8px;
+            background: #ef4444;
             color: #fff;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 1.4rem;
-            box-shadow: 0 8px 20px -6px rgba(220, 38, 38, 0.5);
+            box-shadow: none;
         }
-        .modal-pro .modal-title { font-weight: 800; color: var(--ink-900); font-size: 1.15rem; margin: 0; letter-spacing: -0.3px; }
+        .modal-pro .modal-title { font-weight: 800; color: var(--ink-900); font-size: 1.15rem; margin: 0; }
         .modal-pro .modal-subtitle { color: var(--ink-500); font-size: 0.85rem; margin: 0.3rem 0 0; }
 
         .modal-pro .modal-body { padding: 1.6rem 1.85rem; }
         .modal-pro .modal-footer { border: none; padding: 1rem 1.85rem 1.6rem; gap: 0.5rem; }
 
         .recap-devis {
-            background: linear-gradient(180deg, var(--ink-50), #fff);
+            background: var(--ink-50);
             border: 1px solid var(--ink-200);
-            border-radius: 14px;
+            border-radius: 8px;
             padding: 1.1rem 1.25rem;
             margin-bottom: 1.35rem;
         }
@@ -678,45 +671,43 @@
 
         .motif-field {
             border: 1.5px solid var(--ink-200);
-            border-radius: 12px;
+            border-radius: 8px;
             padding: 0.95rem 1.1rem;
             font-size: 0.9rem;
             width: 100%;
             resize: vertical;
-            font-family: inherit;
             min-height: 110px;
             background: #fff;
         }
         .motif-field:focus {
             outline: none;
             border-color: var(--danger);
-            box-shadow: 0 0 0 4px var(--danger-soft);
+            box-shadow: none;
         }
 
         .form-pro {
             border: 1.5px solid var(--ink-200);
-            border-radius: 10px;
+            border-radius: 8px;
             padding: 0.65rem 0.95rem;
             font-size: 0.87rem;
             background: #fff;
             color: var(--ink-800);
             font-weight: 500;
-            font-family: inherit;
         }
         .form-pro:focus {
             border-color: var(--primary);
-            box-shadow: var(--shadow-glow);
+            box-shadow: none;
             outline: none;
         }
         .form-select.form-pro { padding-right: 2.25rem; }
 
         .total-panel {
-            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            background: #172033;
             border-radius: var(--radius);
             padding: 1.2rem 1.45rem;
             color: #fff;
             min-width: 220px;
-            box-shadow: var(--shadow-md);
+            box-shadow: none;
             position: relative;
             overflow: hidden;
             border: 1px solid rgba(255, 255, 255, 0.05);
@@ -726,30 +717,28 @@
             position: absolute;
             top: 0; left: 0;
             width: 4px; height: 100%;
-            background: linear-gradient(180deg, #6366f1, #8b5cf6);
+            background: #1F5FAF;
         }
         .total-panel .label {
             font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: #94a3b8;
+            text-transform: none;
+            color: #6B7588;
             margin-bottom: 0.4rem;
             font-weight: 700;
         }
         .total-panel .amount {
             font-size: 1.55rem;
             font-weight: 800;
-            letter-spacing: -0.8px;
             color: #fff;
             font-variant-numeric: tabular-nums;
         }
         .total-panel .amount small {
             font-size: 0.75rem;
-            color: #94a3b8;
+            color: #6B7588;
             font-weight: 500;
             margin-left: 0.35rem;
         }
-        .total-panel.alt::before { background: linear-gradient(180deg, #10b981, #34d399); }
+        .total-panel.alt::before { background: #10b981; }
 
         .empty-pro {
             text-align: center;
@@ -778,7 +767,6 @@
             font-weight: 700;
             color: var(--ink-900);
             margin: 0;
-            letter-spacing: -0.3px;
             display: flex;
             align-items: center;
             gap: 10px;
@@ -787,7 +775,7 @@
             color: var(--primary);
             background: var(--primary-soft);
             width: 34px; height: 34px;
-            border-radius: 10px;
+            border-radius: 8px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -803,7 +791,6 @@
         }
 
         @media (max-width: 1200px) {
-            .card-pro-body { padding: 1.35rem 1.25rem; }
         }
         @media (max-width: 992px) {
             .stat-tile .stat-value { font-size: 1.85rem; }
@@ -814,7 +801,6 @@
             .stat-tile .stat-value { font-size: 1.6rem; }
             .stat-tile .stat-icon { width: 38px; height: 38px; font-size: 0.95rem; }
             .total-panel .amount { font-size: 1.25rem; }
-            .card-pro-body { padding: 1.1rem; }
             .tabs-pro .nav-link { padding: 0.6rem 0.85rem; font-size: 0.8rem; }
         }
         @media (max-width: 576px) {
@@ -828,136 +814,55 @@
             .navbar-pro, .tabs-pro, .btn-pro, .no-print, .decision-dropdown { display: none !important; }
             .card-pro { box-shadow: none; border-color: #ddd; }
             .tab-content > .tab-pane { display: block !important; opacity: 1 !important; }
-            body { background: #fff !important; }
         }
-    </style>
-</head>
-<body>
+/* Refonte progiciel */
+.total-panel { background: var(--pg-surface) !important; color: var(--pg-texte) !important; border: 1px solid var(--pg-filet) !important; }
+.total-panel::before { display: none !important; }
+.total-panel .label, .total-panel .amount small { color: var(--pg-texte-2) !important; }
+.total-panel .amount { color: var(--pg-texte) !important; }
+.stat-tile::before { display: none; }
+.stat-tile .stat-icon { display: none; }
+.stat-tile .stat-value { font-weight: 600; }
+.alert-banner { border-left-width: 1px !important; }
+</style>
+{% endblock %}
 
+{% block main_content %}
 {# ═══ NAVBAR ═══ #}
-<nav class="navbar-pro">
-    <div class="full-container">
-        <div class="d-flex justify-content-between align-items-center w-100">
-            <a class="navbar-brand text-white d-flex align-items-center text-decoration-none" href="#">
-                <div class="brand-logo">
-                    <img src="{{ asset('images/logo.png') }}" alt="Logo Dispromalt" style="height: 36px; width: auto;">
-                    <span>
-                        <span class="brand-text-primary">Dispro</span><span class="brand-text-accent">malt</span>
-                    </span>
-                    <span class="brand-role-badge ms-2 d-none d-md-inline-block">Comptabilité</span>
-                </div>
-            </a>
 
-            <div class="d-flex align-items-center gap-2">
-                <a href="{{ path('app_historique_reappro') }}" class="btn-ghost-light text-decoration-none d-none d-md-inline-flex">
-                    <i class="fas fa-clock-rotate-left"></i>Historique
-                </a>
-
-                <div class="dropdown">
-                    <button class="notif-btn" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-notif-open aria-label="Notifications">
-                        <i class="fas fa-bell"></i>
-                        {% set totalNotifs = (reunionsDelegation is defined ? reunionsDelegation|length : 0) + (nbAlertesStock|default(0)) + (nbDevisEnRetard|default(0)) %}
-                        <span class="badge-dot" data-notif-badge data-base="{{ totalNotifs }}" {% if totalNotifs == 0 %}hidden{% endif %}>{{ totalNotifs }}</span>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4 p-2 mt-2" style="width: 340px;">
-                        <li class="px-3 py-2 mb-1 border-bottom">
-                            <span class="fw-bold text-dark small">
-                                <i class="fas fa-bell me-2 text-primary"></i>Notifications
-                            </span>
-                        </li>
-                        {% include '_notifications_section.html.twig' %}
-                        {% if nbDevisEnRetard|default(0) > 0 %}
-                            <li class="px-3 pt-2 pb-1">
-                                <small class="text-warning fw-bold" style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;">
-                                    <i class="fas fa-hourglass-end me-1"></i>Devis en retard ({{ nbDevisEnRetard }})
-                                </small>
-                            </li>
-                            {% for item in devisEnRetard|slice(0, 3) %}
-                                {% set d = item.devis %}
-                                <li>
-                                    <a class="dropdown-item rounded-3 py-2" href="#retard-devis-{{ d.id }}">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <span class="small fw-medium text-dark">Devis #{{ d.id }}</span>
-                                            <span class="tag tag-warn" style="font-size:0.7rem;">+{{ item.joursRetard }}j</span>
-                                        </div>
-                                    </a>
-                                </li>
-                            {% endfor %}
-                        {% endif %}
-                        {% if nbAlertesStock|default(0) > 0 %}
-                            <li class="px-3 pt-2 pb-1">
-                                <small class="text-danger fw-bold" style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;">
-                                    <i class="fas fa-exclamation-triangle me-1"></i>Alertes stock ({{ nbAlertesStock }})
-                                </small>
-                            </li>
-                            {% for art in articlesEnAlerte|slice(0, 3) %}
-                                <li>
-                                    <a class="dropdown-item rounded-3 py-2" href="#alerte-stock-{{ art.id }}">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <span class="small fw-medium text-dark">{{ art.nom }}</span>
-                                            <span class="tag tag-danger" style="font-size:0.7rem;">{{ art.quantite }}/{{ art.seuilAlerte }}</span>
-                                        </div>
-                                    </a>
-                                </li>
-                            {% endfor %}
-                        {% endif %}
-                        {% if (nbAlertesStock|default(0) == 0) and (nbDevisEnRetard|default(0) == 0) and (reunionsDelegation is not defined or reunionsDelegation is empty) %}
-                            <li class="text-center text-muted py-4 small">
-                                <i class="fas fa-check-circle mb-2 d-block" style="font-size:1.5rem;color:var(--success);"></i>
-                                Aucune notification
-                            </li>
-                        {% endif %}
-                    </ul>
-                </div>
-
-                <div class="nav-pill d-none d-lg-inline-flex">
-                    <span class="role-indicator"></span>
-                    <span class="text-white-50" style="font-size:0.75rem;">Rôle</span>
-                    <strong class="text-white">{{ userRole }}</strong>
-                </div>
-
-                <a href="/logout" class="btn-logout text-decoration-none">
-                    <i class="fas fa-power-off"></i>
-                </a>
-            </div>
-        </div>
-    </div>
-</nav>
 
 {# ═══ MAIN ═══ #}
 <div class="full-container py-4">
-
-    <div class="page-header">
-        <div class="page-header-badge">
-            <i class="fas fa-crown"></i>Espace Comptabilité
+    <div class="pg-entete">
+        <div>
+            <h1>Tableau de bord</h1>
+            <p>Comptabilité : engagements budgétaires, alertes de stock et suivi des consommables.</p>
         </div>
-        <h1>Espace Financier &amp; Logistique</h1>
-        <p>Gestion des engagements budgétaires, alertes de stock et suivi des consommables.</p>
     </div>
 
     {# Flash messages #}
     {% for label, messages in app.flashes %}
         {% for message in messages %}
-            <div class="alert alert-{{ label == 'danger' ? 'danger' : (label == 'warning' ? 'warning' : 'success') }} alert-dismissible fade show shadow-sm mb-4 border-0 rounded-4" role="alert" style="font-size:0.9rem;">
+            <div class="alert alert-{{ label == 'danger' ? 'danger' : (label == 'warning' ? 'warning' : 'success') }} alert-dismissible fade show  mb-4 border-0 " role="alert" style="font-size:0.9rem;">
                 <i class="fas {{ label == 'danger' ? 'fa-circle-exclamation' : (label == 'warning' ? 'fa-circle-info' : 'fa-circle-check') }} me-2"></i> {{ message }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         {% endfor %}
     {% endfor %}
 
-    {# 🚨 MODAL D'ALERTE AUTOMATIQUE — Devis en retard #}
+    {# MODAL D'ALERTE AUTOMATIQUE — Devis en retard #}
     {% if nbDevisEnRetard|default(0) > 0 and is_granted('ROLE_COMPTA') %}
     <div class="modal fade" id="modalAlerteRetard" tabindex="-1" data-bs-backdrop="static">
         <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content border-0 shadow-lg" style="border-radius: 22px; overflow: hidden;">
-                <div class="modal-header border-0 text-white py-3" style="background: linear-gradient(135deg, #dc2626, #b91c1c);">
+            <div class="modal-content border-0 " style="border-radius: 8px; overflow: hidden;">
+                <div class="modal-header border-0 text-white py-3" style="background: #dc2626;">
                     <div class="d-flex align-items-center gap-3">
-                        <div style="width: 54px; height: 54px; border-radius: 14px; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
+                        <div style="width: 54px; height: 54px; border-radius: 8px; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
                             <i class="fas fa-triangle-exclamation"></i>
                         </div>
                         <div>
                             <h5 class="modal-title mb-0 fw-bold">
-                                ⚠️ {{ nbDevisEnRetard }} devis en retard à traiter
+                                {{ nbDevisEnRetard }} devis en retard à traiter
                             </h5>
                             <small class="text-white-50">
                                 Des travaux décaissés dépassent le délai prévu
@@ -1336,7 +1241,7 @@
                     </div>
 
                     <div class="alert alert-info border-0 rounded-3 small mb-3"
-                         style="background: rgba(79, 70, 229, 0.06); color: var(--primary-dark);">
+                         style="background: rgba(31, 95, 175, 0.06); color: var(--primary-dark);">
                         <i class="fas fa-circle-info me-1"></i>
                         Cet historique affiche uniquement les décaissements effectués par la
                         <strong>comptabilité</strong>
@@ -1494,7 +1399,7 @@
                         </div>
                     </div>
 
-                    <form method="GET" action="{{ path('app_dashboard') }}" class="row g-2 align-items-end mb-4 p-3" style="background:linear-gradient(180deg,var(--ink-50),#fff);border:1px solid var(--ink-200);border-radius:14px;">
+                    <form method="GET" action="{{ path('app_dashboard') }}" class="row g-2 align-items-end mb-4 p-3" style="background:var(--ink-50);border:1px solid var(--ink-200);border-radius:8px;">
                         <div class="col-md-4">
                             <label class="form-label small fw-bold text-secondary mb-1">Du</label>
                             <input type="date" name="date_debut" class="form-pro w-100" value="{{ date_debut }}">
@@ -1580,7 +1485,7 @@
 
                                                     <div class="mt-1">
                                                         {% if codeRoleVisa == 'ADJOINT_CHEF_COMPTA' %}
-                                                            <span class="tag" style="background: rgba(139, 92, 246, 0.14); color: #7c3aed; font-size:0.68rem; padding:0.28rem 0.6rem; font-weight:700;">
+                                                            <span class="tag" style="background: rgba(31, 95, 175, 0.14); color: #174A8A; font-size:0.68rem; padding:0.28rem 0.6rem; font-weight:700;">
                                                                 <i class="fas fa-user-tie me-1"></i>Adjoint Chef Comptable
                                                             </span>
                                                         {% else %}
@@ -1678,7 +1583,7 @@
                                                         </form>
 
                                                         <form method="POST" action="{{ path('app_devis_aiguiller', {'id': devis.id}) }}"
-                                                              onsubmit="return confirm('⚠️ Confirmer le décaissement direct ?');">
+                                                              onsubmit="return confirm('Confirmer le décaissement direct ?');">
                                                             <input type="hidden" name="choix_procedure" value="decaisser_direct">
                                                             <button type="submit" class="decision-item">
                                                                 <div class="icon-wrap icon-green"><i class="fas fa-hand-holding-usd"></i></div>
@@ -1778,11 +1683,11 @@
                 <div class="tab-pane fade" id="inventaire-pane" role="tabpanel">
                     
                     {# ═══════════════════════════════════════════════════════ #}
-                    {# ✅ SECTION : FICHE DE STOCK (S.I / S.F)                #}
+                    {# SECTION : FICHE DE STOCK (S.I / S.F)                #}
                     {# ═══════════════════════════════════════════════════════ #}
                     <div class="card-pro mb-5" style="border: 2px solid var(--primary-light);">
                         <div class="card-pro-body">
-                            {# ✅ MODIFICATION 1 : bouton Initialiser / Régulariser ajouté à droite du titre #}
+                            {# MODIFICATION 1 : bouton Initialiser / Régulariser ajouté à droite du titre #}
                             <div class="section-heading mb-3">
                                 <div>
                                     <h5><i class="fas fa-file-invoice"></i>Fiche de Stock (Période)</h5>
@@ -1811,9 +1716,9 @@
                                 </div>
                             </div>
 
-                            {# ✅ FIX : #inventaire-pane pour rester sur l'onglet Stock après génération #}
-                            {# ✅ MODIFICATION 2 : hidden inputs category + subCategory pour préserver les filtres #}
-                            <form method="GET" action="{{ path('app_dashboard') }}#inventaire-pane" class="row g-2 align-items-end mb-4 p-3" style="background:var(--ink-50); border-radius:12px;">
+                            {# FIX : #inventaire-pane pour rester sur l'onglet Stock après génération #}
+                            {# MODIFICATION 2 : hidden inputs category + subCategory pour préserver les filtres #}
+                            <form method="GET" action="{{ path('app_dashboard') }}#inventaire-pane" class="row g-2 align-items-end mb-4 p-3" style="background:var(--ink-50); border-radius:8px;">
                                 {% if app.request.get('category') %}
                                     <input type="hidden" name="category" value="{{ app.request.get('category') }}">
                                 {% endif %}
@@ -1863,7 +1768,7 @@
                                                 <td>{{ ligne.attribut ? ligne.attribut.grammage|default('—') : '—' }}</td>
                                                 <td>{{ ligne.attribut ? ligne.attribut.dimension|default('—') : '—' }}</td>
                                                 <td class="fw-bold">{{ ligne.stockInitial }}</td>
-                                                {# ✅ FIX : affichage conditionnel pour éviter "-0" et "+0" #}
+                                                {# FIX : affichage conditionnel pour éviter "-0" et "+0" #}
                                                 <td class="text-danger">{{ ligne.sorties > 0 ? '-' ~ ligne.sorties : '0' }}</td>
                                                 <td class="text-success">{{ ligne.entrees > 0 ? '+' ~ ligne.entrees : '0' }}</td>
                                                 <td class="text-warning">{{ ligne.ajustements|default(0) > 0 ? '+' ~ ligne.ajustements : ligne.ajustements|default(0) }}</td>
@@ -1912,7 +1817,7 @@
                         </div>
                     </div>
 
-                    {# ✅ MODIFICATION 3 : hidden inputs fiche_debut + fiche_fin pour préserver les dates #}
+                    {# MODIFICATION 3 : hidden inputs fiche_debut + fiche_fin pour préserver les dates #}
                     <form method="GET" class="mb-3 d-flex flex-wrap gap-2">
                         <input type="hidden" name="fiche_debut" value="{{ fiche_debut|default('') }}">
                         <input type="hidden" name="fiche_fin" value="{{ fiche_fin|default('') }}">
@@ -1993,7 +1898,7 @@
                     </div>
 
                     {% if formStock is defined and formStock is not null %}
-                        <div class="mt-4 p-4" style="background:linear-gradient(180deg,var(--ink-50),#fff);border:1px solid var(--ink-200);border-radius:var(--radius-lg);">
+                        <div class="mt-4 p-4" style="background:var(--ink-50);border:1px solid var(--ink-200);border-radius:var(--radius-lg);">
                             <h6 class="fw-bold mb-3" style="font-size:0.95rem;color:var(--ink-900);">
                                 <i class="fas fa-plus-circle me-2" style="color:var(--primary);"></i>Ajouter un article
                             </h6>
@@ -2131,7 +2036,7 @@
                             </div>
                         </div>
                         <div class="col-md-5">
-                            <div class="p-4 h-100 d-flex flex-column justify-content-center" style="background:linear-gradient(135deg, rgba(99,102,241,0.06), rgba(139,92,246,0.04));border:1px solid rgba(99,102,241,0.15);border-radius:var(--radius-lg);">
+                            <div class="p-4 h-100 d-flex flex-column justify-content-center" style="background:rgba(31, 95, 175,0.06);border:1px solid rgba(31, 95, 175,0.15);border-radius:var(--radius-lg);">
                                 <i class="fas fa-lightbulb mb-3" style="font-size:1.75rem;color:var(--primary);"></i>
                                 <h6 class="fw-bold mb-2" style="font-size:0.95rem;color:var(--ink-900);">Indicateur de flux</h6>
                                 <p class="text-muted small mb-0" style="line-height:1.7;">
@@ -2214,8 +2119,9 @@
         </div>
     </div>
 </div>
+{% endblock %}
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+{% block javascripts %}
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         document.querySelectorAll('.alert-dismissible').forEach(alert => {
@@ -2322,6 +2228,4 @@
         URL.revokeObjectURL(url);
     }
 </script>
-{% include '_notifications.html.twig' with { floating_bell: false } %}
-</body>
-</html>
+{% endblock %}
