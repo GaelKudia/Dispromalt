@@ -16,6 +16,7 @@
 
 <div id="central-notifications"
      data-csrf="{{ csrf_token('notifications') }}"
+     data-utilisateur="{{ app.user ? app.user.id : '' }}"
      data-floating="{{ floating_bell ? '1' : '0' }}"
      {% if floating_bell %}style="position:fixed;bottom:90px;right:20px;z-index:10000;"{% else %}hidden{% endif %}>
 
@@ -92,17 +93,17 @@
     font-size: .85rem;
 }
 
-/* Bandeau « nouveau message » */
+/* Bandeau « nouveau message » : descend du haut de l'écran, centré, comme dans une messagerie */
 #notif-toast-host {
     position: fixed;
-    top: 16px;
-    right: 16px;
-    left: auto;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 11000;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    width: min(380px, calc(100vw - 32px));
+    gap: 8px;
+    width: min(420px, calc(100vw - 24px));
     pointer-events: none;
 }
 .notif-toast {
@@ -111,16 +112,13 @@
     align-items: flex-start;
     gap: 12px;
     background: #fff;
-    border-radius: 14px;
-    box-shadow: 0 10px 30px rgba(0,0,0,.22);
+    border-radius: 16px;
+    box-shadow: 0 14px 34px rgba(16, 31, 56, .24), 0 2px 6px rgba(16, 31, 56, .12);
     padding: 12px 14px;
     cursor: pointer;
-    border-left: 4px solid #0d6efd;
-    animation: notifToastIn .28s cubic-bezier(.2,.9,.3,1.2);
+    animation: notifToastIn .38s cubic-bezier(.2, .9, .3, 1.15);
 }
-.notif-toast-success { border-left-color: #198754; }
-.notif-toast-warning { border-left-color: #fd7e14; }
-.notif-toast-danger  { border-left-color: #dc3545; }
+.notif-toast.notif-toast-sortie { animation: notifToastOut .26s ease-in forwards; }
 .notif-toast-icon {
     flex: 0 0 38px;
     height: 38px;
@@ -131,9 +129,13 @@
     align-items: center;
     justify-content: center;
 }
+.notif-toast-success .notif-toast-icon { background: #198754; }
+.notif-toast-warning .notif-toast-icon { background: #fd7e14; }
+.notif-toast-danger  .notif-toast-icon { background: #dc3545; }
 .notif-toast-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.notif-toast-entete { display: flex; justify-content: space-between; gap: 8px; color: #6b7280; font-size: .75rem; }
 .notif-toast-body strong { color: #111; font-size: .92rem; }
-.notif-toast-body span { color: #555; font-size: .85rem; overflow-wrap: anywhere; }
+.notif-toast-body > span { color: #555; font-size: .85rem; overflow-wrap: anywhere; }
 .notif-toast-close {
     border: 0;
     background: transparent;
@@ -143,11 +145,14 @@
     padding: 0 2px;
 }
 @keyframes notifToastIn {
-    from { transform: translateY(-20px); opacity: 0; }
-    to   { transform: translateY(0);     opacity: 1; }
+    from { transform: translateY(calc(-100% - 24px)); opacity: 0; }
+    to   { transform: translateY(0);                  opacity: 1; }
 }
-@media (max-width: 576px) {
-    #notif-toast-host { left: 16px; right: 16px; width: auto; }
+@keyframes notifToastOut {
+    to { transform: translateY(calc(-100% - 24px)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .notif-toast, .notif-toast.notif-toast-sortie { animation: none; }
 }
 </style>
 
