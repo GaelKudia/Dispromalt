@@ -295,7 +295,7 @@
 <div class="full-width-container">
 
     {# En-tête #}
-    <div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="pg-entete">
         <div>
             <h1 class="page-title">Tableau de Bord Général</h1>
             <p class="page-subtitle">Supervision des flux de l'imprimerie et gestion globale des identifiants.</p>
@@ -325,6 +325,130 @@
         {% endfor %}
     {% endfor %}
 
+    {# CARTE PRINCIPALE À ONGLETS #}
+    <div class="main-card">
+
+        <ul class="nav nav-tabs nav-tabs-modern pg-onglets-menu" id="adminTabs" role="tablist">
+            <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-synthese-pane" data-bs-toggle="tab" data-bs-target="#synthese-pane" type="button" role="tab">Synthèse</button></li>
+            {% if nbDevisEnRetard|default(0) > 0 %}
+            <li class="nav-item" role="presentation"><button class="nav-link" id="tab-retards-pane" data-bs-toggle="tab" data-bs-target="#retards-pane" type="button" role="tab">Délais de travaux<span class="badge pg-urgent">{{ nbDevisEnRetard }}</span></button></li>
+            {% endif %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-360" data-bs-toggle="tab" data-bs-target="#pane-360" type="button" role="tab">
+                    <i class="fas fa-globe text-primary"></i>Vue 360°
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-demandes" data-bs-toggle="tab" data-bs-target="#pane-demandes" type="button" role="tab">
+                    <i class="fas fa-boxes text-primary"></i>Demandes
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-bons" data-bs-toggle="tab" data-bs-target="#pane-bons" type="button" role="tab">
+                    <i class="fas fa-id-badge text-success"></i>Bons de Sortie
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-visites" data-bs-toggle="tab" data-bs-target="#pane-visites" type="button" role="tab">
+                    <i class="fas fa-calendar-check text-info"></i>Visites & RDV
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-devis-admin" data-bs-toggle="tab" data-bs-target="#pane-devis-admin" type="button" role="tab">
+                    <i class="fas fa-file-invoice-dollar text-warning"></i>Devis & Finances
+                    {% if nbDevisEnRetard|default(0) > 0 %}
+                        <span class="badge bg-danger ms-2" style="font-size:0.65rem;">{{ nbDevisEnRetard }}</span>
+                    {% endif %}
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-caisse-admin" data-bs-toggle="tab" data-bs-target="#pane-caisse-admin" type="button" role="tab">
+                    <i class="fas fa-cash-register text-success"></i>Mouvements Caisse
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-agents" data-bs-toggle="tab" data-bs-target="#pane-agents" type="button" role="tab">
+                    <i class="fas fa-user-plus text-purple"></i>Comptes Agents
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-nominations" data-bs-toggle="tab" data-bs-target="#pane-nominations" type="button" role="tab">
+                    <i class="fas fa-user-shield text-warning"></i>Nominations
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-structure" data-bs-toggle="tab" data-bs-target="#pane-structure" type="button" role="tab">
+                    <i class="fas fa-sitemap text-primary"></i>Catégories
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-machines" data-bs-toggle="tab" data-bs-target="#pane-machines" type="button" role="tab">
+                    <i class="fas fa-cogs text-secondary"></i>Machines
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-stock" data-bs-toggle="tab" data-bs-target="#pane-stock" type="button" role="tab">
+                    <i class="fas fa-warehouse text-success"></i>État du Stock
+                </button>
+            </li>
+        </ul>
+
+        <div class="p-3 p-lg-4">
+            <div class="tab-content">
+{# ── Section « Synthèse » (anciennement en tête de page) ── #}
+<div class="tab-pane fade show active pg-section" id="synthese-pane" role="tabpanel">
+    {# Cartes de statistiques #}
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="stat-card stat-primary">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Demandes Totales</h6>
+                        <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ demandes|length }}</h3>
+                    </div>
+                    <div class="stat-icon stat-icon-primary"><i class="fas fa-box"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="stat-card stat-success">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Bons de Sortie</h6>
+                        <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ bons|length }}</h3>
+                    </div>
+                    <div class="stat-icon stat-icon-success"><i class="fas fa-file-signature"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="stat-card stat-purple">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Agents Enregistrés</h6>
+                        <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ users|length }}</h3>
+                    </div>
+                    <div class="stat-icon stat-icon-purple"><i class="fas fa-users"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="stat-card stat-warning">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Catégories / Machines</h6>
+                        <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ categories|length }} / {{ machines|length }}</h3>
+                    </div>
+                    <div class="stat-icon stat-icon-warning"><i class="fas fa-layer-group"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% if nbDevisEnRetard|default(0) > 0 %}
+{# ── Section « Délais de travaux » (anciennement en tête de page) ── #}
+<div class="tab-pane fade pg-section" id="retards-pane" role="tabpanel">
     {# ═══════════════════════════════════════════════════════
        DEVIS EN RETARD — Alerte globale (visible sur tous les onglets)
     ═══════════════════════════════════════════════════════ #}
@@ -407,123 +531,11 @@
     </div>
     {% endif %}
 
-    {# Cartes de statistiques #}
-    <div class="row g-3 mb-4">
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="stat-card stat-primary">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Demandes Totales</h6>
-                        <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ demandes|length }}</h3>
-                    </div>
-                    <div class="stat-icon stat-icon-primary"><i class="fas fa-box"></i></div>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="stat-card stat-success">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Bons de Sortie</h6>
-                        <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ bons|length }}</h3>
-                    </div>
-                    <div class="stat-icon stat-icon-success"><i class="fas fa-file-signature"></i></div>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="stat-card stat-purple">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Agents Enregistrés</h6>
-                        <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ users|length }}</h3>
-                    </div>
-                    <div class="stat-icon stat-icon-purple"><i class="fas fa-users"></i></div>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="stat-card stat-warning">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">Catégories / Machines</h6>
-                        <h3 class="fw-bold m-0 text-dark" style="font-size: 2rem;">{{ categories|length }} / {{ machines|length }}</h3>
-                    </div>
-                    <div class="stat-icon stat-icon-warning"><i class="fas fa-layer-group"></i></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    {# CARTE PRINCIPALE À ONGLETS #}
-    <div class="main-card">
-
-        <ul class="nav nav-tabs nav-tabs-modern pg-onglets-menu" id="adminTabs" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="tab-360" data-bs-toggle="tab" data-bs-target="#pane-360" type="button" role="tab">
-                    <i class="fas fa-globe text-primary"></i>Vue 360°
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-demandes" data-bs-toggle="tab" data-bs-target="#pane-demandes" type="button" role="tab">
-                    <i class="fas fa-boxes text-primary"></i>Demandes
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-bons" data-bs-toggle="tab" data-bs-target="#pane-bons" type="button" role="tab">
-                    <i class="fas fa-id-badge text-success"></i>Bons de Sortie
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-visites" data-bs-toggle="tab" data-bs-target="#pane-visites" type="button" role="tab">
-                    <i class="fas fa-calendar-check text-info"></i>Visites & RDV
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-devis-admin" data-bs-toggle="tab" data-bs-target="#pane-devis-admin" type="button" role="tab">
-                    <i class="fas fa-file-invoice-dollar text-warning"></i>Devis & Finances
-                    {% if nbDevisEnRetard|default(0) > 0 %}
-                        <span class="badge bg-danger ms-2" style="font-size:0.65rem;">{{ nbDevisEnRetard }}</span>
-                    {% endif %}
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-caisse-admin" data-bs-toggle="tab" data-bs-target="#pane-caisse-admin" type="button" role="tab">
-                    <i class="fas fa-cash-register text-success"></i>Mouvements Caisse
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-agents" data-bs-toggle="tab" data-bs-target="#pane-agents" type="button" role="tab">
-                    <i class="fas fa-user-plus text-purple"></i>Comptes Agents
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-nominations" data-bs-toggle="tab" data-bs-target="#pane-nominations" type="button" role="tab">
-                    <i class="fas fa-user-shield text-warning"></i>Nominations
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-structure" data-bs-toggle="tab" data-bs-target="#pane-structure" type="button" role="tab">
-                    <i class="fas fa-sitemap text-primary"></i>Catégories
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-machines" data-bs-toggle="tab" data-bs-target="#pane-machines" type="button" role="tab">
-                    <i class="fas fa-cogs text-secondary"></i>Machines
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-stock" data-bs-toggle="tab" data-bs-target="#pane-stock" type="button" role="tab">
-                    <i class="fas fa-warehouse text-success"></i>État du Stock
-                </button>
-            </li>
-        </ul>
-
-        <div class="p-3 p-lg-4">
-            <div class="tab-content">
+</div>
+{% endif %}
 
                 {# ONGLET 0 : VUE 360° #}
-                <div class="tab-pane fade show active" id="pane-360" role="tabpanel">
+                <div class="tab-pane fade" id="pane-360" role="tabpanel">
 
                     <h5 class="fw-bold text-dark mb-4">
                         <i class="fas fa-globe text-primary me-2"></i>Vue à 360° de l'activité

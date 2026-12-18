@@ -941,6 +941,95 @@
     </div>
     {% endif %}
 
+    {# TABS PRINCIPAUX #}
+    <div class="card-pro mb-4">
+        <ul class="nav nav-tabs tabs-pro pg-onglets-menu" id="comptaTab" role="tablist">
+            <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-synthese-pane" data-bs-toggle="tab" data-bs-target="#synthese-pane" type="button" role="tab">Synthèse</button></li>
+            {% if nbDevisEnRetard|default(0) > 0 %}
+            <li class="nav-item" role="presentation"><button class="nav-link" id="tab-retards-pane" data-bs-toggle="tab" data-bs-target="#retards-pane" type="button" role="tab">Délais de travaux<span class="badge pg-urgent">{{ nbDevisEnRetard }}</span></button></li>
+            {% endif %}
+            {% if nbAlertesStock|default(0) > 0 %}
+            <li class="nav-item" role="presentation"><button class="nav-link" id="tab-alertes-stock-pane" data-bs-toggle="tab" data-bs-target="#alertes-stock-pane" type="button" role="tab">Alertes de stock<span class="badge pg-urgent">{{ nbAlertesStock }}</span></button></li>
+            {% endif %}
+            <li class="nav-item">
+                <button class="nav-link" id="budget-tab" data-bs-toggle="tab" data-bs-target="#budget-pane" type="button">
+                    <i class="fas fa-coins"></i>Engagements
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="devis-tab" data-bs-toggle="tab" data-bs-target="#devis-pane" type="button">
+                    <i class="fas fa-file-invoice-dollar"></i>Workflow devis
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="decaissements-tab" data-bs-toggle="tab" data-bs-target="#decaissements-pane" type="button">
+                    <i class="fas fa-money-bill-transfer"></i>Décaissements
+                    {% if nbDecaissementsTotal|default(0) > 0 %}
+                        <span class="badge bg-success ms-1" style="font-size:0.65rem;">{{ nbDecaissementsTotal }}</span>
+                    {% endif %}
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="inventaire-tab" data-bs-toggle="tab" data-bs-target="#inventaire-pane" type="button">
+                    <i class="fas fa-warehouse"></i>Stock
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="visite-tab" data-bs-toggle="tab" data-bs-target="#visite-pane" type="button">
+                    <i class="fas fa-calendar-plus"></i>Visite
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="stats-tab" data-bs-toggle="tab" data-bs-target="#stats-pane" type="button">
+                    <i class="fas fa-chart-line"></i>Statistiques
+                </button>
+            </li>
+        </ul>
+
+        <div class="card-pro-body">
+            <div class="tab-content">
+{# ── Section « Synthèse » (anciennement en tête de page) ── #}
+<div class="tab-pane fade show active pg-section" id="synthese-pane" role="tabpanel">
+    {# STAT CARDS #}
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="stat-tile is-warning">
+                <div class="stat-icon"><i class="fas fa-hourglass-half"></i></div>
+                <div class="stat-label">Demandes en attente</div>
+                <div class="stat-value">{{ stats.demandes_attente }}</div>
+                <div class="stat-hint">Engagement budgétaire requis</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-tile is-accent">
+                <div class="stat-icon"><i class="fas fa-sync-alt"></i></div>
+                <div class="stat-label">Devis en circulation</div>
+                <div class="stat-value">{{ devisListe|default([])|length }}</div>
+                <div class="stat-hint">Circuit d'approbation</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-tile is-success">
+                <div class="stat-icon"><i class="fas fa-hand-holding-usd"></i></div>
+                <div class="stat-label">Décaissés (USD)</div>
+                <div class="stat-value">{{ totalDevisUSD|default(0)|number_format(0, ',', ' ') }}</div>
+                <div class="stat-hint">Fonds sortis ce cycle</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-tile is-danger">
+                <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                <div class="stat-label">Alertes actives</div>
+                <div class="stat-value">{{ nbAlertesStock|default(0) + nbDevisEnRetard|default(0) }}</div>
+                <div class="stat-hint">{{ nbAlertesStock|default(0) }} stock • {{ nbDevisEnRetard|default(0) }} devis</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% if nbDevisEnRetard|default(0) > 0 %}
+{# ── Section « Délais de travaux » (anciennement en tête de page) ── #}
+<div class="tab-pane fade pg-section" id="retards-pane" role="tabpanel">
     {# BANNIÈRE VISUELLE : devis en retard #}
     {% if nbDevisEnRetard|default(0) > 0 %}
     <div class="alert-banner is-retard" id="devis-retard-section">
@@ -1008,42 +1097,11 @@
     </div>
     {% endif %}
 
-    {# STAT CARDS #}
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-lg-3">
-            <div class="stat-tile is-warning">
-                <div class="stat-icon"><i class="fas fa-hourglass-half"></i></div>
-                <div class="stat-label">Demandes en attente</div>
-                <div class="stat-value">{{ stats.demandes_attente }}</div>
-                <div class="stat-hint">Engagement budgétaire requis</div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="stat-tile is-accent">
-                <div class="stat-icon"><i class="fas fa-sync-alt"></i></div>
-                <div class="stat-label">Devis en circulation</div>
-                <div class="stat-value">{{ devisListe|default([])|length }}</div>
-                <div class="stat-hint">Circuit d'approbation</div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="stat-tile is-success">
-                <div class="stat-icon"><i class="fas fa-hand-holding-usd"></i></div>
-                <div class="stat-label">Décaissés (USD)</div>
-                <div class="stat-value">{{ totalDevisUSD|default(0)|number_format(0, ',', ' ') }}</div>
-                <div class="stat-hint">Fonds sortis ce cycle</div>
-            </div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="stat-tile is-danger">
-                <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
-                <div class="stat-label">Alertes actives</div>
-                <div class="stat-value">{{ nbAlertesStock|default(0) + nbDevisEnRetard|default(0) }}</div>
-                <div class="stat-hint">{{ nbAlertesStock|default(0) }} stock • {{ nbDevisEnRetard|default(0) }} devis</div>
-            </div>
-        </div>
-    </div>
-
+</div>
+{% endif %}
+{% if nbAlertesStock|default(0) > 0 %}
+{# ── Section « Alertes de stock » (anciennement en tête de page) ── #}
+<div class="tab-pane fade pg-section" id="alertes-stock-pane" role="tabpanel">
     {# ALERTES STOCK #}
     {% if nbAlertesStock|default(0) > 0 %}
     <div class="alert-banner" id="alerte-stock-section">
@@ -1116,49 +1174,11 @@
     </div>
     {% endif %}
 
-    {# TABS PRINCIPAUX #}
-    <div class="card-pro mb-4">
-        <ul class="nav nav-tabs tabs-pro pg-onglets-menu" id="comptaTab" role="tablist">
-            <li class="nav-item">
-                <button class="nav-link active" id="budget-tab" data-bs-toggle="tab" data-bs-target="#budget-pane" type="button">
-                    <i class="fas fa-coins"></i>Engagements
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link" id="devis-tab" data-bs-toggle="tab" data-bs-target="#devis-pane" type="button">
-                    <i class="fas fa-file-invoice-dollar"></i>Workflow devis
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link" id="decaissements-tab" data-bs-toggle="tab" data-bs-target="#decaissements-pane" type="button">
-                    <i class="fas fa-money-bill-transfer"></i>Décaissements
-                    {% if nbDecaissementsTotal|default(0) > 0 %}
-                        <span class="badge bg-success ms-1" style="font-size:0.65rem;">{{ nbDecaissementsTotal }}</span>
-                    {% endif %}
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link" id="inventaire-tab" data-bs-toggle="tab" data-bs-target="#inventaire-pane" type="button">
-                    <i class="fas fa-warehouse"></i>Stock
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link" id="visite-tab" data-bs-toggle="tab" data-bs-target="#visite-pane" type="button">
-                    <i class="fas fa-calendar-plus"></i>Visite
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link" id="stats-tab" data-bs-toggle="tab" data-bs-target="#stats-pane" type="button">
-                    <i class="fas fa-chart-line"></i>Statistiques
-                </button>
-            </li>
-        </ul>
-
-        <div class="card-pro-body">
-            <div class="tab-content">
+</div>
+{% endif %}
 
                 {# ONGLET 1 : ENGAGEMENTS #}
-                <div class="tab-pane fade show active" id="budget-pane" role="tabpanel">
+                <div class="tab-pane fade" id="budget-pane" role="tabpanel">
                     <div class="section-heading">
                         <div>
                             <h5><i class="fas fa-list-check"></i>Demandes à engager</h5>

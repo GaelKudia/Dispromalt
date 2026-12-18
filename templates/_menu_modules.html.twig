@@ -10,12 +10,14 @@
 {% set siteDistant = (u.localisation ?? '')|lower in ['sedwe', 'bonagere'] %}
 {% set pageModule = path('app_dashboard') %}
 {% set module = null %}
+{% set cle = null %}
 {% set entrees = [] %}
 
 {% if is_granted('ROLE_ADMIN') %}
     {% set pageModule = path('app_admin_dashboard') %}
-    {% set module = 'Supervision' %}
+    {% set module = 'Supervision' %}{% set cle = 'admin' %}
     {% set entrees = [
+        ['synthese-pane', 'Synthèse', 'fa-solid fa-gauge'],
         ['pane-360', 'Vue 360°', 'fa-solid fa-satellite-dish'],
         ['pane-demandes', 'Demandes', 'fa-solid fa-boxes-stacked'],
         ['pane-bons', 'Bons de sortie', 'fa-solid fa-file-signature'],
@@ -33,8 +35,9 @@
 {% elseif is_granted('ROLE_CAISSIER') %}
     {# La caisse a déjà ses pages dans le menu. #}
 {% elseif u.isChefService %}
-    {% set module = 'Mon service' %}
+    {% set module = 'Mon service' %}{% set cle = 'membre' %}
     {% set entrees = [
+        ['synthese-pane', 'Synthèse', 'fa-solid fa-gauge'],
         ['pane-devis-service', 'Devis du service', 'fa-solid fa-file-invoice-dollar'],
         ['pane-demandes', 'Demandes à valider', 'fa-solid fa-boxes-stacked'],
         ['pane-bons-chef', 'Bons à valider', 'fa-solid fa-file-signature'],
@@ -49,8 +52,9 @@
 {% elseif is_granted('ROLE_GUERITE') or is_granted('ROLE_ACCUEIL') or is_granted('ROLE_RECEPTION') %}
     {# Pages sans onglets. #}
 {% elseif is_granted('ROLE_COORDON') %}
-    {% set module = 'Coordination' %}
+    {% set module = 'Coordination' %}{% set cle = 'coordon' %}
     {% set entrees = [
+        ['synthese-pane', 'Synthèse', 'fa-solid fa-gauge'],
         ['devis-pane', 'Arbitrage des devis', 'fa-solid fa-scale-balanced'],
         ['validation-pane', 'Suivi des demandes', 'fa-solid fa-eye'],
         ['bons-pane', 'Bons de sortie', 'fa-solid fa-file-signature'],
@@ -58,8 +62,9 @@
         ['visite-pane', 'Réserver une visite', 'fa-solid fa-calendar-plus'],
     ] %}
 {% elseif is_granted('ROLE_COMPTA') %}
-    {% set module = 'Comptabilité' %}
+    {% set module = 'Comptabilité' %}{% set cle = 'compta' %}
     {% set entrees = [
+        ['synthese-pane', 'Synthèse', 'fa-solid fa-gauge'],
         ['budget-pane', 'Engagements', 'fa-solid fa-coins'],
         ['devis-pane', 'Workflow devis', 'fa-solid fa-file-invoice-dollar'],
         ['decaissements-pane', 'Décaissements', 'fa-solid fa-money-bill-transfer'],
@@ -68,8 +73,9 @@
         ['stats-pane', 'Statistiques', 'fa-solid fa-chart-column'],
     ] %}
 {% elseif is_granted('ROLE_STOCK') %}
-    {% set module = 'Stock' %}
+    {% set module = 'Stock' %}{% set cle = 'stock' %}
     {% set entrees = [
+        ['synthese-pane', 'Synthèse', 'fa-solid fa-gauge'],
         ['input-pane', 'Entrée et seuils', 'fa-solid fa-circle-plus'],
         ['list-pane', 'Inventaire', 'fa-solid fa-list'],
         ['dem-pane', 'Suivi du matin', 'fa-solid fa-calendar-day'],
@@ -77,8 +83,8 @@
         ['alert-pane', 'Alertes', 'fa-solid fa-triangle-exclamation'],
     ] %}
 {% elseif is_granted('ROLE_DG') %}
-    {% set module = 'Direction' %}
-    {% set entrees = [['overview-pane', 'Vue d\'ensemble', 'fa-solid fa-chart-pie']] %}
+    {% set module = 'Direction' %}{% set cle = 'direction' %}
+    {% set entrees = [['synthese-pane', 'Synthèse', 'fa-solid fa-gauge'], ['overview-pane', 'Vue d\'ensemble', 'fa-solid fa-chart-pie']] %}
     {% if u.isPDG %}
         {% set entrees = entrees|merge([['rdv-pane', 'Mes rendez-vous', 'fa-solid fa-calendar-check']]) %}
     {% endif %}
@@ -90,8 +96,9 @@
         ['caisse-pane', 'Caisse et trésorerie', 'fa-solid fa-cash-register'],
     ]) %}
 {% else %}
-    {% set module = 'Mon espace' %}
+    {% set module = 'Mon espace' %}{% set cle = 'membre' %}
     {% set entrees = [
+        ['synthese-pane', 'Synthèse', 'fa-solid fa-gauge'],
         ['pane-demandes', 'Suivi des demandes', 'fa-solid fa-boxes-stacked'],
         ['pane-mes-devis', 'Mes devis', 'fa-solid fa-file-invoice-dollar'],
         ['pane-new-demande', 'Nouvelle demande', 'fa-solid fa-circle-plus'],
@@ -103,14 +110,21 @@
 {% endif %}
 
 {% set surPageModule = app.request.pathInfo == pageModule %}
+{# Sections nées des anciens bandeaux : seulement sur le tableau de bord, et s'il y a quelque chose à traiter. #}
+{% if surPageModule and cle in ['admin', 'compta'] and nbDevisEnRetard|default(0) > 0 %}
+    {% set entrees = entrees|slice(0, 1)|merge([['retards-pane', 'Délais de travaux', 'fa-solid fa-hourglass-end']])|merge(entrees|slice(1)) %}
+{% endif %}
+{% if surPageModule and cle in ['compta', 'coordon', 'direction'] and nbAlertesStock|default(0) > 0 %}
+    {% set entrees = entrees|slice(0, 1)|merge([['alertes-stock-pane', 'Alertes de stock', 'fa-solid fa-triangle-exclamation']])|merge(entrees|slice(1)) %}
+{% endif %}
 {% macro lien(entree, pageModule, actif) %}
-    <a class="pg-lien {{ actif ? 'active' }}" href="{{ pageModule }}#{{ entree[0] }}" data-pg-onglet="{{ entree[0] }}">
+    <a class="pg-lien {{ actif ? 'active' }} {{ entree[0] in ['retards-pane', 'alertes-stock-pane'] ? 'pg-lien-urgent' }}" href="{{ pageModule }}#{{ entree[0] }}" data-pg-onglet="{{ entree[0] }}">
         <i class="{{ entree[2] }}" aria-hidden="true"></i> <span class="pg-lien-texte">{{ entree[1] }}</span>
     </a>
 {% endmacro %}
 
 {% if entrees is not empty %}
-    <span class="pg-menu-groupe">{{ module }}</span>
+    <span class="pg-menu-groupe" data-pg-module="{{ cle }}">{{ module }}</span>
     {% for e in entrees %}
         {{ _self.lien(e, pageModule, surPageModule and loop.first) }}
     {% endfor %}

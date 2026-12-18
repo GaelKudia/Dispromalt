@@ -363,6 +363,71 @@
         </div>
     </div>
 
+    {# CARTE PRINCIPALE #}
+    <div class="main-card">
+
+        <div style="position: relative;">
+            <button class="mobile-tab-toggle" type="button" id="mobileTabToggle" aria-expanded="false">
+                <span class="toggle-left">
+                    <i class="fas fa-bars"></i>
+                    <span id="currentMobileTabLabel">Vue d'ensemble</span>
+                </span>
+                <i class="fas fa-chevron-down"></i>
+            </button>
+            <div class="mobile-tab-overlay" id="mobileTabOverlay"></div>
+        </div>
+
+        <ul class="nav nav-tabs nav-tabs-modern pg-onglets-menu" id="dgTabs" role="tablist">
+            <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-synthese-pane" data-bs-toggle="tab" data-bs-target="#synthese-pane" type="button" role="tab">Synthèse</button></li>
+            {% if nbAlertesStock|default(0) > 0 %}
+            <li class="nav-item" role="presentation"><button class="nav-link" id="tab-alertes-stock-pane" data-bs-toggle="tab" data-bs-target="#alertes-stock-pane" type="button" role="tab">Alertes de stock<span class="badge pg-urgent">{{ nbAlertesStock }}</span></button></li>
+            {% endif %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-overview" data-bs-toggle="tab" data-bs-target="#overview-pane" type="button" role="tab">
+                    <i class="fas fa-chart-pie text-warning"></i>Vue d'ensemble
+                </button>
+            </li>
+            {% if isPDG|default(false) %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-rdv" data-bs-toggle="tab" data-bs-target="#rdv-pane" type="button" role="tab">
+                    <i class="fas fa-calendar-check text-primary"></i>Mes Rendez-vous
+                    {% if msgsRdv > 0 %}<span class="tab-badge">{{ msgsRdv }}</span>{% endif %}
+                </button>
+            </li>
+            {% endif %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-demandes" data-bs-toggle="tab" data-bs-target="#demandes-pane" type="button" role="tab">
+                    <i class="fas fa-boxes text-primary"></i>Demandes Globales
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-bons" data-bs-toggle="tab" data-bs-target="#bons-pane" type="button" role="tab">
+                    <i class="fas fa-file-signature text-success"></i>Bons de Sortie
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-devis" data-bs-toggle="tab" data-bs-target="#devis-pane" type="button" role="tab">
+                    <i class="fas fa-file-invoice-dollar text-warning"></i>Devis & Finances
+                    {% if msgsDevisAttente > 0 %}<span class="tab-badge">{{ msgsDevisAttente }}</span>{% endif %}
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-stock" data-bs-toggle="tab" data-bs-target="#stock-pane" type="button" role="tab">
+                    <i class="fas fa-warehouse text-success"></i>État du Stock
+                    {% if msgsAlertesStock > 0 %}<span class="tab-badge">{{ msgsAlertesStock }}</span>{% endif %}
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-caisse" data-bs-toggle="tab" data-bs-target="#caisse-pane" type="button" role="tab">
+                    <i class="fas fa-cash-register text-success"></i>Caisse & Trésorerie
+                </button>
+            </li>
+        </ul>
+
+        <div class="p-4">
+            <div class="tab-content">
+{# ── Section « Synthèse » (anciennement en tête de page) ── #}
+<div class="tab-pane fade show active pg-section" id="synthese-pane" role="tabpanel">
     {# TRÉSORERIE #}
     <div class="row g-3 mb-4">
         <div class="col-md-4">
@@ -497,6 +562,10 @@
         <span class="fw-bold">Voir le rapport <i class="fas fa-arrow-right ms-1"></i></span>
     </a>
 
+</div>
+{% if nbAlertesStock|default(0) > 0 %}
+{# ── Section « Alertes de stock » (anciennement en tête de page) ── #}
+<div class="tab-pane fade pg-section" id="alertes-stock-pane" role="tabpanel">
     {# ALERTES STOCK BANNIÈRE #}
     {% if nbAlertesStock|default(0) > 0 %}
     <div class="alert-banner-stock mb-4">
@@ -548,68 +617,11 @@
     </div>
     {% endif %}
 
-    {# CARTE PRINCIPALE #}
-    <div class="main-card">
-
-        <div style="position: relative;">
-            <button class="mobile-tab-toggle" type="button" id="mobileTabToggle" aria-expanded="false">
-                <span class="toggle-left">
-                    <i class="fas fa-bars"></i>
-                    <span id="currentMobileTabLabel">Vue d'ensemble</span>
-                </span>
-                <i class="fas fa-chevron-down"></i>
-            </button>
-            <div class="mobile-tab-overlay" id="mobileTabOverlay"></div>
-        </div>
-
-        <ul class="nav nav-tabs nav-tabs-modern pg-onglets-menu" id="dgTabs" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="tab-overview" data-bs-toggle="tab" data-bs-target="#overview-pane" type="button" role="tab">
-                    <i class="fas fa-chart-pie text-warning"></i>Vue d'ensemble
-                </button>
-            </li>
-            {% if isPDG|default(false) %}
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-rdv" data-bs-toggle="tab" data-bs-target="#rdv-pane" type="button" role="tab">
-                    <i class="fas fa-calendar-check text-primary"></i>Mes Rendez-vous
-                    {% if msgsRdv > 0 %}<span class="tab-badge">{{ msgsRdv }}</span>{% endif %}
-                </button>
-            </li>
-            {% endif %}
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-demandes" data-bs-toggle="tab" data-bs-target="#demandes-pane" type="button" role="tab">
-                    <i class="fas fa-boxes text-primary"></i>Demandes Globales
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-bons" data-bs-toggle="tab" data-bs-target="#bons-pane" type="button" role="tab">
-                    <i class="fas fa-file-signature text-success"></i>Bons de Sortie
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-devis" data-bs-toggle="tab" data-bs-target="#devis-pane" type="button" role="tab">
-                    <i class="fas fa-file-invoice-dollar text-warning"></i>Devis & Finances
-                    {% if msgsDevisAttente > 0 %}<span class="tab-badge">{{ msgsDevisAttente }}</span>{% endif %}
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-stock" data-bs-toggle="tab" data-bs-target="#stock-pane" type="button" role="tab">
-                    <i class="fas fa-warehouse text-success"></i>État du Stock
-                    {% if msgsAlertesStock > 0 %}<span class="tab-badge">{{ msgsAlertesStock }}</span>{% endif %}
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-caisse" data-bs-toggle="tab" data-bs-target="#caisse-pane" type="button" role="tab">
-                    <i class="fas fa-cash-register text-success"></i>Caisse & Trésorerie
-                </button>
-            </li>
-        </ul>
-
-        <div class="p-4">
-            <div class="tab-content">
+</div>
+{% endif %}
 
                 {# ═══ ONGLET 1 : VUE D'ENSEMBLE ═══ #}
-                <div class="tab-pane fade show active" id="overview-pane" role="tabpanel">
+                <div class="tab-pane fade" id="overview-pane" role="tabpanel">
                     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                         <div>
                             <h5 class="fw-bold text-dark m-0"><i class="fas fa-chart-pie text-warning me-2"></i>Synthèse de l'activité</h5>

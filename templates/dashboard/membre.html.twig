@@ -846,6 +846,97 @@
         {% endfor %}
     {% endfor %}
 
+    {# CARTE PRINCIPALE À ONGLETS #}
+    <div class="main-card">
+
+        <div style="position: relative;">
+            <button class="mobile-tab-toggle" type="button" id="mobileTabToggle" aria-expanded="false">
+                <span class="toggle-left">
+                    <i class="fas fa-bars"></i>
+                    <span id="currentMobileTabLabel">Menu</span>
+                </span>
+                <span class="toggle-right">
+                    {% if totalNotifs > 0 %}
+                        <span class="global-notif-badge" aria-label="{{ totalNotifs }} notifications">{{ totalNotifs }}</span>
+                    {% endif %}
+                    <i class="fas fa-chevron-down"></i>
+                </span>
+            </button>
+            <div class="mobile-tab-overlay" id="mobileTabOverlay"></div>
+        </div>
+
+        <ul class="nav nav-tabs nav-tabs-modern pg-onglets-menu" id="mainTabs" role="tablist">
+            <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-synthese-pane" data-bs-toggle="tab" data-bs-target="#synthese-pane" type="button" role="tab">Synthèse</button></li>
+
+            {% if isChefService|default(false) %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-devis-service" data-bs-toggle="tab" data-bs-target="#pane-devis-service" type="button" role="tab">
+                    <i class="fas fa-file-invoice-dollar text-warning"></i>Devis du service
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-demandes" data-bs-toggle="tab" data-bs-target="#pane-demandes" type="button" role="tab">
+                    <i class="fas fa-boxes text-primary"></i>Demandes à valider
+                </button>
+            </li>
+
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-bons-chef" data-bs-toggle="tab" data-bs-target="#pane-bons-chef" type="button" role="tab">
+                    <i class="fas fa-file-signature text-warning"></i>Bons à valider
+                    {% if bonsChefService|default([])|length > 0 %}
+                        <span class="tab-badge">{{ bonsChefService|length }}</span>
+                    {% endif %}
+                </button>
+            </li>
+
+            {% if is_granted('ROLE_STOCK') or is_granted('ROLE_COORDON') or is_granted('ROLE_GUERITE') or is_granted('ROLE_COMPTA') or is_granted('ROLE_DG') %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-bons" data-bs-toggle="tab" data-bs-target="#pane-bons" type="button" role="tab">
+                    <i class="fas fa-file-signature text-success"></i>Registre Bons
+                </button>
+            </li>
+            {% endif %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-ma-demande" data-bs-toggle="tab" data-bs-target="#pane-ma-demande" type="button" role="tab">
+                    <i class="fas fa-plus-circle text-primary"></i>Ma Demande
+                </button>
+            </li>
+            {% else %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-demandes" data-bs-toggle="tab" data-bs-target="#pane-demandes" type="button" role="tab">
+                    <i class="fas fa-boxes text-primary"></i>Suivi des Demandes
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-mes-devis" data-bs-toggle="tab" data-bs-target="#pane-mes-devis" type="button" role="tab">
+                    <i class="fas fa-file-invoice-dollar text-warning"></i>Mes Devis
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-new-demande" data-bs-toggle="tab" data-bs-target="#pane-new-demande" type="button" role="tab">
+                    <i class="fas fa-plus-circle text-primary"></i>Nouvelle Demande
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-new-bon" data-bs-toggle="tab" data-bs-target="#pane-new-bon" type="button" role="tab">
+                    <i class="fas fa-plus-circle text-success"></i>Nouveau Bon
+                </button>
+            </li>
+            {% endif %}
+
+            {% if not is_granted('ROLE_DG') and not is_granted('ROLE_GUERITE') and formVisite is defined and formVisite is not null %}
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-visite" data-bs-toggle="tab" data-bs-target="#pane-visite" type="button" role="tab">
+                        <i class="fas fa-calendar-alt text-warning"></i>Réserver Visite
+                    </button>
+                </li>
+            {% endif %}
+        </ul>
+
+        <div class="p-4">
+            <div class="tab-content">
+{# ── Section « Synthèse » (anciennement en tête de page) ── #}
+<div class="tab-pane fade show active pg-section" id="synthese-pane" role="tabpanel">
     {# STATISTIQUES #}
     <div class="row g-3 mb-4">
         <div class="col-md-4">
@@ -885,98 +976,11 @@
         </div>
     </div>
 
-    {# CARTE PRINCIPALE À ONGLETS #}
-    <div class="main-card">
-
-        <div style="position: relative;">
-            <button class="mobile-tab-toggle" type="button" id="mobileTabToggle" aria-expanded="false">
-                <span class="toggle-left">
-                    <i class="fas fa-bars"></i>
-                    <span id="currentMobileTabLabel">Menu</span>
-                </span>
-                <span class="toggle-right">
-                    {% if totalNotifs > 0 %}
-                        <span class="global-notif-badge" aria-label="{{ totalNotifs }} notifications">{{ totalNotifs }}</span>
-                    {% endif %}
-                    <i class="fas fa-chevron-down"></i>
-                </span>
-            </button>
-            <div class="mobile-tab-overlay" id="mobileTabOverlay"></div>
-        </div>
-
-        <ul class="nav nav-tabs nav-tabs-modern pg-onglets-menu" id="mainTabs" role="tablist">
-
-            {% if isChefService|default(false) %}
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="tab-devis-service" data-bs-toggle="tab" data-bs-target="#pane-devis-service" type="button" role="tab">
-                    <i class="fas fa-file-invoice-dollar text-warning"></i>Devis du service
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-demandes" data-bs-toggle="tab" data-bs-target="#pane-demandes" type="button" role="tab">
-                    <i class="fas fa-boxes text-primary"></i>Demandes à valider
-                </button>
-            </li>
-
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-bons-chef" data-bs-toggle="tab" data-bs-target="#pane-bons-chef" type="button" role="tab">
-                    <i class="fas fa-file-signature text-warning"></i>Bons à valider
-                    {% if bonsChefService|default([])|length > 0 %}
-                        <span class="tab-badge">{{ bonsChefService|length }}</span>
-                    {% endif %}
-                </button>
-            </li>
-
-            {% if is_granted('ROLE_STOCK') or is_granted('ROLE_COORDON') or is_granted('ROLE_GUERITE') or is_granted('ROLE_COMPTA') or is_granted('ROLE_DG') %}
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-bons" data-bs-toggle="tab" data-bs-target="#pane-bons" type="button" role="tab">
-                    <i class="fas fa-file-signature text-success"></i>Registre Bons
-                </button>
-            </li>
-            {% endif %}
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-ma-demande" data-bs-toggle="tab" data-bs-target="#pane-ma-demande" type="button" role="tab">
-                    <i class="fas fa-plus-circle text-primary"></i>Ma Demande
-                </button>
-            </li>
-            {% else %}
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="tab-demandes" data-bs-toggle="tab" data-bs-target="#pane-demandes" type="button" role="tab">
-                    <i class="fas fa-boxes text-primary"></i>Suivi des Demandes
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-mes-devis" data-bs-toggle="tab" data-bs-target="#pane-mes-devis" type="button" role="tab">
-                    <i class="fas fa-file-invoice-dollar text-warning"></i>Mes Devis
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-new-demande" data-bs-toggle="tab" data-bs-target="#pane-new-demande" type="button" role="tab">
-                    <i class="fas fa-plus-circle text-primary"></i>Nouvelle Demande
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-new-bon" data-bs-toggle="tab" data-bs-target="#pane-new-bon" type="button" role="tab">
-                    <i class="fas fa-plus-circle text-success"></i>Nouveau Bon
-                </button>
-            </li>
-            {% endif %}
-
-            {% if not is_granted('ROLE_DG') and not is_granted('ROLE_GUERITE') and formVisite is defined and formVisite is not null %}
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="tab-visite" data-bs-toggle="tab" data-bs-target="#pane-visite" type="button" role="tab">
-                        <i class="fas fa-calendar-alt text-warning"></i>Réserver Visite
-                    </button>
-                </li>
-            {% endif %}
-        </ul>
-
-        <div class="p-4">
-            <div class="tab-content">
+</div>
 
                 {# ONGLET CHEF : DEVIS DU SERVICE #}
                 {% if isChefService|default(false) %}
-                <div class="tab-pane fade show active" id="pane-devis-service" role="tabpanel">
+                <div class="tab-pane fade" id="pane-devis-service" role="tabpanel">
 
                     <div class="chef-devis-banner">
                         <div class="chef-devis-banner-left">
@@ -1437,7 +1441,7 @@
                 {% endif %}
 
                 {# ONGLET DEMANDES #}
-                <div class="tab-pane fade {% if not isChefService|default(false) %}show active{% endif %}" id="pane-demandes" role="tabpanel">
+                <div class="tab-pane fade" id="pane-demandes" role="tabpanel">
                     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                         <div>
                             <h5 class="fw-bold text-dark m-0">

@@ -311,3 +311,73 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { font-family: var(--pg-pol
     margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
     background: var(--pg-rouge); color: #FFFFFF; font-size: .6875rem; font-weight: 600; line-height: 20px; text-align: center;
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   Couleur par module et effets
+   La classe pg-module-* du <body> vient du module de l'utilisateur
+   (_menu_modules.html.twig). Les tuiles reçoivent pg-tuile et un ton
+   (pg-ton-vert / orange / rouge / module) selon leur libellé, posés par
+   le script de base.html.twig.
+   ══════════════════════════════════════════════════════════════════════ */
+body {
+    --pg-module: #1F5FAF; --pg-module-fonce: #174A8A; --pg-module-pale: #E7EFF9; --pg-module-clair: #7FB0EE;
+}
+body.pg-module-compta    { --pg-module: #1D7A4C; --pg-module-fonce: #155C39; --pg-module-pale: #E6F4EC; --pg-module-clair: #5FD39A; }
+body.pg-module-coordon   { --pg-module: #1F5FAF; --pg-module-fonce: #174A8A; --pg-module-pale: #E7EFF9; --pg-module-clair: #7FB0EE; }
+body.pg-module-direction { --pg-module: #B7861A; --pg-module-fonce: #8A6410; --pg-module-pale: #FBF3E0; --pg-module-clair: #E8C25A; }
+body.pg-module-stock     { --pg-module: #C2610C; --pg-module-fonce: #9A4D09; --pg-module-pale: #FDF0E3; --pg-module-clair: #F5A35C; }
+body.pg-module-membre    { --pg-module: #0F7C80; --pg-module-fonce: #0B5F62; --pg-module-pale: #E2F4F4; --pg-module-clair: #5CCFD3; }
+body.pg-module-admin     { --pg-module: #5B4B9A; --pg-module-fonce: #463A7A; --pg-module-pale: #EFECF8; --pg-module-clair: #A99BE8; }
+
+/* Menu : icônes du module et trait de l'entrée ouverte à sa couleur */
+.pg-menu a.pg-lien[data-pg-onglet] i { color: var(--pg-module-clair); opacity: 1; }
+body[class*="pg-module-"] .pg-menu a.pg-lien.active { box-shadow: inset 3px 0 0 var(--pg-module-clair); }
+.pg-menu a.pg-lien i { transition: transform .15s ease; }
+.pg-menu a.pg-lien:hover i { transform: scale(1.15); }
+
+/* En-tête de page : filet de la couleur du module */
+.pg-contenu .pg-entete { border-left: 4px solid var(--pg-module); padding-left: 14px; }
+
+/* Tuiles de chiffres colorées */
+.pg-contenu .pg-tuile {
+    --pg-ton: var(--pg-module); --pg-ton-fonce: var(--pg-module-fonce); --pg-ton-pale: var(--pg-module-pale);
+    border-left: 4px solid var(--pg-ton) !important;
+    background: linear-gradient(135deg, var(--pg-ton-pale) 0%, #FFFFFF 55%) !important;
+    transition: transform .18s ease, box-shadow .18s ease !important;
+}
+.pg-contenu .pg-tuile.pg-ton-vert   { --pg-ton: #1D7A4C; --pg-ton-fonce: #155C39; --pg-ton-pale: #E6F4EC; }
+.pg-contenu .pg-tuile.pg-ton-orange { --pg-ton: #C2610C; --pg-ton-fonce: #9A4D09; --pg-ton-pale: #FDF0E3; }
+.pg-contenu .pg-tuile.pg-ton-rouge  { --pg-ton: #B42318; --pg-ton-fonce: #8F1C13; --pg-ton-pale: #FDECEA; }
+.pg-contenu .pg-tuile:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(19, 35, 63, .10) !important; }
+.pg-contenu .pg-tuile h3, .pg-contenu .pg-tuile .stat-value,
+.pg-contenu .pg-tuile .treso-value, .pg-contenu .pg-tuile .kpi-value { color: var(--pg-ton-fonce) !important; }
+.pg-contenu .pg-tuile.pg-tuile .stat-icon, .pg-contenu .pg-tuile.pg-tuile .icon, .pg-contenu .pg-tuile.pg-tuile .treso-icon {
+    display: inline-flex !important; align-items: center; justify-content: center; flex: none;
+    position: static !important; width: 44px; height: 44px; border-radius: 10px; opacity: 1 !important;
+    background: var(--pg-ton-pale) !important; color: var(--pg-ton) !important; font-size: 1.1rem !important;
+    transform: none !important;
+}
+.pg-contenu .pg-tuile .stat-icon i, .pg-contenu .pg-tuile .icon i { color: inherit !important; font-size: inherit !important; }
+.pg-contenu .stat-tile.pg-tuile .stat-icon { margin-bottom: 10px; }
+
+/* Tableaux : en-tête teinté du module, lignes alternées, survol */
+.pg-contenu .table > thead > tr > th { background: var(--pg-module-pale) !important; color: var(--pg-module-fonce) !important; }
+.pg-contenu .table > tbody > tr:nth-of-type(even) > * { --bs-table-bg-type: var(--pg-surface-2); }
+.pg-contenu .table > tbody > tr > * { transition: background-color .15s ease; }
+.pg-contenu .table > tbody > tr:hover > * { --bs-table-bg-type: var(--pg-module-pale); }
+.pg-contenu .table > tbody > tr:hover > td:first-child { box-shadow: inset 3px 0 0 var(--pg-module); }
+
+/* Changement de section : fondu et léger glissement */
+@keyframes pg-entree { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.pg-contenu .pg-onglets-menu ~ * .tab-pane.active.show,
+.pg-contenu .pg-onglets-menu ~ .tab-content > .tab-pane.active.show { animation: pg-entree .28s ease-out; }
+
+/* Compteurs d'urgence qui pulsent */
+@keyframes pg-pulsation { 0% { box-shadow: 0 0 0 0 rgba(180, 35, 24, .55); } 70% { box-shadow: 0 0 0 8px rgba(180, 35, 24, 0); } 100% { box-shadow: 0 0 0 0 rgba(180, 35, 24, 0); } }
+.pg-menu a.pg-lien-urgent .pg-lien-compteur, .pg-compteur { animation: pg-pulsation 1.8s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+    .pg-contenu .pg-tuile, .pg-contenu .pg-tuile:hover { transform: none !important; transition: none !important; }
+    .pg-contenu .tab-pane.active.show, .pg-menu a.pg-lien-urgent .pg-lien-compteur, .pg-compteur { animation: none !important; }
+    .pg-menu a.pg-lien:hover i { transform: none; }
+}

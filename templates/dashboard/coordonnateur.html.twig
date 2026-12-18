@@ -294,6 +294,57 @@
         {% endfor %}
     {% endfor %}
 
+    {# ============================================
+       CARTE PRINCIPALE À ONGLETS
+    ============================================ #}
+    <div class="main-card">
+        <ul class="nav nav-tabs nav-tabs-modern pg-onglets-menu" id="coordonTab" role="tablist">
+            <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-synthese-pane" data-bs-toggle="tab" data-bs-target="#synthese-pane" type="button" role="tab">Synthèse</button></li>
+            {% if nbAlertesStock|default(0) > 0 %}
+            <li class="nav-item" role="presentation"><button class="nav-link" id="tab-alertes-stock-pane" data-bs-toggle="tab" data-bs-target="#alertes-stock-pane" type="button" role="tab">Alertes de stock<span class="badge pg-urgent">{{ nbAlertesStock }}</span></button></li>
+            {% endif %}
+
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="devis-tab" data-bs-toggle="tab" data-bs-target="#devis-pane" type="button" role="tab">
+                    <i class="fas fa-file-invoice-dollar text-danger"></i>Arbitrage des Devis
+                    {% set nb_devis_attente = devisAValider|length %}
+                    {% if nb_devis_attente > 0 %}<span class="badge bg-danger ms-1">{{ nb_devis_attente }}</span>{% endif %}
+                </button>
+            </li>
+
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="validation-tab" data-bs-toggle="tab" data-bs-target="#validation-pane" type="button" role="tab">
+                    <i class="fas fa-eye text-primary"></i>Suivi des Demandes
+                    {% set nb_dem_attente = demandes|filter(d => d.statut == 'Validé Chef')|length %}
+                    {% if nb_dem_attente > 0 %}<span class="badge bg-warning text-dark ms-1">{{ nb_dem_attente }}</span>{% endif %}
+                </button>
+            </li>
+
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="bons-tab" data-bs-toggle="tab" data-bs-target="#bons-pane" type="button" role="tab">
+                    <i class="fas fa-file-signature text-success"></i>Bons de Sortie
+                    {% set nb_bons = bonsSortie|filter(b => b.statut == 'Créé')|length %}
+                    {% if nb_bons > 0 %}<span class="badge bg-success ms-1">{{ nb_bons }}</span>{% endif %}
+                </button>
+            </li>
+
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="report-tab" data-bs-toggle="tab" data-bs-target="#report-pane" type="button" role="tab">
+                    <i class="fas fa-history text-info"></i>Historique & Traçabilité
+                </button>
+            </li>
+
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="visite-tab" data-bs-toggle="tab" data-bs-target="#visite-pane" type="button" role="tab">
+                    <i class="fas fa-calendar-plus text-warning"></i>Réserver Visite
+                </button>
+            </li>
+        </ul>
+
+        <div class="p-4">
+            <div class="tab-content">
+{# ── Section « Synthèse » (anciennement en tête de page) ── #}
+<div class="tab-pane fade show active pg-section" id="synthese-pane" role="tabpanel">
     {# STATISTIQUES #}
     <div class="row g-3 mb-4">
         <div class="col-md-6 col-xl-3">
@@ -342,6 +393,10 @@
         </div>
     </div>
 
+</div>
+{% if nbAlertesStock|default(0) > 0 %}
+{# ── Section « Alertes de stock » (anciennement en tête de page) ── #}
+<div class="tab-pane fade pg-section" id="alertes-stock-pane" role="tabpanel">
     {# BANNIÈRE ALERTES STOCK #}
     {% if nbAlertesStock|default(0) > 0 %}
     <div class="alert border-0   mb-4 p-0 overflow-hidden" style="background: #fee2e2;">
@@ -401,56 +456,13 @@
     </div>
     {% endif %}
 
-    {# ============================================
-       CARTE PRINCIPALE À ONGLETS
-    ============================================ #}
-    <div class="main-card">
-        <ul class="nav nav-tabs nav-tabs-modern pg-onglets-menu" id="coordonTab" role="tablist">
-
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="devis-tab" data-bs-toggle="tab" data-bs-target="#devis-pane" type="button" role="tab">
-                    <i class="fas fa-file-invoice-dollar text-danger"></i>Arbitrage des Devis
-                    {% set nb_devis_attente = devisAValider|length %}
-                    {% if nb_devis_attente > 0 %}<span class="badge bg-danger ms-1">{{ nb_devis_attente }}</span>{% endif %}
-                </button>
-            </li>
-
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="validation-tab" data-bs-toggle="tab" data-bs-target="#validation-pane" type="button" role="tab">
-                    <i class="fas fa-eye text-primary"></i>Suivi des Demandes
-                    {% set nb_dem_attente = demandes|filter(d => d.statut == 'Validé Chef')|length %}
-                    {% if nb_dem_attente > 0 %}<span class="badge bg-warning text-dark ms-1">{{ nb_dem_attente }}</span>{% endif %}
-                </button>
-            </li>
-
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="bons-tab" data-bs-toggle="tab" data-bs-target="#bons-pane" type="button" role="tab">
-                    <i class="fas fa-file-signature text-success"></i>Bons de Sortie
-                    {% set nb_bons = bonsSortie|filter(b => b.statut == 'Créé')|length %}
-                    {% if nb_bons > 0 %}<span class="badge bg-success ms-1">{{ nb_bons }}</span>{% endif %}
-                </button>
-            </li>
-
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="report-tab" data-bs-toggle="tab" data-bs-target="#report-pane" type="button" role="tab">
-                    <i class="fas fa-history text-info"></i>Historique & Traçabilité
-                </button>
-            </li>
-
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="visite-tab" data-bs-toggle="tab" data-bs-target="#visite-pane" type="button" role="tab">
-                    <i class="fas fa-calendar-plus text-warning"></i>Réserver Visite
-                </button>
-            </li>
-        </ul>
-
-        <div class="p-4">
-            <div class="tab-content">
+</div>
+{% endif %}
 
                 {# ============================================================
                    ONGLET 1 : ARBITRAGE DES DEVIS
                 ============================================================ #}
-                <div class="tab-pane fade show active" id="devis-pane" role="tabpanel">
+                <div class="tab-pane fade" id="devis-pane" role="tabpanel">
                     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                         <div>
                             <h5 class="fw-bold text-dark m-0"><i class="fas fa-gavel text-danger me-2"></i>Dossiers budgétaires à arbitrer</h5>
