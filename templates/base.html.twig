@@ -127,7 +127,7 @@
                     </a>
                 {% endif %}
 
-                {% if is_granted('ROLE_COMPTA') or is_granted('ROLE_CHEF_COMPTA') %}
+                {% if is_granted('ROLE_COMPTA') or is_granted('ROLE_CHEF_COMPTA') or is_granted('ROLE_DG') %}
                     <span class="pg-menu-groupe">Comptabilité</span>
                     <a class="pg-lien {{ route == 'app_historique_reappro' ? 'active' }}" href="{{ path('app_historique_reappro') }}">
                         <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Historique des réappros
