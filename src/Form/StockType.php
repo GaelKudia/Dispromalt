@@ -39,7 +39,7 @@ class StockType extends AbstractType
             ]);
 
         // La logique pour gérer le changement de catégorie
-        $formModifier = function (FormInterface $form, Category $category = null) {
+        $formModifier = function (FormInterface $form, ?Category $category = null) {
             $form->add('subCategory', EntityType::class, [
                 'class' => SubCategory::class,
                 'choice_label' => 'nom',
