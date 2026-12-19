@@ -505,7 +505,13 @@ class AdminController extends AbstractController
         // ═══════════════════════════════════════════════════════
         // RENDER
         // ═══════════════════════════════════════════════════════
+        // Comptes qui reçoivent les notifications push (au moins un appareil abonné)
+        $usersAvecPush = array_map('intval', array_column($em->createQuery(
+            'SELECT DISTINCT IDENTITY(p.user) AS userId FROM App\Entity\PushSubscription p'
+        )->getScalarResult(), 'userId'));
+
         return $this->render('admin/index.html.twig', [
+            'usersAvecPush' => $usersAvecPush,
             'demandes' => $allDemandes,
             'bons' => $allBons,
             'form' => $form->createView(),

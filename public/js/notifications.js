@@ -18,7 +18,7 @@
 (function () {
     'use strict';
 
-    const POLL_MS = 30000;
+    const POLL_MS = 15000;
     const SOUND_KEY = 'dispromalt-notif-sound';
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -29,7 +29,19 @@
         const floating = root.dataset.floating !== '0';
         const all = (selector) => Array.from(document.querySelectorAll(selector));
 
-        let lastSeenId = null;   // plus grand identifiant déjà vu (null = premier chargement)
+        // Plus grand identifiant déjà vu, mémorisé d'une page à l'autre (null = jamais venu sur cet appareil) :
+        // une notification arrivée pendant un changement de page déclenche quand même le bandeau.
+        const CLE_VU = 'dispromalt-notif-vu-' + (root.dataset.utilisateur || 'anonyme');
+        function lireVu() {
+            try {
+                const v = parseInt(localStorage.getItem(CLE_VU) || '', 10);
+                return Number.isNaN(v) ? null : v;
+            } catch (e) { return null; }
+        }
+        function noterVu(id) {
+            try { localStorage.setItem(CLE_VU, String(id)); } catch (e) { /* stockage indisponible */ }
+        }
+        let lastSeenId = lireVu();
         let loading = false;
 
         // ─────────────────────────────────────────────────────────
@@ -109,11 +121,18 @@
 
             const body = document.createElement('div');
             body.className = 'notif-toast-body';
+            const entete = document.createElement('div');
+            entete.className = 'notif-toast-entete';
+            const app = document.createElement('span');
+            app.textContent = 'Dispromalt';
+            const quand = document.createElement('span');
+            quand.textContent = 'maintenant';
+            entete.append(app, quand);
             const title = document.createElement('strong');
             title.textContent = item.title + (extra > 0 ? '  (+' + extra + ')' : '');
             const msg = document.createElement('span');
             msg.textContent = item.message;
-            body.append(title, msg);
+            body.append(entete, title, msg);
 
             const close = document.createElement('button');
             close.type = 'button';
@@ -124,7 +143,11 @@
             toast.append(icon, body, close);
             host.appendChild(toast);
 
-            const remove = () => toast.remove();
+            const remove = () => {
+                if (toast.classList.contains('notif-toast-sortie')) return;
+                toast.classList.add('notif-toast-sortie');
+                window.setTimeout(() => toast.remove(), 280);
+            };
             close.addEventListener('click', function (e) { e.stopPropagation(); remove(); });
             toast.addEventListener('click', function () {
                 if (item.url && item.url.startsWith('/') && !item.url.startsWith('//')) {
@@ -233,6 +256,8 @@
 
                 // Nouvelles notifications depuis le dernier chargement → son + bandeau
                 const maxId = notifications.reduce(function (m, n) { return Math.max(m, n.id); }, 0);
+                const vuAilleurs = lireVu();   // un autre onglet a peut-être déjà affiché le bandeau
+                if (vuAilleurs !== null && vuAilleurs > (lastSeenId || 0)) lastSeenId = vuAilleurs;
                 if (lastSeenId !== null) {
                     const fresh = notifications.filter(function (n) { return n.id > lastSeenId && !n.read; });
                     if (fresh.length) {
@@ -242,6 +267,7 @@
                     }
                 }
                 lastSeenId = Math.max(lastSeenId || 0, maxId);
+                noterVu(lastSeenId);
             } catch (error) {
                 console.error('[Notifications] Chargement impossible :', error);
                 all('[data-notif-list]').forEach(function (list) {

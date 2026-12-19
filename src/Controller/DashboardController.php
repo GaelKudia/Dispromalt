@@ -505,6 +505,7 @@ class DashboardController extends AbstractController
 
                     if ($chefService && method_exists($chefService, 'isChefService') && $chefService->isChefService()) {
                         $bonSortie->setStatut('ATTENTE_CHEF_SERVICE');
+                        $bonSortie->setChefDesigne($chefService);
                         if (method_exists($bonSortie, 'setRaison')) {
                             $raison = $bonSortie->getRaison() ?: '';
                             $bonSortie->setRaison(trim($raison . ' | Délégué à : ' . $chefService->getUserIdentifier()));
@@ -621,7 +622,10 @@ class DashboardController extends AbstractController
                 ->getResult();
 
             $bonsSortie = $bonSortieRepository->findBy(['departement' => $userDept], ['id' => 'DESC']);
-            $bonsChefService = $bonSortieRepository->findBy(['statut' => 'ATTENTE_CHEF_SERVICE'], ['id' => 'DESC']);
+            $bonsChefService = array_values(array_filter(
+                $bonSortieRepository->findBy(['statut' => 'ATTENTE_CHEF_SERVICE'], ['id' => 'DESC']),
+                fn (BonSortie $b) => $this->bonConcerneChef($b, $currentUser)
+            ));
 
             $devisAValider = [];
             $devisServiceListe = [];
@@ -2008,6 +2012,7 @@ class DashboardController extends AbstractController
     }
 
     #[Route('/api/recherche-article', name: 'api_recherche_article', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
     public function rechercheArticle(Request $request, EntityManagerInterface $em): JsonResponse
     {
         $nom = $request->query->get('nom');
@@ -2162,40 +2167,10 @@ class DashboardController extends AbstractController
         EntityManagerInterface $em,
         MouvementCaisseRepository $mouvementRepo
     ): Response {
-        if ($devis->getStatut() !== Devis::STATUT_ATTENTE_DECAISSEMENT) {
+        if (!$this->enregistrerDecaissement($devis, Devis::STATUT_ATTENTE_DECAISSEMENT, 'Décaissement compta', $em)) {
             $this->addFlash('danger', '❌ Ce devis n\'est pas prêt pour le décaissement.');
             return $this->redirectToRoute('app_dashboard');
         }
-
-        $devise  = $devis->getDevise();
-        $montant = (float) $devis->getMontant();
-
-        // Décaissement autorisé sans contrainte de solde (les sources d'entrée ne bloquent plus).
-
-        $mouvement = new MouvementCaisse();
-        $mouvement->setType(MouvementCaisse::TYPE_SORTIE);
-        $mouvement->setMontant((string) $montant);
-        $mouvement->setDevise($devise);
-        $mouvement->setProvenance('Décaissement compta — devis #' . $devis->getId());
-        $mouvement->setCategorie('DEVIS');
-        $mouvement->setDevis($devis);
-        $mouvement->setEffectuePar($this->getUser());
-        $mouvement->setDateMouvement(new \DateTime());
-        $em->persist($mouvement);
-
-        $currentUser = $this->getUser();
-        $devis->setStatut(Devis::STATUT_DECAISSE);
-        $devis->setDecaissePar($currentUser);
-        $devis->setDateDecaissementPar(new \DateTime());
-        $devis->setDateDecaissement(new \DateTime());
-
-        $delai = 30;
-        if (preg_match('/\[DELAI:(\d+)\]/', (string) $devis->getDescription(), $m)) {
-            $delai = max(1, (int) $m[1]);
-        }
-        $devis->setDateLimite((new \DateTime())->modify('+' . $delai . ' days'));
-
-        $em->flush();
 
         // Le créateur est notifié automatiquement (WorkflowNotificationListener).
         $this->addFlash('success', '💰 Décaissement effectué — devis #' . $devis->getId() . '.'
@@ -2211,40 +2186,10 @@ class DashboardController extends AbstractController
         EntityManagerInterface $em,
         MouvementCaisseRepository $mouvementRepo
     ): Response {
-        if ($devis->getStatut() !== Devis::STATUT_ATTENTE_CAISSE) {
+        if (!$this->enregistrerDecaissement($devis, Devis::STATUT_ATTENTE_CAISSE, 'Décaissement caisse', $em)) {
             $this->addFlash('danger', '❌ Ce devis n\'est pas prêt pour le décaissement Caisse.');
             return $this->redirectToRoute('app_dashboard');
         }
-
-        $devise  = $devis->getDevise();
-        $montant = (float) $devis->getMontant();
-
-        // Décaissement autorisé sans contrainte de solde (les sources d'entrée ne bloquent plus).
-
-        $mouvement = new MouvementCaisse();
-        $mouvement->setType(MouvementCaisse::TYPE_SORTIE);
-        $mouvement->setMontant((string) $montant);
-        $mouvement->setDevise($devise);
-        $mouvement->setProvenance('Décaissement caisse — devis #' . $devis->getId());
-        $mouvement->setCategorie('DEVIS');
-        $mouvement->setDevis($devis);
-        $mouvement->setEffectuePar($this->getUser());
-        $mouvement->setDateMouvement(new \DateTime());
-        $em->persist($mouvement);
-
-        $currentUser = $this->getUser();
-        $devis->setStatut(Devis::STATUT_DECAISSE);
-        $devis->setDecaissePar($currentUser);
-        $devis->setDateDecaissementPar(new \DateTime());
-        $devis->setDateDecaissement(new \DateTime());
-
-        $delai = 30;
-        if (preg_match('/\[DELAI:(\d+)\]/', (string) $devis->getDescription(), $m)) {
-            $delai = max(1, (int) $m[1]);
-        }
-        $devis->setDateLimite((new \DateTime())->modify('+' . $delai . ' days'));
-
-        $em->flush();
 
         // Le créateur est notifié automatiquement (WorkflowNotificationListener).
         $this->addFlash('success', '💰 Décaissement effectué par la Caisse pour le devis #' . $devis->getId() . '.'
@@ -2526,6 +2471,74 @@ class DashboardController extends AbstractController
     }
 
     /** @return \App\Entity\ArticleAttribut[] variantes avec stock > 0 et aucun mouvement au journal */
+    /**
+     * Un bon en attente de chef ne concerne que le chef désigné.
+     * Bon ancien sans chef désigné : seuls les chefs du service émetteur.
+     */
+    private function bonConcerneChef(BonSortie $bon, User $chef): bool
+    {
+        if ($bon->getChefDesigne() !== null) {
+            return $bon->getChefDesigne()->getId() === $chef->getId();
+        }
+        $service = $chef->getService()?->getNom();
+
+        return $service !== null && $service !== ''
+            && mb_strtolower(trim($service)) === mb_strtolower(trim((string) $bon->getDepartement()));
+    }
+
+    /**
+     * Décaisse un devis : une seule sortie d'argent, même en cas de double clic ou de deux décaissements simultanés.
+     * Le devis est verrouillé le temps de l'opération et son statut relu sous verrou.
+     * Retourne false si le devis n'est pas (ou plus) à l'étape attendue.
+     */
+    private function enregistrerDecaissement(Devis $devis, string $statutAttendu, string $provenance, EntityManagerInterface $em): bool
+    {
+        $em->beginTransaction();
+        try {
+            $em->refresh($devis, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            if ($devis->getStatut() !== $statutAttendu) {
+                $em->rollback();
+                return false;
+            }
+
+            $devise  = $devis->getDevise();
+            $montant = (float) $devis->getMontant();
+
+            // Décaissement autorisé sans contrainte de solde (les sources d'entrée ne bloquent plus).
+
+            $mouvement = new MouvementCaisse();
+            $mouvement->setType(MouvementCaisse::TYPE_SORTIE);
+            $mouvement->setMontant((string) $montant);
+            $mouvement->setDevise($devise);
+            $mouvement->setProvenance($provenance . ' — devis #' . $devis->getId());
+            $mouvement->setCategorie('DEVIS');
+            $mouvement->setDevis($devis);
+            $mouvement->setEffectuePar($this->getUser());
+            $mouvement->setDateMouvement(new \DateTime());
+            $em->persist($mouvement);
+
+            $currentUser = $this->getUser();
+            $devis->setStatut(Devis::STATUT_DECAISSE);
+            $devis->setDecaissePar($currentUser);
+            $devis->setDateDecaissementPar(new \DateTime());
+            $devis->setDateDecaissement(new \DateTime());
+
+            $delai = 30;
+            if (preg_match('/\[DELAI:(\d+)\]/', (string) $devis->getDescription(), $m)) {
+                $delai = max(1, (int) $m[1]);
+            }
+            $devis->setDateLimite((new \DateTime())->modify('+' . $delai . ' days'));
+
+            $em->flush();
+            $em->commit();
+        } catch (\Throwable $e) {
+            $em->rollback();
+            throw $e;
+        }
+
+        return true;
+    }
+
     private function variantesSansJournal(EntityManagerInterface $em): array
     {
         return $em->createQueryBuilder()
@@ -2564,6 +2577,10 @@ class DashboardController extends AbstractController
         if (!$currentUser->isChefService()) {
             throw $this->createAccessDeniedException('Accès réservé aux chefs de service.');
         }
+        if (!$this->bonConcerneChef($bonSortie, $currentUser)) {
+            $this->addFlash('danger', '🛑 Ce bon a été transmis à un autre chef de service.');
+            return $this->redirectToRoute('app_dashboard');
+        }
         if ($bonSortie->getStatut() !== 'ATTENTE_CHEF_SERVICE') {
             $this->addFlash('danger', '❌ Ce bon n\'est pas en attente de votre validation.');
             return $this->redirectToRoute('app_dashboard');
@@ -2585,6 +2602,10 @@ class DashboardController extends AbstractController
         $currentUser = $this->getUser();
         if (!$currentUser->isChefService()) {
             throw $this->createAccessDeniedException('Accès réservé aux chefs de service.');
+        }
+        if (!$this->bonConcerneChef($bonSortie, $currentUser)) {
+            $this->addFlash('danger', '🛑 Ce bon a été transmis à un autre chef de service.');
+            return $this->redirectToRoute('app_dashboard');
         }
         if ($bonSortie->getStatut() !== 'ATTENTE_CHEF_SERVICE') {
             $this->addFlash('danger', '❌ Ce bon n\'est pas en attente de votre validation.');

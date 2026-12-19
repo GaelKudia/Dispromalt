@@ -33,6 +33,11 @@ class BonSortie
     #[ORM\Column(length: 50)]
     private ?string $statut = null;
 
+    /** Chef de service à qui le bon a été transmis : lui seul peut le valider ou le rejeter. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?User $chefDesigne = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -101,6 +106,18 @@ class BonSortie
     public function setStatut(string $statut): static
     {
         $this->statut = $statut;
+        return $this;
+    }
+
+    public function getChefDesigne(): ?User
+    {
+        return $this->chefDesigne;
+    }
+
+    public function setChefDesigne(?User $chefDesigne): static
+    {
+        $this->chefDesigne = $chefDesigne;
+
         return $this;
     }
 }

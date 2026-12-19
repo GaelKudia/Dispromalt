@@ -1,21 +1,16 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Historique des Réapprovisionnements - Dispromalt</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <style>
-        body {
-            background-color: #f0f2f5;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-        }
-        .navbar-brand span.text-primary { color: #0d6efd !important; }
+{% extends 'base.html.twig' %}
+
+{% block title %}Historique des réappros{% endblock %}
+
+{% block fil %}Comptabilité <span class="pg-sep">/</span> <strong>Historique des réappros</strong>{% endblock %}
+
+{% block stylesheets %}
+<style>
+.navbar-brand span.text-primary { color: #1F5FAF !important; }
         .card-modern {
             border: none;
-            border-radius: 16px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+            border-radius: 8px;
+            box-shadow: none;
             overflow: hidden;
         }
         .table-modern thead th {
@@ -23,8 +18,7 @@
             border-bottom: 2px solid #dee2e6;
             font-weight: 700;
             font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+            text-transform: none;
             color: #495057;
             padding: 1rem 0.75rem;
             white-space: nowrap;
@@ -38,7 +32,7 @@
             transition: background 0.15s ease;
         }
         .table-modern tbody tr:hover {
-            background-color: rgba(13, 110, 253, 0.03);
+            background-color: rgba(31, 95, 175, 0.03);
         }
         .badge-action {
             font-weight: 600;
@@ -47,24 +41,12 @@
             font-size: 0.75rem;
         }
         .badge-action i { margin-right: 5px; }
-    </style>
-</head>
-<body>
+</style>
+{% endblock %}
 
-    {# NAVBAR #}
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm py-3">
-        <div class="container-fluid px-4">
-            <a class="navbar-brand fw-bold fs-4" href="{{ path('app_dashboard') }}">
-                Dispro<span class="text-primary">malt</span>
-                <span class="fw-light fs-5 text-muted">| Historique Réappro</span>
-            </a>
-            <div class="d-flex align-items-center">
-                <a href="{{ path('app_dashboard') }}" class="btn btn-primary btn-sm fw-bold px-3 rounded-pill">
-                    <i class="fas fa-arrow-left me-1"></i> Retour au tableau de bord
-                </a>
-            </div>
-        </div>
-    </nav>
+{% block main_content %}
+{# NAVBAR #}
+    
 
     {# MAIN #}
     <div class="container-fluid py-4 px-4">
@@ -81,10 +63,10 @@
                 </p>
             </div>
             <div class="d-flex gap-2">
-                <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill fw-bold">
+                <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2  fw-bold">
                     <i class="fas fa-list me-1"></i> {{ historique|length }} événement(s)
                 </span>
-                <button onclick="window.print()" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <button onclick="window.print()" class="btn btn-outline-secondary btn-sm  px-3">
                     <i class="fas fa-print me-1"></i> Imprimer
                 </button>
             </div>
@@ -93,7 +75,7 @@
         {# Flash messages #}
         {% for label, messages in app.flashes %}
             {% for message in messages %}
-                <div class="alert alert-{{ label == 'danger' ? 'danger' : 'success' }} alert-dismissible fade show shadow-sm mb-4 border-0 rounded-4" role="alert">
+                <div class="alert alert-{{ label == 'danger' ? 'danger' : 'success' }} alert-dismissible fade show  mb-4 border-0 " role="alert">
                     <i class="fas {{ label == 'danger' ? 'fa-exclamation-triangle' : 'fa-check-circle' }} me-2"></i> {{ message }}
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                 </div>
@@ -242,8 +224,8 @@
             Console de supervision — Dispromalt {{ 'now'|date('Y') }}
         </div>
     </div>
+{% endblock %}
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-{% include '_notifications.html.twig' %}
-</body>
-</html>
+{% block javascripts %}
+
+{% endblock %}

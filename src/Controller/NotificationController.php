@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Repository\NotificationRepository;
+use App\Service\NotificationJeton;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -22,7 +23,8 @@ class NotificationController extends AbstractController
     public function __construct(
         private readonly NotificationRepository $repository,
         private readonly EntityManagerInterface $entityManager,
-        private readonly CsrfTokenManagerInterface $csrfTokenManager
+        private readonly CsrfTokenManagerInterface $csrfTokenManager,
+        private readonly NotificationJeton $jeton,
     ) {
     }
 
@@ -85,6 +87,29 @@ class NotificationController extends AbstractController
             $this->currentUser()
         );
 
+        if (!$notification) {
+            return $this->json(['error' => 'Notification introuvable.'], 404);
+        }
+
+        $notification->markAsRead();
+        $this->entityManager->flush();
+
+        return $this->json(['success' => true]);
+    }
+
+    /**
+     * Bouton « Marquer comme lu » d'une notification push (appelé par le service worker,
+     * qui n'a pas le jeton CSRF de la page : la notification emporte son propre jeton).
+     */
+    #[Route('/{id}/lu-depuis-push', name: 'api_notification_lu_push', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function markReadFromPush(int $id, Request $request): JsonResponse
+    {
+        $user = $this->currentUser();
+        if (!$this->jeton->valide((string) $request->headers->get('X-Notification-Jeton', ''), $id, (int) $user->getId())) {
+            return $this->json(['error' => 'Jeton de sécurité invalide.'], 403);
+        }
+
+        $notification = $this->repository->findOwnedNotification($id, $user);
         if (!$notification) {
             return $this->json(['error' => 'Notification introuvable.'], 404);
         }

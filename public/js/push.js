@@ -83,12 +83,17 @@
 
     // Fonction principale déclenchée au clic sur le bouton
     // silent = true : réabonnement automatique (pas d'alerte en cas de succès)
+    // État annoncé à la page (carte d'invitation, point sur la cloche)
+    function annoncer(etat, message) {
+        document.dispatchEvent(new CustomEvent('dispromalt:push', { detail: { etat, message } }));
+    }
+
     async function subscribeUser(btn, silent = false) {
         try {
             // 1. Demander la permission
             const permission = await Notification.requestPermission();
             if (permission !== 'granted') {
-                alert('❌ Permission refusée. Vous ne recevrez pas de notifications.');
+                annoncer(permission === 'denied' ? 'bloquees' : 'inactives');
                 return;
             }
 
@@ -113,14 +118,14 @@
             // 6. Envoyer l'abonnement au serveur Symfony
             await sendSubscription(subscription);
 
-            // 7. Succès : On cache le bouton complètement
-            btn.style.display = 'none';
-            if (!silent) alert('✅ Notifications activées avec succès !');
-            
+            // 7. Succès : le bouton disparaît, la page est prévenue
+            if (btn) btn.style.display = 'none';
+            annoncer('actives');
+
         } catch (err) {
             console.error('Erreur push :', err);
             if (silent) return;
-            alert('❌ Erreur lors de l\'activation : ' + err.message);
+            annoncer('erreur', err.message);
         }
     }
 
@@ -128,6 +133,8 @@
     document.addEventListener('DOMContentLoaded', async () => {
         const btn = document.getElementById('enable-notifications');
         if (!btn) return;
+        // La carte d'invitation et le menu de la cloche passent par ici
+        window.DispromaltPush = { activer: () => subscribeUser(btn) };
 
         // Vérifier le support navigateur
         if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
@@ -150,6 +157,7 @@
                         // (poste partagé, base réinitialisée…) puis on cache le bouton.
                         await sendSubscription(sub);
                         btn.style.display = 'none';
+                        annoncer('actives');
                         return;
                     }
                     // La clé VAPID du serveur a changé : l'ancien abonnement ne peut plus

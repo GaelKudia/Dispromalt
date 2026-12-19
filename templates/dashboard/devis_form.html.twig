@@ -1,82 +1,56 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Nouveau Devis - Dispromalt</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <style>
-        /* ============================================
-           DESIGN TOKENS
-        ============================================ */
-        :root {
-            /* Ambre */
-            --amber-50:  #fffbeb;
-            --amber-100: #fef3c7;
-            --amber-400: #fbbf24;
-            --amber-500: #f59e0b;
-            --amber-600: #d97706;
-            --amber-700: #b45309;
+{% extends 'base.html.twig' %}
 
-            /* Rouge */
+{% block title %}Émettre un devis{% endblock %}
+
+{% block fil %}Devis <span class="pg-sep">/</span> <strong>Émettre un devis</strong>{% endblock %}
+
+{% block stylesheets %}
+<style>
+:root {
+            
+            --amber-50:  #F1F6FC;
+            --amber-100: #E7EFF9;
+            --amber-400: #5B8BD0;
+            --amber-500: #1F5FAF;
+            --amber-600: #174A8A;
+            --amber-700: #174A8A;
+
             --red-50:  #fef2f2;
             --red-500: #ef4444;
             --red-600: #dc2626;
             --red-700: #b91c1c;
 
-            /* Ardoise */
-            --slate-50:  #f8fafc;
-            --slate-100: #f1f5f9;
-            --slate-200: #e2e8f0;
+            --slate-50:  #F6F8FB;
+            --slate-100: #EEF1F5;
+            --slate-200: #DCE2EB;
             --slate-300: #cbd5e1;
-            --slate-400: #94a3b8;
-            --slate-500: #64748b;
+            --slate-400: #6B7588;
+            --slate-500: #556074;
             --slate-600: #475569;
             --slate-700: #334155;
-            --slate-800: #1e293b;
-            --slate-900: #0f172a;
+            --slate-800: #172033;
+            --slate-900: #172033;
 
-            /* Vert */
             --emerald-500: #10b981;
             --emerald-600: #059669;
 
-            --gradient-amber:  linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
-            --gradient-danger: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+            --gradient-amber:  #1F5FAF;
+            --gradient-danger: #dc2626;
 
-            --radius-xl: 22px;
-            --radius-lg: 16px;
-            --radius-md: 12px;
+            --radius-xl: 8px;
+            --radius-lg: 8px;
+            --radius-md: 8px;
             --radius-pill: 50px;
 
-            --shadow-soft:  0 4px 20px rgba(15, 23, 42, 0.06);
-            --shadow-hover: 0 12px 30px rgba(15, 23, 42, 0.10);
-            --shadow-glow:  0 26px 60px -22px rgba(245, 158, 11, 0.45),
-                            0 8px 24px rgba(15, 23, 42, 0.06);
+            --shadow-soft: none;
+            --shadow-hover: none;
+            --shadow-glow: none;
 
-            --ring-amber: 0 0 0 4px rgba(245, 158, 11, 0.14);
+            --ring-amber: 0 0 0 4px rgba(31, 95, 175, 0.14);
             --ring-red:   0 0 0 4px rgba(220, 38, 38, 0.14);
         }
 
-        /* ============================================
-           BASE
-        ============================================ */
         *, *::before, *::after { box-sizing: border-box; }
-
-        html { -webkit-text-size-adjust: 100%; }
-
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
-            background-color: #eff1f6;
-            background-image:
-                radial-gradient(at 0% 0%,   rgba(245, 158, 11, 0.10) 0px, transparent 50%),
-                radial-gradient(at 100% 100%, rgba(220, 38, 38, 0.06) 0px, transparent 50%);
-            background-attachment: fixed;
-            min-height: 100vh;
-            color: var(--slate-700);
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-        }
 
         .form-control,
         .form-select,
@@ -96,25 +70,19 @@
                 transform 0.22s ease;
         }
 
-        /* ============================================
-           NAVBAR MINI
-        ============================================ */
         .navbar-mini {
             position: sticky;
             top: 0;
             z-index: 1030;
             background: rgba(30, 41, 59, 0.97);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
             padding: 0.9rem 1.5rem;
             border-bottom: 3px solid transparent;
-            border-image: var(--gradient-amber) 1;
+            border-image: var(--pg-bleu) 1;
         }
         .navbar-mini .brand {
             font-weight: 800;
             font-size: 1.15rem;
             color: #fff;
-            letter-spacing: -0.5px;
             text-decoration: none;
             display: inline-flex;
             align-items: center;
@@ -134,26 +102,22 @@
             display: inline-flex;
             align-items: center;
             gap: 0.35rem;
-            background: rgba(245, 158, 11, 0.15);
+            background: rgba(31, 95, 175, 0.15);
             color: var(--amber-400);
-            border: 1px solid rgba(245, 158, 11, 0.30);
+            border: 1px solid rgba(31, 95, 175, 0.30);
             padding: 0.45rem 1rem;
             border-radius: var(--radius-pill);
             font-weight: 700;
             font-size: 0.72rem;
-            letter-spacing: 0.03em;
-            text-transform: uppercase;
+            text-transform: none;
         }
 
-        /* ============================================
-           CARTE PRINCIPALE
-        ============================================ */
         .devis-card {
             border: none;
             border-radius: var(--radius-xl);
             overflow: hidden;
             background: #fff;
-            box-shadow: var(--shadow-glow);
+            box-shadow: none;
             position: relative;
         }
         .devis-card::before {
@@ -161,7 +125,7 @@
             position: absolute;
             top: 0; left: 0; right: 0;
             height: 5px;
-            background: var(--gradient-amber);
+            background: var(--pg-bleu);
             z-index: 1;
         }
 
@@ -176,27 +140,23 @@
             width: 58px;
             height: 58px;
             border-radius: var(--radius-lg);
-            background: linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(251, 191, 36, 0.10) 100%);
+            background: rgba(31, 95, 175, 0.16);
             color: var(--amber-600);
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 1.5rem;
             flex-shrink: 0;
-            box-shadow: 0 6px 16px rgba(245, 158, 11, 0.18);
-            border: 1px solid rgba(245, 158, 11, 0.18);
+            box-shadow: none;
+            border: 1px solid rgba(31, 95, 175, 0.18);
         }
         .devis-card-body { padding: 2rem 2.25rem 2.25rem; }
 
-        /* ============================================
-           TITRES
-        ============================================ */
         .page-title-devis {
             font-size: 1.32rem;
             font-weight: 800;
             color: var(--slate-800);
             margin: 0;
-            letter-spacing: -0.3px;
             line-height: 1.25;
         }
         .page-subtitle-devis {
@@ -205,9 +165,6 @@
             margin: 0.25rem 0 0;
         }
 
-        /* ============================================
-           ÉTAPES
-        ============================================ */
         .step-indicator {
             display: flex;
             align-items: center;
@@ -232,8 +189,8 @@
         .step-item.active {
             color: var(--amber-700);
             background: #fff;
-            box-shadow: 0 2px 10px rgba(245, 158, 11, 0.16);
-            border: 1px solid rgba(245, 158, 11, 0.22);
+            box-shadow: none;
+            border: 1px solid rgba(31, 95, 175, 0.22);
         }
         .step-num {
             width: 24px;
@@ -249,9 +206,9 @@
             flex-shrink: 0;
         }
         .step-item.active .step-num {
-            background: var(--gradient-amber);
+            background: var(--pg-bleu);
             color: #fff;
-            box-shadow: 0 4px 10px rgba(245, 158, 11, 0.40);
+            box-shadow: none;
         }
         .step-arrow {
             color: var(--slate-300);
@@ -259,17 +216,14 @@
             flex-shrink: 0;
         }
 
-        /* ============================================
-           ENCART INFO
-        ============================================ */
         .info-banner {
             display: flex;
             align-items: flex-start;
             gap: 0.85rem;
             padding: 1rem 1.15rem;
-            background: linear-gradient(135deg, rgba(245, 158, 11, 0.09) 0%, rgba(245, 158, 11, 0.02) 100%);
+            background: rgba(31, 95, 175, 0.09);
             border-left: 4px solid var(--amber-500);
-            border-radius: 10px;
+            border-radius: 8px;
             margin-bottom: 1.85rem;
         }
         .info-banner i {
@@ -286,15 +240,11 @@
         }
         .info-banner strong { color: var(--slate-800); }
 
-        /* ============================================
-           LABELS
-        ============================================ */
         .form-label-modern {
             font-size: 0.76rem;
             font-weight: 700;
             color: var(--slate-600);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
+            text-transform: none;
             margin-bottom: 0.55rem;
             display: flex;
             align-items: center;
@@ -319,8 +269,7 @@
             gap: 0.25rem;
             font-size: 0.62rem;
             font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
+            text-transform: none;
             background: rgba(220, 38, 38, 0.10);
             color: var(--red-600);
             padding: 0.2rem 0.55rem;
@@ -328,9 +277,6 @@
             margin-left: 0.35rem;
         }
 
-        /* ============================================
-           CHAMPS STANDARDS
-        ============================================ */
         .form-control,
         .form-select {
             border-radius: var(--radius-md);
@@ -345,7 +291,7 @@
         .form-select:focus {
             border-color: var(--amber-500);
             background: #fff;
-            box-shadow: var(--ring-amber);
+            box-shadow: none;
         }
         .form-control::placeholder {
             color: var(--slate-400);
@@ -364,9 +310,6 @@
             background-size: 14px 11px;
         }
 
-        /* ============================================
-           BLOC MONTANT + DEVISE
-        ============================================ */
         .montant-group {
             display: flex;
             align-items: stretch;
@@ -379,7 +322,7 @@
         .montant-group:focus-within {
             border-color: var(--amber-500);
             background: #fff;
-            box-shadow: var(--ring-amber);
+            box-shadow: none;
         }
         .montant-group .form-control,
         .montant-group .form-select {
@@ -397,7 +340,6 @@
             border-color: transparent;
         }
         .montant-group .form-control {
-            font-family: 'Courier New', ui-monospace, monospace;
             font-weight: 700;
             font-size: 1.02rem;
             color: var(--slate-800);
@@ -415,9 +357,6 @@
             padding-right: 2rem;
         }
 
-        /* ============================================
-           BLOC DÉLAI EN JOURS
-        ============================================ */
         .delai-group {
             display: flex;
             align-items: stretch;
@@ -426,10 +365,10 @@
             background: #fff;
             overflow: hidden;
             min-height: 50px;
-            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.08);
+            box-shadow: none;
         }
         .delai-group:focus-within {
-            box-shadow: var(--ring-red), 0 4px 12px rgba(220, 38, 38, 0.12);
+            box-shadow: none;
         }
         .delai-group .delai-icon {
             display: flex;
@@ -448,7 +387,6 @@
             box-shadow: none;
             font-weight: 700;
             color: var(--red-700);
-            font-family: 'Courier New', ui-monospace, monospace;
             font-size: 1.02rem;
             padding: 0.75rem 1rem;
             min-height: auto;
@@ -466,17 +404,15 @@
             align-items: center;
             justify-content: center;
             padding: 0 1.15rem;
-            background: linear-gradient(135deg, #fef2f2, #fee2e2);
+            background: #fef2f2;
             color: var(--red-700);
             font-weight: 700;
             font-size: 0.82rem;
-            letter-spacing: 0.03em;
-            text-transform: uppercase;
+            text-transform: none;
             border-left: 1.5px dashed rgba(220, 38, 38, 0.25);
             flex-shrink: 0;
         }
 
-        /* Masquer les flèches du input number */
         .delai-group input[type=number]::-webkit-inner-spin-button,
         .delai-group input[type=number]::-webkit-outer-spin-button {
             -webkit-appearance: none;
@@ -487,9 +423,6 @@
             appearance: textfield;
         }
 
-        /* ============================================
-           APERÇU DATE PROJETÉE
-        ============================================ */
         .delai-preview {
             display: none;
             align-items: flex-start;
@@ -497,8 +430,8 @@
             margin-top: 0.6rem;
             padding: 0.7rem 0.9rem;
             background: #fff;
-            border-radius: 10px;
-            border: 1px solid rgba(59, 130, 246, 0.20);
+            border-radius: 8px;
+            border: 1px solid rgba(31, 95, 175, 0.20);
             background: #eff6ff;
             font-size: 0.8rem;
             font-weight: 600;
@@ -542,40 +475,31 @@
             to   { opacity: 1; transform: translateY(0); }
         }
 
-        /* ============================================
-           BOUTON PRINCIPAL
-        ============================================ */
         .btn-devis {
-            background: var(--gradient-amber);
+            background: var(--pg-bleu);
             color: #fff;
             border: none;
             border-radius: var(--radius-md);
             padding: 0.95rem 1.5rem;
             font-weight: 700;
             font-size: 1rem;
-            letter-spacing: 0.01em;
             width: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 0.6rem;
-            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.35);
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.10);
+            box-shadow: none;
             cursor: pointer;
             margin-top: 0.5rem;
         }
         .btn-devis:hover,
         .btn-devis:focus-visible {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 28px rgba(245, 158, 11, 0.45);
+            box-shadow: none;
             color: #fff;
             outline: none;
         }
-        .btn-devis:active { transform: translateY(0); }
+        .btn-devis:active { }
 
-        /* ============================================
-           BOUTON RETOUR
-        ============================================ */
         .btn-back {
             display: inline-flex;
             align-items: center;
@@ -588,18 +512,14 @@
             text-decoration: none;
             font-weight: 600;
             font-size: 0.87rem;
-            box-shadow: var(--shadow-soft);
+            box-shadow: none;
         }
         .btn-back:hover {
             color: var(--slate-800);
             border-color: var(--slate-300);
-            transform: translateX(-3px);
-            box-shadow: var(--shadow-hover);
+            box-shadow: none;
         }
 
-        /* ============================================
-           ERREURS
-        ============================================ */
         .error-text {
             color: var(--red-600);
             font-size: 0.79rem;
@@ -612,7 +532,6 @@
         }
         .error-text::before {
             content: '\f06a';
-            font-family: 'Font Awesome 6 Free';
             font-weight: 900;
             flex-shrink: 0;
             margin-top: 1px;
@@ -623,9 +542,6 @@
             list-style: none;
         }
 
-        /* ============================================
-           PIED DE PAGE
-        ============================================ */
         .page-footnote {
             text-align: center;
             color: var(--slate-400);
@@ -633,9 +549,6 @@
             margin-top: 1.5rem;
         }
 
-        /* ============================================
-           RESPONSIVE
-        ============================================ */
         @media (max-width: 767.98px) {
             .navbar-mini { padding: 0.75rem 1rem; }
             .devis-card-header { padding: 1.6rem 1.5rem 1.15rem; }
@@ -646,10 +559,10 @@
         }
 
         @media (max-width: 575.98px) {
-            .devis-card { border-radius: 18px; }
+            .devis-card { border-radius: 8px; }
             .devis-card-header { padding: 1.35rem 1.15rem 1rem; gap: 0.85rem; }
             .devis-card-body { padding: 1.25rem; }
-            .devis-icon-header { width: 44px; height: 44px; font-size: 1.15rem; border-radius: 13px; }
+            .devis-icon-header { width: 44px; height: 44px; font-size: 1.15rem; border-radius: 8px; }
             .page-title-devis { font-size: 1.05rem; }
             .page-subtitle-devis { font-size: 0.78rem; }
             .step-indicator { gap: 0.35rem; padding: 0.6rem 0.65rem; }
@@ -660,33 +573,20 @@
             .btn-devis { font-size: 0.94rem; padding: 0.9rem 1.25rem; }
         }
 
-        /* Accessibilité : mouvement réduit */
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
                 animation-duration: 0.001ms !important;
                 transition-duration: 0.001ms !important;
             }
         }
-    </style>
-</head>
-<body>
+</style>
+{% endblock %}
 
+{% block main_content %}
 {# ============================================
    NAVBAR MINI
 ============================================ #}
-<nav class="navbar-mini">
-    <div class="d-flex justify-content-between align-items-center">
-        <a href="{{ path('app_dashboard') }}" class="brand">
-            <i class="fas fa-print text-warning me-2"></i>Dispro<span class="text-warning">malt</span>
-            <span class="brand-sub d-none d-sm-inline">Nouveau Devis</span>
-        </a>
-        <div class="d-none d-md-flex align-items-center gap-2">
-            <span class="badge-step">
-                <i class="fas fa-file-invoice-dollar"></i> Étape 1 / 2
-            </span>
-        </div>
-    </div>
-</nav>
+
 
 {# ============================================
    MAIN CONTAINER
@@ -732,7 +632,7 @@
                         </div>
                     </div>
 
-                    {# ✅ Info banner : nouvelle logique basée sur le délai en jours #}
+                    {# Info banner : nouvelle logique basée sur le délai en jours #}
                     <div class="info-banner">
                         <i class="fas fa-info-circle"></i>
                         <p>
@@ -820,7 +720,7 @@
                                 {% endif %}
                             </div>
 
-                            {# --- ✅ DÉLAI DE TRAVAUX EN JOURS (colonne droite, OBLIGATOIRE) --- #}
+                            {# --- DÉLAI DE TRAVAUX EN JOURS (colonne droite, OBLIGATOIRE) --- #}
                             <div class="col-lg-6">
                                 <label class="form-label-modern" for="devis_delaiJours">
                                     <i class="fas fa-hourglass-half" style="color:#dc2626;"></i>
@@ -952,7 +852,8 @@
         });
     });
 </script>
+{% endblock %}
 
-{% include '_notifications.html.twig' %}
-</body>
-</html>
+{% block javascripts %}
+
+{% endblock %}
