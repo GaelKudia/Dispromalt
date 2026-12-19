@@ -1,0 +1,38 @@
+{% extends 'pdf/_base.html.twig' %}
+
+{% block title %}{{ titre }} — {{ periode }}{% endblock %}
+{% block titre_document %}{{ titre }}{% endblock %}
+
+{% block reference %}
+    Période : <strong>{{ periode }}</strong><br>
+    Édité le {{ edite.le|date('d/m/Y à H:i') }}<br>
+    par {{ edite.par }}
+{% endblock %}
+
+{% block content %}
+<table class="meta">
+    <tr><td class="l">Lignes</td><td>{{ lignes|length }}</td></tr>
+    {% if totaux %}<tr><td class="l">Total</td><td><strong>{{ totaux }}</strong></td></tr>{% endif %}
+</table>
+<table class="data">
+    <thead><tr>{% for c in colonnes %}<th>{{ c.libelle }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for ligne in lignes %}
+        <tr>
+        {% for c in colonnes %}
+            {% set v = ligne[loop.index0] %}
+            {% set format = c.format|default('text') %}
+            {% if v is null or v is same as('') %}<td>—</td>
+            {% elseif format == 'montant' %}<td class="n">{{ v|number_format(2, ',', ' ') }}</td>
+            {% elseif format == 'int' %}<td class="n">{{ v }}</td>
+            {% elseif format == 'date' %}<td class="c">{{ v|date('d/m/Y') }}</td>
+            {% elseif format == 'datetime' %}<td class="c">{{ v|date('d/m/Y H:i') }}</td>
+            {% else %}<td>{{ v }}</td>{% endif %}
+        {% endfor %}
+        </tr>
+    {% else %}
+        <tr><td colspan="{{ colonnes|length }}" class="c muted">Aucune donnée sur cette période.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

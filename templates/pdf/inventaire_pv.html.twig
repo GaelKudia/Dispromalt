@@ -45,10 +45,14 @@
         <td><div class="v">{{ inv.nbComptees }}</div><div class="l">Lignes comptées</div></td>
         <td><div class="v">{{ inv.totalSysteme }}</div><div class="l">Total système</div></td>
         <td><div class="v">{{ inv.totalCompte }}</div><div class="l">Total compté</div></td>
-        <td><div class="v {{ inv.totalCompte - inv.totalSysteme < 0 ? 'neg' : 'pos' }}">{{ m.signe(inv.totalCompte - inv.totalSysteme) }}</div><div class="l">Écart global</div></td>
+        <td><div class="v {{ inv.ecartTotal < 0 ? 'neg' : 'pos' }}">{{ m.signe(inv.ecartTotal) }}</div><div class="l">Écart global</div></td>
         <td><div class="v {{ inv.nbEcarts ? 'neg' : '' }}">{{ inv.nbEcarts }}</div><div class="l">Lignes en écart</div></td>
     </tr>
 </table>
+
+{% if inv.nbComptees < inv.nbLignes %}
+    <div class="note">L'écart porte seulement sur les {{ inv.nbComptees }} ligne(s) comptée(s) sur {{ inv.nbLignes }} ; les lignes non comptées (—) n'y entrent pas.</div>
+{% endif %}
 
 <h2>Détail par article</h2>
 <table class="data">
@@ -75,7 +79,7 @@
         <td colspan="4">TOTAL</td>
         <td class="n">{{ inv.totalSysteme }}</td>
         <td class="n">{{ inv.totalCompte }}</td>
-        <td class="n">{{ m.signe(inv.totalCompte - inv.totalSysteme) }}</td>
+        <td class="n">{{ m.signe(inv.ecartTotal) }}</td>
         <td colspan="3">{{ inv.nbEcarts }} ligne(s) en écart</td>
     </tr>
     </tbody>

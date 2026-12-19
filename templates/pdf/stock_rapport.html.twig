@@ -59,13 +59,13 @@
             <tr class="{{ l.ecartJournal != 0 ? 'ecart' : '' }}">
                 <td>{{ l.article.category ? l.article.category.nom : '—' }}</td>
                 <td>{{ l.article.nom }}</td>
-                <td>{{ l.attribut.valeur }}</td>
+                <td>{{ l.attribut ? l.attribut.valeur : 'Sans variante précisée' }}</td>
                 <td class="n">{{ l.stockInitial }}</td>
                 <td class="n pos">{{ l.entrees ?: '' }}</td>
                 <td class="n neg">{{ l.sorties ?: '' }}</td>
                 <td class="n">{{ l.ajustements ? m.signe(l.ajustements) : '' }}</td>
                 <td class="n"><strong>{{ l.stockFinal }}</strong></td>
-                <td class="n">{{ l.attribut.quantite ?? 0 }}</td>
+                <td class="n">{{ l.physique }}</td>
                 <td class="n {{ l.ecartJournal != 0 ? 'neg' : '' }}">{{ l.ecartJournal ? m.signe(l.ecartJournal) : '0' }}</td>
             </tr>
         {% else %}
@@ -73,7 +73,7 @@
         {% endfor %}
         {% if fiche %}
             <tr class="total">
-                <td colspan="3">TOTAL ({{ fiche|length }} variantes)</td>
+                <td colspan="3">TOTAL ({{ fiche|length }} lignes)</td>
                 <td class="n">{{ totauxFiche.stockInitial }}</td>
                 <td class="n">{{ totauxFiche.entrees }}</td>
                 <td class="n">{{ totauxFiche.sorties }}</td>

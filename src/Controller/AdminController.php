@@ -465,28 +465,6 @@ class AdminController extends AbstractController
         }
 
         // ═══════════════════════════════════════════════════════
-        // ✅ VUE 360° — SOLDES SÉPARÉS
-        // ═══════════════════════════════════════════════════════
-        $soldeGlobalUSD   = $mouvementRepo->getSolde('USD');
-        $soldeGlobalCDF   = $mouvementRepo->getSolde('CDF');
-        $soldeComptaUSD   = $mouvementRepo->getSoldeComptabilite('USD');
-        $soldeComptaCDF   = $mouvementRepo->getSoldeComptabilite('CDF');
-        $soldeCaissierUSD = $mouvementRepo->getSoldeCaisse('USD');
-        $soldeCaissierCDF = $mouvementRepo->getSoldeCaisse('CDF');
-
-        $nbMvtCompta   = 0;
-        $nbMvtCaissier = 0;
-
-        foreach ($mouvementsCaisse as $m) {
-            $user = method_exists($m, 'getEffectuePar') ? $m->getEffectuePar() : null;
-            if (!$user) continue;
-
-            $roles = $user->getRoles();
-            if (in_array('ROLE_COMPTA', $roles) || in_array('ROLE_CHEF_COMPTA', $roles)) $nbMvtCompta++;
-            if (in_array('ROLE_CAISSIER', $roles)) $nbMvtCaissier++;
-        }
-
-        // ═══════════════════════════════════════════════════════
         // ✅ VUE 360° — DEVIS EN ATTENTE
         // ═══════════════════════════════════════════════════════
         $devisAiguiller       = [];
@@ -568,15 +546,6 @@ class AdminController extends AbstractController
             'totalSortiesCDF'   => $totalSortiesCDF,
 
             'historiqueReappro' => $historiqueReappro,
-
-            'soldeGlobalUSD'      => $soldeGlobalUSD,
-            'soldeGlobalCDF'      => $soldeGlobalCDF,
-            'soldeComptaUSD'      => $soldeComptaUSD,
-            'soldeComptaCDF'      => $soldeComptaCDF,
-            'soldeCaissierUSD'    => $soldeCaissierUSD,
-            'soldeCaissierCDF'    => $soldeCaissierCDF,
-            'nbMvtCompta'         => $nbMvtCompta,
-            'nbMvtCaissier'       => $nbMvtCaissier,
 
             'devisAiguiller'       => $devisAiguiller,
             'devisPretsADecaisser' => $devisPretsADecaisser,

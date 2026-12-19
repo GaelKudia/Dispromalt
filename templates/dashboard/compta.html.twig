@@ -559,16 +559,17 @@
         .decision-btn .caret { margin-left: 0.25rem; font-size: 0.7rem; opacity: 0.85; }
 
         .decision-menu {
-            position: absolute;
-            top: calc(100% + 8px);
-            right: 0;
-            min-width: 290px;
+            position: fixed; /* placé par toggleDecisionMenu() : le tableau, qui défile, coupait le menu */
+            width: 290px;
+            max-width: calc(100vw - 16px);
+            max-height: calc(100vh - 16px);
+            overflow-y: auto;
             background: #fff;
             border: 1px solid var(--ink-200);
             border-radius: 8px;
-            box-shadow: none;
+            box-shadow: 0 12px 32px rgba(19, 35, 63, .18);
             padding: 0.5rem;
-            z-index: 1050;
+            z-index: 10600;
             display: none;
         }
         .decision-menu.show { display: block; animation: slideDown 0.18s cubic-bezier(0.4, 0, 0.2, 1); }
@@ -814,7 +815,7 @@
         }
 
         @media print {
-            .navbar-pro, .tabs-pro, .btn-pro, .no-print, .decision-dropdown { display: none !important; }
+            .navbar-pro, .tabs-pro, .btn-pro, .no-print, .decision-dropdown, .decision-menu { display: none !important; }
             .card-pro { box-shadow: none; border-color: #ddd; }
             .tab-content > .tab-pane { display: block !important; opacity: 1 !important; }
         }
@@ -842,10 +843,12 @@
             <p>Comptabilité : engagements budgétaires, alertes de stock et suivi des consommables.</p>
         </div>
         <div class="pg-entete-actions no-print">
-                <a href="{{ path('app_rapport_pdf', {'date_debut': date_debut, 'date_fin': date_fin}) }}" class="btn btn-outline-secondary btn-sm">
+                {# Sans période choisie : le mois en cours #}
+                {% set periode_export = app.request.query.has('date_debut') ? {date_debut: date_debut, date_fin: date_fin} : {} %}
+                <a href="{{ path('app_rapport_pdf', periode_export) }}" class="btn btn-outline-secondary btn-sm">
                     <i class="fas fa-file-pdf me-1"></i>Exporter en PDF
                 </a>
-                <a href="{{ path('app_rapport_excel', {'date_debut': date_debut, 'date_fin': date_fin}) }}" class="btn btn-outline-secondary btn-sm">
+                <a href="{{ path('app_rapport_excel', periode_export) }}" class="btn btn-outline-secondary btn-sm">
                     <i class="fas fa-file-excel me-1"></i>Exporter en Excel
                 </a>
         </div>
@@ -959,6 +962,18 @@
             <li class="nav-item">
                 <button class="nav-link" id="devis-tab" data-bs-toggle="tab" data-bs-target="#devis-pane" type="button">
                     <i class="fas fa-file-invoice-dollar"></i>Workflow devis
+                    {% set nbDevisATraiter = devisA_Aiguiller|default([])|length + devisPretsADecaisser|default([])|length %}
+                    {% if nbDevisATraiter > 0 %}
+                        <span class="badge bg-danger ms-1" style="font-size:0.65rem;">{{ nbDevisATraiter }}</span>
+                    {% endif %}
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" id="bons-caisse-tab" data-bs-toggle="tab" data-bs-target="#bons-caisse-pane" type="button">
+                    <i class="fas fa-cash-register"></i>Bons de caisse
+                    {% if nbBonsCaisseAttente|default(0) > 0 %}
+                        <span class="badge bg-warning ms-1" style="font-size:0.65rem;">{{ nbBonsCaisseAttente }}</span>
+                    {% endif %}
                 </button>
             </li>
             <li class="nav-item">
@@ -1251,34 +1266,95 @@
                 {# ═══════════════════════════════════════════════════════════
                    ONGLET : DÉCAISSEMENTS — FILTRÉ COMPTABILITÉ UNIQUEMENT
                 ═══════════════════════════════════════════════════════════ #}
+                {# BONS DE CAISSE : tout ce qui a été envoyé à la caisse, et son état #}
+                <div class="tab-pane fade" id="bons-caisse-pane" role="tabpanel">
+                    <div class="section-heading">
+                        <div>
+                            <h5><i class="fas fa-cash-register"></i>Bons envoyés à la caisse</h5>
+                            <small>Bons que la comptabilité a transmis à la caisse, et leur état — toutes périodes confondues</small>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-pro">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Émetteur</th>
+                                    <th>Montant</th>
+                                    <th>Envoyé le</th>
+                                    <th>Envoyé par</th>
+                                    <th>État</th>
+                                    <th>Traité</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for d in bonsCaisse|default([]) %}
+                                    {% set envoi = d.suivis|filter(s => s.statut == 'ATTENTE_CAISSE')|last %}
+                                    {% set rejet = d.suivis|filter(s => s.statut == 'REJETE')|last %}
+                                    <tr>
+                                        <td class="cell-strong">#{{ d.id }}</td>
+                                        <td>
+                                            <div class="cell-strong">{{ d.createdBy|split('@')|first }}</div>
+                                            {% if d.entete %}<div class="cell-muted" style="font-size:0.72rem;">{{ d.entete|slice(0, 40) }}{% if d.entete|length > 40 %}…{% endif %}</div>{% endif %}
+                                        </td>
+                                        <td class="cell-strong">{{ d.montant|number_format(d.devise == 'CDF' ? 0 : 2, ',', ' ') }} <span class="text-muted small">{{ d.devise == 'CDF' ? 'FC' : '$' }}</span></td>
+                                        <td class="cell-muted">{{ envoi ? envoi.le|date('d/m/Y H:i') : '—' }}</td>
+                                        <td class="cell-muted">{{ envoi and envoi.parIdentifiant ? envoi.parIdentifiant|split('@')|first : 'Comptabilité (ancien bon, nom non enregistré)' }}</td>
+                                        <td>
+                                            {% if d.statut == 'ATTENTE_CAISSE' %}
+                                                <span class="tag tag-warn"><i class="fas fa-hourglass-half"></i>En attente à la caisse</span>
+                                            {% elseif d.statut == 'DECAISSE' %}
+                                                <span class="tag tag-success"><i class="fas fa-check"></i>Payé</span>
+                                            {% elseif d.statut == 'REJETE' %}
+                                                <span class="tag tag-danger"><i class="fas fa-xmark"></i>Rejeté</span>
+                                            {% else %}
+                                                <span class="tag tag-neutral">{{ d.statut }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="cell-muted">
+                                            {% if d.statut == 'DECAISSE' %}
+                                                {{ d.dateDecaissement ? d.dateDecaissement|date('d/m/Y') : '—' }}{% if d.decaissePar %} par {{ d.decaissePar.userIdentifier|split('@')|first }}{% endif %}
+                                            {% elseif d.statut == 'REJETE' and rejet %}
+                                                {{ rejet.le|date('d/m/Y') }}{% if rejet.parIdentifiant %} par {{ rejet.parIdentifiant|split('@')|first }}{% endif %}
+                                                {% if rejet.motif %}<div>Motif : {{ rejet.motif }}</div>{% endif %}
+                                            {% else %}—{% endif %}
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr>
+                                        <td colspan="7">
+                                            <div class="empty-pro">
+                                                <i class="fas fa-cash-register"></i>
+                                                <div class="title">Aucun bon envoyé à la caisse</div>
+                                                <div class="sub">Les bons transmis depuis « Workflow devis » apparaîtront ici</div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <div class="tab-pane fade" id="decaissements-pane" role="tabpanel">
                     <div class="section-heading">
                         <div>
                             <h5><i class="fas fa-money-bill-transfer"></i>Historique des décaissements</h5>
-                            <small>Décaissements effectués par l'équipe comptable — toutes périodes confondues</small>
+                            <small>Argent sorti de la caisse pour un devis, par la caisse ou la comptabilité — toutes périodes confondues</small>
                         </div>
-                        <a href="{{ path('app_rapport_excel', {'date_debut': date_debut, 'date_fin': date_fin}) }}"
+                        <a href="{{ path('app_rapport_excel', {type: 'decaissements', periode: 'toutes'}) }}"
                            class="btn-pro btn-pro-ghost btn-pro-sm no-print">
                             <i class="fas fa-file-excel"></i>Exporter
                         </a>
-                    </div>
-
-                    <div class="alert alert-info border-0 rounded-3 small mb-3"
-                         style="background: rgba(31, 95, 175, 0.06); color: var(--primary-dark);">
-                        <i class="fas fa-circle-info me-1"></i>
-                        Cet historique affiche uniquement les décaissements effectués par la
-                        <strong>comptabilité</strong>
-                        (Comptable, Chef Comptable, Adjoint Chef Comptable).
-                        Les décaissements faits par la <strong>Caisse</strong> ne sont pas visibles ici.
                     </div>
 
                     <div class="row g-3 mb-4">
                         <div class="col-6 col-lg-4">
                             <div class="stat-tile is-accent">
                                 <div class="stat-icon"><i class="fas fa-receipt"></i></div>
-                                <div class="stat-label">Décaissements comptabilité</div>
+                                <div class="stat-label">Décaissements</div>
                                 <div class="stat-value">{{ nbDecaissementsTotal|default(0) }}</div>
-                                <div class="stat-hint">Effectués par l'équipe comptable</div>
+                                <div class="stat-hint">Caisse et comptabilité</div>
                             </div>
                         </div>
                         <div class="col-6 col-lg-4">
@@ -1289,7 +1365,7 @@
                                     {{ totalTousDecaissementsUSD|default(0)|number_format(2, ',', ' ') }}
                                     <small style="font-size:1rem;color:var(--ink-400);font-weight:600;">$</small>
                                 </div>
-                                <div class="stat-hint">Cumul historique en USD (compta)</div>
+                                <div class="stat-hint">Cumul historique en USD</div>
                             </div>
                         </div>
                         <div class="col-12 col-lg-4">
@@ -1300,7 +1376,7 @@
                                     {{ totalTousDecaissementsCDF|default(0)|number_format(0, ',', ' ') }}
                                     <small style="font-size:1rem;color:var(--ink-400);font-weight:600;">FC</small>
                                 </div>
-                                <div class="stat-hint">Cumul historique en CDF (compta)</div>
+                                <div class="stat-hint">Cumul historique en CDF</div>
                             </div>
                         </div>
                     </div>
@@ -1392,8 +1468,8 @@
                                         <td colspan="8">
                                             <div class="empty-pro">
                                                 <i class="fas fa-receipt"></i>
-                                                <div class="title">Aucun décaissement comptable enregistré</div>
-                                                <div class="sub">Les décaissements effectués par l'équipe comptable apparaîtront ici</div>
+                                                <div class="title">Aucun décaissement enregistré</div>
+                                                <div class="sub">Les décaissements de la caisse et de la comptabilité apparaîtront ici</div>
                                             </div>
                                         </td>
                                     </tr>
@@ -1784,6 +1860,7 @@
                                             <tr>
                                                 <td class="text-start cell-strong">
                                                     {{ ligne.article.nom }}
+                                                    {% if not ligne.attribut %}<br><small class="text-muted">Sans variante précisée</small>{% endif %}
                                                     {% if ligne.attribut and ligne.attribut.couleur %}
                                                         <br><small class="text-muted">{{ ligne.attribut.couleur }}</small>
                                                     {% endif %}
@@ -1801,7 +1878,7 @@
                                                         <span class="text-success" title="Stock enregistré = solde du journal"><i class="fas fa-check-circle"></i></span>
                                                     {% else %}
                                                         <a href="{{ path('app_stock_initialisation') }}" class="text-danger fw-bold text-decoration-none"
-                                                           title="Stock enregistré : {{ ligne.attribut.quantite }} — solde du journal : {{ ligne.soldeJournal }}. Cliquez pour régulariser.">
+                                                           title="Stock enregistré : {{ ligne.physique }} — solde du journal : {{ ligne.soldeJournal }}. Cliquez pour régulariser.">
                                                             <i class="fas fa-exclamation-triangle"></i> {{ ligne.ecartJournal > 0 ? '+' ~ ligne.ecartJournal : ligne.ecartJournal }}
                                                         </a>
                                                     {% endif %}
@@ -1834,7 +1911,7 @@
                             <button onclick="window.print()" class="btn-pro btn-pro-ghost btn-pro-sm">
                                 <i class="fas fa-print"></i>Imprimer
                             </button>
-                            <button onclick="exportToExcel()" class="btn-pro btn-pro-ghost btn-pro-sm">
+                            <button onclick="exporterTableau('#tableauEtatStock', 'etat_stock')" class="btn-pro btn-pro-ghost btn-pro-sm">
                                 <i class="fas fa-file-excel"></i>Exporter
                             </button>
                         </div>
@@ -1862,7 +1939,7 @@
 
                     {% set activeSubCatName = selectedSubCategory ? selectedSubCategory.nom|lower : '' %}
                     <div class="table-responsive">
-                        <table class="table table-pro">
+                        <table class="table table-pro" id="tableauEtatStock">
                             <thead>
                                 <tr>
                                     <th>Article</th>
@@ -2145,6 +2222,7 @@
 {% endblock %}
 
 {% block javascripts %}
+<script src="{{ asset_v('js/export-tableau.js') }}"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         document.querySelectorAll('.alert-dismissible').forEach(alert => {
@@ -2214,8 +2292,24 @@
         const menu = document.getElementById('decisionMenu' + devisId);
         const isOpen = menu.classList.contains('show');
         document.querySelectorAll('.decision-menu.show').forEach(m => m.classList.remove('show'));
-        if (!isOpen) menu.classList.add('show');
+        if (isOpen) return;
+
+        // Sorti du tableau et placé sous le bouton, ou au-dessus s'il n'y a pas la place :
+        // les quatre choix restent toujours visibles.
+        const bouton = event.currentTarget.getBoundingClientRect();
+        document.body.appendChild(menu);
+        menu.classList.add('show');
+        const hauteur = menu.offsetHeight, largeur = menu.offsetWidth;
+        let haut = bouton.bottom + 8;
+        if (haut + hauteur > window.innerHeight - 8) haut = bouton.top - hauteur - 8;
+        menu.style.top  = Math.max(8, Math.min(haut, window.innerHeight - hauteur - 8)) + 'px';
+        menu.style.left = Math.max(8, Math.min(bouton.right - largeur, window.innerWidth - largeur - 8)) + 'px';
     }
+    // Le menu ne suit pas la page : il se ferme si elle défile ou change de taille.
+    ['scroll', 'resize'].forEach(type => window.addEventListener(type, e => {
+        if (e.target instanceof Element && e.target.closest('.decision-menu')) return;
+        document.querySelectorAll('.decision-menu.show').forEach(m => m.classList.remove('show'));
+    }, true));
 
     function ouvrirModalRejet(devisId, emetteur, montant, devise, description) {
         document.querySelectorAll('.decision-menu.show').forEach(m => m.classList.remove('show'));
@@ -2230,25 +2324,6 @@
         document.getElementById('modalRejetDevis').addEventListener('shown.bs.modal', function() {
             document.getElementById('motifRejet').focus();
         }, { once: true });
-    }
-
-    // ✅ AJOUT : fonction exportToExcel() pour le bouton "Exporter" de la section Stock
-    function exportToExcel() {
-        const table = document.querySelector('#inventaire-pane table');
-        if (!table) return;
-        const rows = Array.from(table.querySelectorAll('tr'));
-        const csv = rows.map(r =>
-            Array.from(r.querySelectorAll('th, td'))
-                 .map(c => '"' + c.innerText.replace(/"/g, '""').trim() + '"')
-                 .join(';')
-        ).join('\n');
-        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'stock_' + new Date().toISOString().slice(0, 10) + '.csv';
-        a.click();
-        URL.revokeObjectURL(url);
     }
 </script>
 {% endblock %}

@@ -41,6 +41,9 @@ class DroitsEtDecaissementTest extends WebTestCase
         $this->creerUtilisateur('compta@test.local', ['ROLE_COMPTA']);
         $this->creerUtilisateur('dg@test.local', ['ROLE_DG']);
         $this->creerUtilisateur('caisse@test.local', ['ROLE_CAISSIER']);
+        // La caisse ne paie que si elle a de quoi
+        $this->em()->persist((new MouvementCaisse())->setType(MouvementCaisse::TYPE_ENTREE)->setMontant('10000')
+            ->setDevise(MouvementCaisse::DEVISE_USD)->setProvenance('Fonds de caisse')->setDateMouvement(new \DateTime()));
         $this->em()->flush();
     }
 

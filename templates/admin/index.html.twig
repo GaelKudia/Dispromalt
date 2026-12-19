@@ -581,80 +581,31 @@
                     </div>
 
                     <div class="row g-3 mb-4">
-                        <div class="col-12 col-lg-4">
+                        <div class="col-12 col-md-6">
                             <div class="stat-card stat-success h-100">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex justify-content-between align-items-start">
                                     <div>
                                         <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size:0.7rem;">
-                                            <i class="fas fa-calculator text-success me-1"></i>Solde Comptabilité
+                                            <i class="fas fa-cash-register me-1"></i>Solde de la caisse (USD)
                                         </h6>
-                                        <div class="small text-muted">{{ nbMvtCompta|default(0) }} mouvement(s)</div>
+                                        <div class="fw-bold text-success" style="font-size: 1.35rem;">{{ soldeCaisseUSD|default(0)|number_format(2, ',', ' ') }} $</div>
+                                        <div class="small text-muted">{{ mouvementsCaisse|default([])|length }} mouvement(s) au total</div>
                                     </div>
-                                    <i class="fas fa-calculator fa-2x text-success opacity-25"></i>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span class="small text-muted fw-semibold">USD</span>
-                                    <span class="fw-bold text-success" style="font-size: 1.15rem;">
-                                        {{ soldeComptaUSD|default(0)|number_format(2, ',', ' ') }} $
-                                    </span>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span class="small text-muted fw-semibold">CDF</span>
-                                    <span class="fw-bold text-primary" style="font-size: 1.15rem;">
-                                        {{ soldeComptaCDF|default(0)|number_format(0, ',', ' ') }} FC
-                                    </span>
+                                    <i class="fas fa-cash-register fa-2x text-success opacity-25"></i>
                                 </div>
                             </div>
                         </div>
-
-                        <div class="col-12 col-lg-4">
-                            <div class="stat-card stat-info h-100">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
-                                    <div>
-                                        <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size:0.7rem;">
-                                            <i class="fas fa-cash-register me-1" style="color:#d946ef;"></i>Solde Caisse
-                                        </h6>
-                                        <div class="small text-muted">{{ nbMvtCaissier|default(0) }} mouvement(s)</div>
-                                    </div>
-                                    <i class="fas fa-cash-register fa-2x opacity-25" style="color:#d946ef;"></i>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span class="small text-muted fw-semibold">USD</span>
-                                    <span class="fw-bold text-success" style="font-size: 1.15rem;">
-                                        {{ soldeCaissierUSD|default(0)|number_format(2, ',', ' ') }} $
-                                    </span>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span class="small text-muted fw-semibold">CDF</span>
-                                    <span class="fw-bold text-primary" style="font-size: 1.15rem;">
-                                        {{ soldeCaissierCDF|default(0)|number_format(0, ',', ' ') }} FC
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 col-lg-4">
+                        <div class="col-12 col-md-6">
                             <div class="stat-card stat-primary h-100">
-                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex justify-content-between align-items-start">
                                     <div>
                                         <h6 class="text-muted text-uppercase fw-bold mb-1" style="font-size:0.7rem;">
-                                            <i class="fas fa-vault text-primary me-1"></i>Solde Global
+                                            <i class="fas fa-cash-register me-1"></i>Solde de la caisse (CDF)
                                         </h6>
-                                        <div class="small text-muted">Cumul Comptabilité + Caisse</div>
+                                        <div class="fw-bold text-primary" style="font-size: 1.35rem;">{{ soldeCaisseCDF|default(0)|number_format(0, ',', ' ') }} FC</div>
+                                        <div class="small text-muted">{{ mouvementsCaisse|default([])|length }} mouvement(s) au total</div>
                                     </div>
-                                    <i class="fas fa-vault fa-2x text-primary opacity-25"></i>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span class="small text-muted fw-semibold">USD</span>
-                                    <span class="fw-bold text-success" style="font-size: 1.15rem;">
-                                        {{ soldeGlobalUSD|default(0)|number_format(2, ',', ' ') }} $
-                                    </span>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span class="small text-muted fw-semibold">CDF</span>
-                                    <span class="fw-bold text-primary" style="font-size: 1.15rem;">
-                                        {{ soldeGlobalCDF|default(0)|number_format(0, ',', ' ') }} FC
-                                    </span>
+                                    <i class="fas fa-cash-register fa-2x text-primary opacity-25"></i>
                                 </div>
                             </div>
                         </div>
@@ -1262,7 +1213,7 @@
                         <div class="col-12 col-md-6">
                             <div class="stat-card stat-success">
                                 <h6 class="text-muted text-uppercase fw-bold mb-2">Solde USD actuel</h6>
-                                <h3 class="fw-bold m-0 text-success">{{ soldeGlobalUSD|default(0)|number_format(2, ',', ' ') }} $</h3>
+                                <h3 class="fw-bold m-0 text-success">{{ soldeCaisseUSD|default(0)|number_format(2, ',', ' ') }} $</h3>
                                 <div class="small text-muted mt-2">
                                     ↑ Entrées : {{ totalEntreesUSD|default(0)|number_format(2, ',', ' ') }} $ • ↓ Sorties : {{ totalSortiesUSD|default(0)|number_format(2, ',', ' ') }} $
                                 </div>
@@ -1271,7 +1222,7 @@
                         <div class="col-12 col-md-6">
                             <div class="stat-card stat-primary">
                                 <h6 class="text-muted text-uppercase fw-bold mb-2">Solde CDF actuel</h6>
-                                <h3 class="fw-bold m-0 text-primary">{{ soldeGlobalCDF|default(0)|number_format(0, ',', ' ') }} FC</h3>
+                                <h3 class="fw-bold m-0 text-primary">{{ soldeCaisseCDF|default(0)|number_format(0, ',', ' ') }} FC</h3>
                                 <div class="small text-muted mt-2">
                                     ↑ Entrées : {{ totalEntreesCDF|default(0)|number_format(0, ',', ' ') }} FC • ↓ Sorties : {{ totalSortiesCDF|default(0)|number_format(0, ',', ' ') }} FC
                                 </div>

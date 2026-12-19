@@ -67,6 +67,7 @@
         ['synthese-pane', 'Synthèse', 'fa-solid fa-gauge'],
         ['budget-pane', 'Engagements', 'fa-solid fa-coins'],
         ['devis-pane', 'Workflow devis', 'fa-solid fa-file-invoice-dollar'],
+        ['bons-caisse-pane', 'Bons de caisse', 'fa-solid fa-cash-register'],
         ['decaissements-pane', 'Décaissements', 'fa-solid fa-money-bill-transfer'],
         ['inventaire-pane', 'Stock', 'fa-solid fa-warehouse'],
         ['visite-pane', 'Visite', 'fa-solid fa-calendar-plus'],
@@ -140,7 +141,7 @@
         {{ _self.lien(e, pageModule, surPageModule and loop.first) }}
     {% endfor %}
     {% if cle == 'caisse' %}
-        {{ _self.page('app_caisse_mouvements', r, 'Mes mouvements', 'fa-solid fa-cash-register') }}
+        {{ _self.page('app_caisse_mouvements', r, 'Mouvements de caisse', 'fa-solid fa-cash-register') }}
         {{ _self.page('app_caisse_entree', r, 'Enregistrer une entrée', 'fa-solid fa-arrow-down') }}
         {{ _self.page('app_caisse_historique', r, 'Historique des entrées', 'fa-solid fa-clock-rotate-left') }}
         {{ _self.page('app_caisse_rdv_dg', r, 'Rendez-vous du DG', 'fa-solid fa-calendar-days') }}

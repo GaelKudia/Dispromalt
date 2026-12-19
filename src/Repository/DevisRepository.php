@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Devis;
 use App\Entity\Service;
+use App\Entity\SuiviDevis;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -53,6 +54,30 @@ class DevisRepository extends ServiceEntityRepository
             ->setParameter('identifiant', $user->getUserIdentifier())
             ->orderBy('d.id', 'DESC')
             ->setMaxResults($max)
+            ->getQuery()
+            ->getResult());
+    }
+
+    /**
+     * Bons envoyés à la caisse, quel que soit leur état : en attente d'abord, puis payés ou rejetés.
+     * Les devis payés par un caissier avant la mise en place du suivi sont repris aussi.
+     *
+     * @return Devis[]
+     */
+    public function bonsDeCaisse(): array
+    {
+        return $this->avecSuivis($this->createQueryBuilder('d')
+            ->leftJoin('d.user', 'u')->addSelect('u')
+            ->leftJoin('d.decaissePar', 'dp')->addSelect('dp')
+            ->addSelect('CASE WHEN d.statut = :attente THEN 0 ELSE 1 END AS HIDDEN ordre')
+            ->where('d.statut = :attente')
+            ->orWhere('EXISTS (SELECT sc.id FROM ' . SuiviDevis::class . ' sc WHERE sc.devis = d AND sc.statut = :attente)')
+            ->orWhere('d.statut = :decaisse AND dp.roles LIKE :caissier')
+            ->setParameter('attente', Devis::STATUT_ATTENTE_CAISSE)
+            ->setParameter('decaisse', Devis::STATUT_DECAISSE)
+            ->setParameter('caissier', '%ROLE_CAISSIER%')
+            ->orderBy('ordre', 'ASC')
+            ->addOrderBy('d.id', 'DESC')
             ->getQuery()
             ->getResult());
     }

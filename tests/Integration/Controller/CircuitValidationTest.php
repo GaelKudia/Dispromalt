@@ -4,6 +4,7 @@ namespace App\Tests\Integration\Controller;
 
 use App\Entity\Demande;
 use App\Entity\Devis;
+use App\Entity\MouvementCaisse;
 use App\Entity\Notification;
 use App\Entity\Service;
 use App\Entity\SuiviDevis;
@@ -38,6 +39,9 @@ class CircuitValidationTest extends WebTestCase
         $this->creerUtilisateur('coordon@test.local', ['ROLE_COORDON']);
         $this->creerUtilisateur('compta@test.local', ['ROLE_COMPTA', 'ROLE_CHEF_COMPTA']);
         $this->creerUtilisateur('caisse@test.local', ['ROLE_CAISSIER']);
+        // La caisse ne paie que si elle a de quoi
+        $this->em()->persist((new MouvementCaisse())->setType(MouvementCaisse::TYPE_ENTREE)->setMontant('10000')
+            ->setDevise(MouvementCaisse::DEVISE_USD)->setProvenance('Fonds de caisse')->setDateMouvement(new \DateTime()));
         $this->em()->flush();
     }
 
@@ -149,6 +153,33 @@ class CircuitValidationTest extends WebTestCase
     public static function statutsAvantCompta(): array
     {
         return [[Devis::STATUT_ATTENTE_CHEF], [Devis::STATUT_VALIDE_CHEF]];
+    }
+
+    public function testLaComptaDecideDeChaqueDevisAvantLaCaisse(): void
+    {
+        $ancien = $this->creerDevis(Devis::STATUT_ATTENTE_CHEF, '-40 days');
+        $this->creerDevis(Devis::STATUT_ATTENTE_DIR, 'now', 'PLUSRECENT');
+
+        $this->poster('chef', "/dashboard/chef-service/valider-devis/$ancien");
+        self::assertStringNotContainsString('DEVISESSAI', $this->page('compta'));
+        self::assertStringNotContainsString('DEVISESSAI', $this->page('caisse'));
+
+        $this->poster('coordon', "/dashboard/coordonnateur/valider-devis/$ancien");
+        self::assertSame(Devis::STATUT_ATTENTE_COMPTA, $this->statut(Devis::class, $ancien));
+        self::assertStringNotContainsString('DEVISESSAI', $this->page('caisse'), 'La caisse ne reçoit rien avant la décision de la compta');
+
+        $this->page('compta');
+        $premiere = $this->client->getCrawler()->filter('#devis-pane tbody tr')->first();
+        self::assertSame(self::COMPTA, array_merge(
+            $premiere->filter('input[name="choix_procedure"]')->each(fn ($i) => $i->attr('value')),
+            $premiere->filter('.decision-item.is-danger')->count() === 1 ? ['rejeter_devis'] : []
+        ), 'Le devis à décider est en tête, avec ses quatre choix');
+
+        self::assertSame('1', trim($this->client->getCrawler()->filter('#devis-tab .badge')->text()));
+
+        $this->poster('compta', "/dashboard/compta/devis/aiguiller/$ancien", ['choix_procedure' => 'bon_caisse']);
+        self::assertSame(Devis::STATUT_ATTENTE_CAISSE, $this->statut(Devis::class, $ancien));
+        self::assertStringContainsString('DEVISESSAI', $this->page('caisse'));
     }
 
     public function testLeCoordonnateurNePeutPasSauterLeChefDeService(): void

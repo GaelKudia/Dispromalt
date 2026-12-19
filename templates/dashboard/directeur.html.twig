@@ -347,12 +347,6 @@
 {% set msgsRdv = isPDG|default(false) ? mesRdv|default([])|length : 0 %}
 {% set totalMessages = msgsDevisAttente + msgsAlertesStock + msgsRdv %}
 
-{# Réconciliation solde global #}
-{% set autresUSD = soldeCaisseUSD|default(0) - soldeUSD|default(0) - (totalEntreesCaisseUSD|default(0) - totalSortiesCaisseUSD|default(0)) %}
-{% set autresCDF = soldeCaisseCDF|default(0) - soldeCDF|default(0) - (totalEntreesCaisseCDF|default(0) - totalSortiesCaisseCDF|default(0)) %}
-
-
-
 <div class="container-fluid py-4" style="max-width: 100%; padding-left: 2rem; padding-right: 2rem;">
 
     {# HERO #}
@@ -428,46 +422,32 @@
             <div class="tab-content">
 {# ── Section « Synthèse » (anciennement en tête de page) ── #}
 <div class="tab-pane fade show active pg-section" id="synthese-pane" role="tabpanel">
-    {# TRÉSORERIE #}
+    {# TRÉSORERIE : une seule caisse #}
     <div class="row g-3 mb-4">
-        <div class="col-md-4">
+        <div class="col-md-6">
             <div class="treso-card treso-usd">
                 <div>
-                    <div class="treso-label"><i class="fas fa-hand-holding-usd me-1"></i>Solde USD — Comptabilité</div>
+                    <div class="treso-label"><i class="fas fa-cash-register me-1"></i>Solde de la caisse — USD</div>
                     <div class="treso-value">
-                        {{ soldeUSD|default(0)|number_format(2, ',', ' ') }}
+                        {{ soldeCaisseUSD|default(0)|number_format(2, ',', ' ') }}
                         <small style="font-size:0.9rem; font-weight:600; opacity:0.6;">$</small>
                     </div>
-                    <div class="treso-hint text-success"><i class="fas fa-check-circle me-1"></i>Argent géré par la Comptabilité</div>
+                    <div class="treso-hint text-muted">Entrées moins sorties, toutes opérations comprises</div>
                 </div>
                 <i class="fas fa-dollar-sign treso-icon"></i>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-6">
             <div class="treso-card treso-cdf">
                 <div>
-                    <div class="treso-label"><i class="fas fa-money-bill-wave me-1"></i>Solde CDF — Comptabilité</div>
+                    <div class="treso-label"><i class="fas fa-cash-register me-1"></i>Solde de la caisse — CDF</div>
                     <div class="treso-value">
-                        {{ soldeCDF|default(0)|number_format(0, ',', ' ') }}
+                        {{ soldeCaisseCDF|default(0)|number_format(0, ',', ' ') }}
                         <small style="font-size:0.9rem; font-weight:600; opacity:0.6;">FC</small>
                     </div>
-                    <div class="treso-hint" style="color: #1e40af;"><i class="fas fa-check-circle me-1"></i>Argent géré par la Comptabilité</div>
+                    <div class="treso-hint text-muted">Entrées moins sorties, toutes opérations comprises</div>
                 </div>
                 <i class="fas fa-coins treso-icon"></i>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="treso-card treso-caisse">
-                <div>
-                    <div class="treso-label"><i class="fas fa-cash-register me-1"></i>Solde Global (tout l'argent)</div>
-                    <div class="treso-value" style="font-size: 1.15rem;">
-                        {{ soldeCaisseUSD|default(0)|number_format(2, ',', ' ') }} $
-                        <span style="opacity:0.5;">•</span>
-                        {{ soldeCaisseCDF|default(0)|number_format(0, ',', ' ') }} FC
-                    </div>
-                    <div class="treso-hint" style="color: #92400e;"><i class="fas fa-info-circle me-1"></i>Total de toutes les caisses</div>
-                </div>
-                <i class="fas fa-vault treso-icon"></i>
             </div>
         </div>
     </div>
@@ -627,7 +607,9 @@
                             <h5 class="fw-bold text-dark m-0"><i class="fas fa-chart-pie text-warning me-2"></i>Synthèse de l'activité</h5>
                             <small class="text-muted">Aperçu consolidé sur la période sélectionnée.</small>
                         </div>
-                        <a href="{{ path('app_rapport_pdf', {'date_debut': date_debut, 'date_fin': date_fin}) }}" class="btn btn-export">
+                        {# Sans période choisie : le mois en cours #}
+                        {% set periode_export = app.request.query.has('date_debut') ? {date_debut: date_debut, date_fin: date_fin} : {} %}
+                        <a href="{{ path('app_rapport_pdf', periode_export) }}" class="btn btn-export">
                             <i class="fas fa-file-pdf me-1"></i> Exporter PDF
                         </a>
                     </div>
@@ -718,26 +700,14 @@
                         </div>
                         <div class="col-lg-4">
                             <div class="p-3 rounded-3 border h-100" style="background: #fef9e7; border-color: rgba(212, 175, 55, 0.3) !important;">
-                                <h6 class="fw-bold mb-3" style="color: #8b6508;"><i class="fas fa-vault me-2"></i>Où est l'argent ?</h6>
+                                <h6 class="fw-bold mb-3" style="color: #8b6508;"><i class="fas fa-cash-register me-2"></i>Solde de la caisse</h6>
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="small text-muted fw-semibold"><i class="fas fa-hand-holding-usd text-info me-1"></i>Compta USD</span>
-                                    <span class="fw-bold" style="color: #1F5FAF;">{{ soldeUSD|default(0)|number_format(2, ',', ' ') }} $</span>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="small text-muted fw-semibold"><i class="fas fa-cash-register text-success me-1"></i>Caisse USD</span>
-                                    <span class="fw-bold" style="color: #059669;">{{ (totalEntreesCaisseUSD|default(0) - totalSortiesCaisseUSD|default(0))|number_format(2, ',', ' ') }} $</span>
-                                </div>
-                                <hr class="my-2" style="opacity: 0.2;">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="small text-muted fw-semibold"><i class="fas fa-equals text-warning me-1"></i>Total USD</span>
+                                    <span class="small text-muted fw-semibold">USD</span>
                                     <span class="fw-bold" style="color: #78350f; font-size: 1.1rem;">{{ soldeCaisseUSD|default(0)|number_format(2, ',', ' ') }} $</span>
                                 </div>
-                                {% if autresUSD|abs > 1 %}
-                                    <div class="small text-warning mt-1"><i class="fas fa-info-circle me-1"></i>+ {{ autresUSD|number_format(2, ',', ' ') }} $ d'autres opérations</div>
-                                {% endif %}
-                                <div class="d-flex align-items-center gap-2 small text-muted mt-2">
-                                    <i class="fas fa-lightbulb"></i>
-                                    <span><strong>Compta + Caisse = Total</strong> (tout l'argent)</span>
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small text-muted fw-semibold">CDF</span>
+                                    <span class="fw-bold" style="color: #78350f; font-size: 1.1rem;">{{ soldeCaisseCDF|default(0)|number_format(0, ',', ' ') }} FC</span>
                                 </div>
                             </div>
                         </div>
@@ -1204,88 +1174,41 @@
                     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                         <div>
                             <h5 class="fw-bold text-dark m-0"><i class="fas fa-cash-register text-success me-2"></i>Caisse & Trésorerie</h5>
-                            <small class="text-muted">Le détail de tous les mouvements d'argent pour bien comprendre le solde global.</small>
+                            <small class="text-muted">Une seule caisse : toutes les entrées et sorties, y compris les décaissements faits par la comptabilité.</small>
                         </div>
                         <span class="badge badge-soft badge-soft-success px-3 py-2">
                             <i class="fas fa-list me-1"></i>{{ mouvementsCaisseData|default([])|length }} mouvement(s)
                         </span>
                     </div>
 
-                    <div class="alert border-0 rounded-3 mb-4" style="background: rgba(14, 165, 233, 0.08);">
-                        <div class="d-flex gap-2 align-items-start mb-3">
-                            <i class="fas fa-lightbulb text-info mt-1" style="font-size: 1.3rem;"></i>
-                            <div class="fw-bold" style="color: #0c4a6e; font-size: 1rem;">Comment lire les 3 montants ci-dessous ?</div>
-                        </div>
-                        <div class="d-flex flex-column gap-2 ps-4">
-                            <div class="d-flex align-items-center gap-2">
-                                <span class="badge" style="background: #1F5FAF; min-width: 110px; font-size: 0.8rem;">Compta</span>
-                                <span class="small">= l'argent géré par le <strong>Comptable</strong></span>
-                            </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <span class="badge" style="background: #059669; min-width: 110px; font-size: 0.8rem;">Caisse</span>
-                                <span class="small">= l'argent géré par le <strong>Caissier</strong></span>
-                            </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <span class="badge" style="background: #78350f; min-width: 110px; font-size: 0.8rem;">Global</span>
-                                <span class="small"><strong>= Compta + Caisse</strong> = le vrai total disponible</span>
-                            </div>
-                        </div>
-                        <div class="small text-muted mt-3 ps-4">
-                            <i class="fas fa-check-circle text-success me-1"></i>
-                            Si <strong>Compta + Caisse = Global</strong>, tout est cohérent. Sinon, le message jaune ci-dessous explique l'écart.
-                        </div>
-                    </div>
-
                     <div class="row g-3 mb-4">
-                        <div class="col-md-4">
-                            <div class="treso-card" style="background: #eff6ff; border: 1px solid rgba(31, 95, 175, 0.25);">
-                                <div style="flex:1;">
-                                    <div class="treso-label" style="color: #1e40af;"><i class="fas fa-hand-holding-usd me-1"></i>Compta</div>
-                                    <div class="treso-value" style="color: #1F5FAF; font-size: 1.2rem;">
-                                        {{ soldeUSD|default(0)|number_format(2, ',', ' ') }} $
-                                        <div style="font-size: 0.8rem; margin-top: 0.2rem;">{{ soldeCDF|default(0)|number_format(0, ',', ' ') }} FC</div>
+                        <div class="col-md-6">
+                            <div class="treso-card treso-usd">
+                                <div>
+                                    <div class="treso-label"><i class="fas fa-cash-register me-1"></i>Solde de la caisse — USD</div>
+                                    <div class="treso-value">
+                                        {{ soldeCaisseUSD|default(0)|number_format(2, ',', ' ') }}
+                                        <small style="font-size:0.9rem; font-weight:600; opacity:0.6;">$</small>
                                     </div>
-                                    <div class="treso-hint" style="color: #1e40af;"><i class="fas fa-user-tie me-1"></i>Géré par le Comptable</div>
+                                    <div class="treso-hint text-muted">Entrées moins sorties, toutes opérations comprises</div>
                                 </div>
+                                <i class="fas fa-dollar-sign treso-icon"></i>
                             </div>
                         </div>
-                        <div class="col-md-4">
-                            <div class="treso-card" style="background: #ecfdf5; border: 1px solid rgba(5, 150, 105, 0.25);">
-                                <div style="flex:1;">
-                                    <div class="treso-label" style="color: #065f46;"><i class="fas fa-cash-register me-1"></i>Caisse</div>
-                                    <div class="treso-value" style="color: #059669; font-size: 1.2rem;">
-                                        {{ (totalEntreesCaisseUSD|default(0) - totalSortiesCaisseUSD|default(0))|number_format(2, ',', ' ') }} $
-                                        <div style="font-size: 0.8rem; margin-top: 0.2rem;">{{ (totalEntreesCaisseCDF|default(0) - totalSortiesCaisseCDF|default(0))|number_format(0, ',', ' ') }} FC</div>
+                        <div class="col-md-6">
+                            <div class="treso-card treso-cdf">
+                                <div>
+                                    <div class="treso-label"><i class="fas fa-cash-register me-1"></i>Solde de la caisse — CDF</div>
+                                    <div class="treso-value">
+                                        {{ soldeCaisseCDF|default(0)|number_format(0, ',', ' ') }}
+                                        <small style="font-size:0.9rem; font-weight:600; opacity:0.6;">FC</small>
                                     </div>
-                                    <div class="treso-hint text-success"><i class="fas fa-user-tie me-1"></i>Géré par le Caissier</div>
+                                    <div class="treso-hint text-muted">Entrées moins sorties, toutes opérations comprises</div>
                                 </div>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="treso-card" style="background: #fef3c7; border: 1px solid rgba(212, 175, 55, 0.4);">
-                                <div style="flex:1;">
-                                    <div class="treso-label" style="color: #92400e;"><i class="fas fa-equals me-1"></i>Total (Global)</div>
-                                    <div class="treso-value" style="color: #78350f; font-size: 1.2rem;">
-                                        {{ soldeCaisseUSD|default(0)|number_format(2, ',', ' ') }} $
-                                        <div style="font-size: 0.8rem; margin-top: 0.2rem;">{{ soldeCaisseCDF|default(0)|number_format(0, ',', ' ') }} FC</div>
-                                    </div>
-                                    <div class="treso-hint" style="color: #92400e;"><i class="fas fa-info-circle me-1"></i>Tout l'argent disponible</div>
-                                </div>
+                                <i class="fas fa-coins treso-icon"></i>
                             </div>
                         </div>
                     </div>
-
-                    {% if autresUSD|abs > 1 or autresCDF|abs > 1 %}
-                        <div class="alert alert-warning border-0 rounded-3 mb-4 d-flex gap-2 align-items-start">
-                            <i class="fas fa-info-circle mt-1"></i>
-                            <div class="small">
-                                <strong>Petit écart normal :</strong>
-                                il reste <strong>{{ autresUSD|number_format(2, ',', ' ') }} $</strong>
-                                et <strong>{{ autresCDF|number_format(0, ',', ' ') }} FC</strong>
-                                qui proviennent d'autres opérations (ni Compta, ni Caisse). Rien d'anormal.
-                            </div>
-                        </div>
-                    {% endif %}
 
                     <div class="row g-3 mb-4">
                         <div class="col-6 col-md-3">

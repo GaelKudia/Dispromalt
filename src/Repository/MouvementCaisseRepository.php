@@ -14,9 +14,27 @@ class MouvementCaisseRepository extends ServiceEntityRepository
         parent::__construct($registry, MouvementCaisse::class);
     }
 
+    /** Solde de la caisse unique, quel que soit l'auteur des mouvements. */
     public function getSolde(string $devise): float
     {
-        $res = $this->createQueryBuilder('m')
+        $totaux = $this->getTotaux($devise);
+
+        return $totaux['entrees'] - $totaux['sorties'];
+    }
+
+    /**
+     * Entrées et sorties de toute la caisse (il n'y en a qu'une), dans une devise.
+     * $depuis et $jusqua compris, $avant exclu ; sans date : depuis toujours.
+     *
+     * @return array{entrees: float, sorties: float}
+     */
+    public function getTotaux(
+        string $devise,
+        ?\DateTimeInterface $depuis = null,
+        ?\DateTimeInterface $jusqua = null,
+        ?\DateTimeInterface $avant = null
+    ): array {
+        $qb = $this->createQueryBuilder('m')
             ->select('
                 COALESCE(SUM(CASE WHEN m.type = :e THEN m.montant ELSE 0 END), 0) AS entrees,
                 COALESCE(SUM(CASE WHEN m.type = :s THEN m.montant ELSE 0 END), 0) AS sorties
@@ -24,76 +42,22 @@ class MouvementCaisseRepository extends ServiceEntityRepository
             ->where('m.devise = :devise')
             ->setParameter('e', MouvementCaisse::TYPE_ENTREE)
             ->setParameter('s', MouvementCaisse::TYPE_SORTIE)
-            ->setParameter('devise', $devise)
-            ->getQuery()
-            ->getSingleResult();
+            ->setParameter('devise', $devise);
 
-        return (float) $res['entrees'] - (float) $res['sorties'];
-    }
+        foreach (['>=' => $depuis, '<=' => $jusqua, '<' => $avant] as $operateur => $date) {
+            if ($date !== null) {
+                $nom = ['>=' => 'depuis', '<=' => 'jusqua', '<' => 'avant'][$operateur];
+                $qb->andWhere("m.dateMouvement $operateur :$nom")->setParameter($nom, $date->format('Y-m-d'));
+            }
+        }
+        $res = $qb->getQuery()->getSingleResult();
 
-    public function getSoldeParUtilisateur(User $user, string $devise): float
-    {
-        $res = $this->createQueryBuilder('m')
-            ->select('
-                COALESCE(SUM(CASE WHEN m.type = :entree THEN m.montant ELSE 0 END), 0) AS entrees,
-                COALESCE(SUM(CASE WHEN m.type = :sortie THEN m.montant ELSE 0 END), 0) AS sorties
-            ')
-            ->where('m.devise = :devise')
-            ->andWhere('m.effectuePar = :user')
-            ->setParameter('entree', MouvementCaisse::TYPE_ENTREE)
-            ->setParameter('sortie', MouvementCaisse::TYPE_SORTIE)
-            ->setParameter('devise', $devise)
-            ->setParameter('user', $user)
-            ->getQuery()
-            ->getSingleResult();
-
-        return (float) $res['entrees'] - (float) $res['sorties'];
-    }
-
-    public function getSoldeComptabilite(string $devise): float
-    {
-        $res = $this->createQueryBuilder('m')
-            ->select('
-                COALESCE(SUM(CASE WHEN m.type = :e THEN m.montant ELSE 0 END), 0) AS entrees,
-                COALESCE(SUM(CASE WHEN m.type = :s THEN m.montant ELSE 0 END), 0) AS sorties
-            ')
-            ->join('m.effectuePar', 'u')
-            ->where('m.devise = :devise')
-            ->andWhere('u.roles LIKE :compta OR u.roles LIKE :chef')
-            ->setParameter('e', MouvementCaisse::TYPE_ENTREE)
-            ->setParameter('s', MouvementCaisse::TYPE_SORTIE)
-            ->setParameter('devise', $devise)
-            ->setParameter('compta', '%ROLE_COMPTA%')
-            ->setParameter('chef',   '%ROLE_CHEF_COMPTA%')
-            ->getQuery()
-            ->getSingleResult();
-
-        return (float) $res['entrees'] - (float) $res['sorties'];
-    }
-
-    public function getSoldeCaisse(string $devise): float
-    {
-        $res = $this->createQueryBuilder('m')
-            ->select('
-                COALESCE(SUM(CASE WHEN m.type = :e THEN m.montant ELSE 0 END), 0) AS entrees,
-                COALESCE(SUM(CASE WHEN m.type = :s THEN m.montant ELSE 0 END), 0) AS sorties
-            ')
-            ->join('m.effectuePar', 'u')
-            ->where('m.devise = :devise')
-            ->andWhere('u.roles LIKE :caissier')
-            ->setParameter('e', MouvementCaisse::TYPE_ENTREE)
-            ->setParameter('s', MouvementCaisse::TYPE_SORTIE)
-            ->setParameter('devise', $devise)
-            ->setParameter('caissier', '%ROLE_CAISSIER%')
-            ->getQuery()
-            ->getSingleResult();
-
-        return (float) $res['entrees'] - (float) $res['sorties'];
+        return ['entrees' => (float) $res['entrees'], 'sorties' => (float) $res['sorties']];
     }
 
     public function peutDecaisser(string $devise, float $montant): bool
     {
-        return $this->getSolde($devise) >= $montant;
+        return round($this->getSolde($devise), 2) >= round($montant, 2);
     }
 
     public function findAllOrdered(): array

@@ -97,6 +97,7 @@ class Inventaire
 
     public function getStatut(): string { return $this->statut; }
     public function setStatut(string $statut): self { $this->statut = $statut; return $this; }
+    public function isAnnule(): bool { return $this->statut === self::STATUT_ANNULE; }
     public function isBrouillon(): bool { return $this->statut === self::STATUT_BROUILLON; }
     public function isValide(): bool { return $this->statut === self::STATUT_VALIDE; }
 
@@ -142,6 +143,12 @@ class Inventaire
     public function getNbEcarts(): int
     {
         return $this->lignes->filter(fn (LigneInventaire $l) => $l->getEcart() !== null && $l->getEcart() !== 0)->count();
+    }
+
+    /** Écart des seules lignes comptées : une ligne pas encore comptée n'est pas un stock à zéro. */
+    public function getEcartTotal(): int
+    {
+        return array_sum($this->lignes->map(fn (LigneInventaire $l) => (int) $l->getEcart())->toArray());
     }
 
     public function getTotalSysteme(): int

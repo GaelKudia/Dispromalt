@@ -132,6 +132,11 @@
                                     <span>Notifications désactivées sur cet appareil</span>
                                     <button type="button" class="btn btn-sm btn-primary" data-pg-activer>Activer</button>
                                 </li>
+                                <li class="pg-notif-reglage" data-pg-notif-on hidden>
+                                    <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                                    <span>Notifications activées sur cet appareil</span>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" data-pg-desactiver>Désactiver</button>
+                                </li>
                                 <li class="pg-notif-reglage" data-pg-installer hidden>
                                     <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
                                     <span>Installer Dispromalt sur cet appareil</span>
@@ -374,8 +379,8 @@
     {% block javascripts %}{% endblock %}
     {# Bouton d'activation des notifications #}
     {% if route != 'app_login' %}
-        {# La cloche est dans la barre du haut ; « push_button » reste réglable par la page. #}
-        {% include '_notifications.html.twig' with { floating_bell: false, push_button: push_button ?? true } %}
+        {# La cloche est dans la barre du haut. #}
+        {% include '_notifications.html.twig' with { floating_bell: false } %}
     {% endif %}
 </body>
 </html>
