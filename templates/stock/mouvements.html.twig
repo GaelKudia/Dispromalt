@@ -232,13 +232,13 @@
                 <tr>
                     <td class="text-start small text-muted">{{ l.article.category ? l.article.category.nom : '—' }}</td>
                     <td class="text-start cell-strong">{{ l.article.nom }}</td>
-                    <td class="text-start small">{{ l.attribut.valeur }}</td>
+                    <td class="text-start small">{{ l.attribut ? l.attribut.valeur : 'Sans variante précisée' }}</td>
                     <td class="fw-bold">{{ l.stockInitial }}</td>
                     <td class="text-success">{{ l.entrees ? '+' ~ l.entrees : '0' }}</td>
                     <td class="text-danger">{{ l.sorties ? '−' ~ l.sorties : '0' }}</td>
                     <td class="text-warning">{{ l.ajustements ? m.signe(l.ajustements) : '0' }}</td>
                     <td class="fw-bold text-primary">{{ l.stockFinal }}</td>
-                    <td>{{ l.attribut.quantite ?? 0 }}</td>
+                    <td>{{ l.physique }}</td>
                     <td>
                         {% if l.ecartJournal == 0 %}<i class="fas fa-check-circle text-success" title="Stock enregistré = journal"></i>
                         {% else %}<a href="{{ path('app_stock_initialisation') }}" class="text-danger fw-bold text-decoration-none" title="Écart stock / journal : à régulariser">
@@ -250,7 +250,7 @@
             {% endfor %}
             {% if fiche %}
                 <tr class="totaux-row">
-                    <td colspan="3" class="text-start">Total ({{ fiche|length }} variantes)</td>
+                    <td colspan="3" class="text-start">Total ({{ fiche|length }} lignes)</td>
                     <td>{{ totauxFiche.stockInitial }}</td><td>+{{ totauxFiche.entrees }}</td><td>−{{ totauxFiche.sorties }}</td>
                     <td>{{ m.signe(totauxFiche.ajustements) }}</td><td>{{ totauxFiche.stockFinal }}</td><td></td>
                     <td>{{ totauxFiche.ecarts ? totauxFiche.ecarts ~ ' écart(s)' : '✓' }}</td>

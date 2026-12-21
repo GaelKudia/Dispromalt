@@ -24,6 +24,22 @@ class Devis
     public const STATUT_DECAISSE                = 'DECAISSE';
     public const STATUT_REJETE                  = 'REJETE';
 
+    /** Libellés lisibles, les mêmes que les badges de templates/_macros/devis.html.twig. */
+    public const STATUTS_LIBELLES = [
+        self::STATUT_ATTENTE_CHEF           => 'Chez le chef de service',
+        'ATTENTE_TRAITEMENT'                => 'Chez le chef de service',
+        self::STATUT_VALIDE_CHEF            => 'Transmis au coordonnateur',
+        self::STATUT_VALIDE_COORDON         => 'Transmis à la comptabilité',
+        self::STATUT_ATTENTE_COMPTA         => 'Transmis à la comptabilité',
+        self::STATUT_ATTENTE_CHEF_COMPTABLE => 'Chez le chef comptable',
+        self::STATUT_ATTENTE_DIR            => 'Chez le directeur',
+        'ATTENTE_DIRECTION'                 => 'Chez le directeur',
+        self::STATUT_ATTENTE_CAISSE         => 'Transmis à la caisse',
+        self::STATUT_ATTENTE_DECAISSEMENT   => 'Approuvé — en attente de décaissement',
+        self::STATUT_DECAISSE               => 'Décaissé',
+        self::STATUT_REJETE                 => 'Rejeté',
+    ];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -112,6 +128,8 @@ class Devis
     // ============================================================
 
     public function getId(): ?int { return $this->id; }
+
+    public function getStatutLibelle(): string { return self::STATUTS_LIBELLES[$this->statut] ?? (string) $this->statut; }
 
     public function getDescription(): ?string { return $this->description; }
     public function setDescription(string $description): static { $this->description = $description; return $this; }

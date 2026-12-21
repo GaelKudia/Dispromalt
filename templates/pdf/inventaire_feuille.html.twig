@@ -3,6 +3,8 @@
 {% block title %}Feuille de comptage {{ inv.numero }}{% endblock %}
 {% block titre_document %}Feuille de comptage — {{ inv.typeLibelle }}{% endblock %}
 
+{% block filigrane %}{% if inv.annule %}<div class="filigrane">ANNULÉ</div>{% endif %}{% endblock %}
+
 {% block reference %}
     N° <strong>{{ inv.numero }}</strong><br>
     Date de comptage : <strong>{{ inv.dateInventaire|date('d/m/Y') }}</strong><br>

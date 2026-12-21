@@ -54,7 +54,7 @@
             <td class="label">Date & heure</td>
             <td>
                 <strong>
-                    {{ visite.dateArrivee ? visite.dateArrivee|date('d/m/Y à H:i') : '—' }}
+                    {{ visite.dateArrivee ? visite.dateArrivee|date('d/m/Y à H:i') : 'À fixer' }}
                 </strong>
             </td>
         </tr>
@@ -81,7 +81,7 @@
                 {% elseif visite.statut == 'ANNULE' %}
                     <span class="badge badge-annule">Annulé</span>
                 {% else %}
-                    <span class="badge badge-planifie">{{ visite.statut }}</span>
+                    <span class="badge badge-planifie">{{ visite.statutLibelle }}</span>
                 {% endif %}
             </td>
         </tr>
@@ -89,7 +89,7 @@
 
     {% if visite.responsableDelegue %}
         <div class="highlight">
-            <strong>📤 Délégation :</strong>
+            <strong>Délégation :</strong>
             Ce rendez-vous a été délégué à
             <strong>{{ visite.responsableDelegue.userIdentifier }}</strong>.
             {% if visite.motifDelegation %}

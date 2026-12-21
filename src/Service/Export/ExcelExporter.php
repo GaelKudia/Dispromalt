@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * Feuille = [
  *   'nom'      => 'Journal',                      // onglet (31 car. max)
  *   'titre'    => 'Journal des mouvements',
- *   'colonnes' => [['libelle' => 'Date', 'format' => 'datetime|date|int|text', 'largeur' => 18, 'total' => false], …],
+ *   'colonnes' => [['libelle' => 'Date', 'format' => 'datetime|date|int|montant|text', 'largeur' => 18, 'total' => false], …],
  *   'lignes'   => [[valeur, valeur, …], …],
  *   'note'     => 'texte facultatif sous le tableau',
  * ]
@@ -120,6 +120,9 @@ class ExcelExporter
                 } elseif ($format === 'int' && $v !== null && $v !== '') {
                     $ws->setCellValue($cellule, (int) $v);
                     $ws->getStyle($cellule)->getNumberFormat()->setFormatCode('#,##0;[Red]-#,##0');
+                } elseif ($format === 'montant' && $v !== null && $v !== '') {
+                    $ws->setCellValue($cellule, (float) $v);
+                    $ws->getStyle($cellule)->getNumberFormat()->setFormatCode('#,##0.00;[Red]-#,##0.00');
                 } else {
                     $ws->setCellValueExplicit($cellule, (string) ($v ?? ''), \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
                 }

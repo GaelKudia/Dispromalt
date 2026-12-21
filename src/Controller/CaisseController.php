@@ -10,6 +10,8 @@ use App\Form\MouvementCaisseType;
 use App\Form\VisiteType;
 use App\Repository\MouvementCaisseRepository;
 use App\Repository\VisiteRepository;
+use App\Service\Export\PdfExporter;
+use App\Service\PeriodeRapport;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\ExpressionLanguage\Expression;
@@ -127,8 +129,8 @@ class CaisseController extends AbstractController
         return $this->render('dashboard/caisse/entree.html.twig', [
             'form'   => $form->createView(),
             'soldes' => [
-                'USD' => $mouvementRepo->getSoldeParUtilisateur($user, MouvementCaisse::DEVISE_USD),
-                'CDF' => $mouvementRepo->getSoldeParUtilisateur($user, MouvementCaisse::DEVISE_CDF),
+                'USD' => $mouvementRepo->getSolde(MouvementCaisse::DEVISE_USD),
+                'CDF' => $mouvementRepo->getSolde(MouvementCaisse::DEVISE_CDF),
             ],
         ]);
     }
@@ -169,7 +171,7 @@ class CaisseController extends AbstractController
     }
 
     // ═══════════════════════════════════════════════════════════
-    // ✅ MES MOUVEMENTS (filtrés sur l'utilisateur connecté)
+    // ✅ MOUVEMENTS DE LA CAISSE (une seule caisse, tous les auteurs)
     // URL : /caisse/mouvements
     // ═══════════════════════════════════════════════════════════
     #[Route('/mouvements', name: 'app_caisse_mouvements', methods: ['GET'])]
@@ -178,18 +180,15 @@ class CaisseController extends AbstractController
         Request $request,
         MouvementCaisseRepository $repo
     ): Response {
-        /** @var User $user */
-        $user = $this->getUser();
-
         $dateDebut = $request->query->get('date_debut');
         $dateFin   = $request->query->get('date_fin');
         $devise    = $request->query->get('devise');
         $type      = $request->query->get('type');
 
         $qb = $repo->createQueryBuilder('m')
-            ->where('m.effectuePar = :user')
-            ->setParameter('user', $user)
-            ->orderBy('m.dateMouvement', 'DESC');
+            ->leftJoin('m.effectuePar', 'u')->addSelect('u')
+            ->orderBy('m.dateMouvement', 'DESC')
+            ->addOrderBy('m.id', 'DESC');
 
         if ($dateDebut && $dateFin) {
             $qb->andWhere('m.dateMouvement BETWEEN :start AND :end')
@@ -205,8 +204,8 @@ class CaisseController extends AbstractController
 
         return $this->render('dashboard/caisse/mouvements.html.twig', [
             'mouvements' => $qb->getQuery()->getResult(),
-            'soldeUSD'   => $repo->getSoldeParUtilisateur($user, MouvementCaisse::DEVISE_USD),
-            'soldeCDF'   => $repo->getSoldeParUtilisateur($user, MouvementCaisse::DEVISE_CDF),
+            'soldeUSD'   => $repo->getSolde(MouvementCaisse::DEVISE_USD),
+            'soldeCDF'   => $repo->getSolde(MouvementCaisse::DEVISE_CDF),
             'date_debut' => $dateDebut,
             'date_fin'   => $dateFin,
             'devise'     => $devise,
@@ -273,48 +272,36 @@ class CaisseController extends AbstractController
     #[IsGranted(new Expression(self::ROLES_CAISSE))]
     public function imprimerRapport(
         Request $request,
-        MouvementCaisseRepository $repo
+        MouvementCaisseRepository $repo,
+        PdfExporter $pdf
     ): Response {
-        /** @var User $user */
-        $user = $this->getUser();
+        // Sans dates, tout le journal : exactement ce que montre la page des mouvements.
+        $periode = PeriodeRapport::depuis($request->query, false);
 
-        $dateDebut = $request->query->get('date_debut', (new \DateTime('today'))->format('Y-m-d'));
-        $dateFin   = $request->query->get('date_fin',   (new \DateTime('today'))->format('Y-m-d'));
+        $qb = $repo->createQueryBuilder('m')
+            ->leftJoin('m.effectuePar', 'u')->addSelect('u')
+            ->orderBy('m.dateMouvement', 'ASC')->addOrderBy('m.id', 'ASC');
+        if ($periode->du) {
+            $qb->andWhere('m.dateMouvement >= :du')->setParameter('du', $periode->du->format('Y-m-d'));
+        }
+        if ($periode->au) {
+            $qb->andWhere('m.dateMouvement <= :au')->setParameter('au', $periode->au->format('Y-m-d'));
+        }
 
-        $mouvements = $repo->createQueryBuilder('m')
-            ->where('m.dateMouvement BETWEEN :start AND :end')
-            ->andWhere('m.effectuePar = :user')
-            ->setParameter('start', new \DateTime($dateDebut . ' 00:00:00'))
-            ->setParameter('end',   new \DateTime($dateFin   . ' 23:59:59'))
-            ->setParameter('user',  $user)
-            ->orderBy('m.dateMouvement', 'ASC')
-            ->getQuery()
-            ->getResult();
+        $soldes = [];
+        foreach ([MouvementCaisse::DEVISE_USD, MouvementCaisse::DEVISE_CDF] as $devise) {
+            $avant   = $periode->du ? $repo->getTotaux($devise, null, null, $periode->du) : ['entrees' => 0.0, 'sorties' => 0.0];
+            $mvt     = $repo->getTotaux($devise, $periode->du, $periode->au);
+            $initial = $avant['entrees'] - $avant['sorties'];
+            $soldes[$devise] = $mvt + ['initial' => $initial, 'final' => $initial + $mvt['entrees'] - $mvt['sorties']];
+        }
 
-        $html = $this->renderView('dashboard/caisse/rapport_pdf.html.twig', [
-            'mouvements' => $mouvements,
-            'date_debut' => $dateDebut,
-            'date_fin'   => $dateFin,
-            'soldeUSD'   => $repo->getSoldeParUtilisateur($user, MouvementCaisse::DEVISE_USD),
-            'soldeCDF'   => $repo->getSoldeParUtilisateur($user, MouvementCaisse::DEVISE_CDF),
-        ]);
-
-        $dompdf = new \Dompdf\Dompdf([
-            'isRemoteEnabled' => true,
-            'defaultFont'     => 'Helvetica',
-        ]);
-        $dompdf->loadHtml($html);
-        $dompdf->setPaper('A4', 'landscape');
-        $dompdf->render();
-
-        return new Response(
-            $dompdf->output(),
-            200,
-            [
-                'Content-Type'        => 'application/pdf',
-                'Content-Disposition' => 'attachment; filename="rapport_caisse_' . $dateDebut . '_' . $dateFin . '.pdf"',
-            ]
-        );
+        return $pdf->reponse('pdf/caisse_rapport.html.twig', [
+            'mouvements' => $qb->getQuery()->getResult(),
+            'periode'    => $periode->libelle(),
+            'soldes'     => $soldes,
+            'edite'      => ['par' => $this->getUser()->getUserIdentifier(), 'le' => new \DateTime()],
+        ], 'rapport_caisse_' . $periode->suffixe() . '.pdf', 'Dispromalt — Rapport de caisse ' . $periode->libelle());
     }
 
     // ═══════════════════════════════════════════════════════════

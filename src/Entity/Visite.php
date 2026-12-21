@@ -88,6 +88,19 @@ class Visite
     public function setMotif(string $motif): static { $this->motif = $motif; return $this; }
 
     public function getStatut(): ?string { return $this->statut; }
+    public function getStatutLibelle(): string
+    {
+        return match ($this->statut) {
+            'RESERVE'     => 'Réservé',
+            'A_L_ACCUEIL' => 'À l\'accueil',
+            'VALIDE'      => 'Présent',
+            'TERMINE'     => 'Terminé',
+            'DELEGUE'     => 'Délégué',
+            'CONFIRME'    => 'Confirmé',
+            'ANNULE'      => 'Annulé',
+            default       => (string) $this->statut,
+        };
+    }
     public function setStatut(string $statut): static { $this->statut = $statut; return $this; }
 
     public function getDateArrivee(): ?\DateTimeInterface { return $this->dateArrivee; }

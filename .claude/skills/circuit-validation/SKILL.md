@@ -51,6 +51,13 @@ encore pour les anciennes.
 - Au décaissement (caisse, comptabilité ou direct), l'agent est notifié avec le montant et le
   lieu de retrait (`WorkflowNotifier`).
 
+## Argent : une seule caisse
+
+- Un seul solde, celui de la caisse (`MouvementCaisseRepository::getSolde`), jamais de solde par rôle ou par personne.
+- La **caisse** ne peut pas payer plus que son solde dans la devise du devis ; le devis reste en attente.
+- La **comptabilité** décaisse sans dépendre de personne : le solde ne la bloque pas.
+- Tout décaissement passe par `DashboardController::enregistrerDecaissement()` (verrou, une seule sortie d'argent).
+
 ## Avant de livrer
 
 Adapter et lancer `tests/Integration/Controller/CircuitValidationTest.php`.

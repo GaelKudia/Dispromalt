@@ -207,7 +207,7 @@ class InventaireController extends AbstractController
             sprintf('PV_inventaire_%s.pdf', $inventaire->getNumero()),
             sprintf('Dispromalt — PV d\'inventaire %s%s — édité le %s',
                 $inventaire->getNumero(),
-                $inventaire->isValide() ? '' : ' (PROJET non validé)',
+                $inventaire->isValide() ? '' : ($inventaire->isAnnule() ? ' (ANNULÉ)' : ' (PROJET non validé)'),
                 (new \DateTime())->format('d/m/Y H:i')),
             'landscape'
         );
@@ -245,11 +245,26 @@ class InventaireController extends AbstractController
                     ['libelle' => 'Date comptage', 'format' => 'datetime', 'largeur' => 17],
                 ],
                 'lignes'   => $lignes,
-                'note'     => $inventaire->isValide() ? null : 'PROJET — inventaire non validé, chiffres provisoires.',
+                'note'     => $this->noteInventaire($inventaire),
             ]],
             sprintf('Inventaire_%s.xlsx', $inventaire->getNumero()),
             $this->getUser()?->getUserIdentifier()
         );
+    }
+
+    private function noteInventaire(Inventaire $inv): ?string
+    {
+        $notes = [];
+        if ($inv->isAnnule()) {
+            $notes[] = 'INVENTAIRE ANNULÉ — aucun effet sur le stock.';
+        } elseif (!$inv->isValide()) {
+            $notes[] = 'PROJET — inventaire non validé, chiffres provisoires.';
+        }
+        if ($inv->getNbComptees() < $inv->getNbLignes()) {
+            $notes[] = sprintf('L\'écart porte sur les %d ligne(s) comptée(s) sur %d.', $inv->getNbComptees(), $inv->getNbLignes());
+        }
+
+        return $notes ? implode(' ', $notes) : null;
     }
 
     /** @return array<string, string> */
@@ -261,7 +276,7 @@ class InventaireController extends AbstractController
             'Date de comptage' => $inv->getDateInventaire()->format('d/m/Y'),
             'Statut'           => $inv->isValide()
                 ? 'Validé le ' . $inv->getDateValidation()->format('d/m/Y H:i') . ' par ' . ($inv->getValidePar()?->getUserIdentifier() ?? '—')
-                : ucfirst(strtolower($inv->getStatut())),
+                : ($inv->isAnnule() ? 'Annulé — aucun effet sur le stock' : 'Projet en cours de comptage'),
             'Ouvert par'       => ($inv->getCreePar()?->getUserIdentifier() ?? '—') . ' le ' . $inv->getCreatedAt()->format('d/m/Y H:i'),
             'Édité par'        => ($this->getUser()?->getUserIdentifier() ?? '—') . ' le ' . (new \DateTime())->format('d/m/Y H:i'),
         ];

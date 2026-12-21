@@ -1,5 +1,5 @@
 {#
-  Notifications : une seule cloche par page + bouton d'activation Web Push.
+  Notifications : une seule cloche par page + abonnement Web Push (push.js).
   À inclure juste avant </body> de chaque page connectée :
 
       {% include '_notifications.html.twig' %}
@@ -9,7 +9,6 @@
       du haut. Dans ce cas, mettre dans le menu de cette cloche :
           {% include '_notifications_section.html.twig' %}
       et sur son compteur l'attribut data-notif-badge data-base="<alertes déjà comptées>".
-    - push_button (défaut true) : false si la page a son propre interrupteur Web Push.
 #}
 {% if app.user %}
 {% set floating_bell = floating_bell ?? true %}
@@ -158,10 +157,5 @@
 
 <script src="{{ asset_v('js/notifications.js') }}" defer></script>
 
-{% if push_button ?? true %}
-{# Bouton d'accroche de push.js ; l'invitation visible est la carte de base.html.twig #}
-<button id="enable-notifications" type="button" hidden>Activer les notifications</button>
-
 <script src="{{ asset_v('js/push.js') }}"></script>
-{% endif %}
 {% endif %}

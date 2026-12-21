@@ -20,6 +20,8 @@
         const texte = carte && carte.querySelector('[data-pg-invitation-texte]');
         const boutonActiver = carte && carte.querySelector('.pg-invitation-actions [data-pg-activer]');
         const lignesOff = document.querySelectorAll('[data-pg-notif-off]');
+        const lignesOn = document.querySelectorAll('[data-pg-notif-on]');
+        const boutonsActiver = document.querySelectorAll('[data-pg-activer]');
         const lignesInstaller = document.querySelectorAll('[data-pg-installer]');
 
         function reportee() {
@@ -43,8 +45,17 @@
             window.setTimeout(function () { carte.hidden = true; }, 250);
         }
 
+        // Bouton grisé pendant l'activation : le clic est pris en compte et ne peut pas être doublé
+        function occuper(oui) {
+            boutonsActiver.forEach(function (b) {
+                b.disabled = oui;
+                b.textContent = oui ? 'Activation…' : 'Activer';
+            });
+        }
+
         function appliquer(etat) {
             const off = etat !== 'actives';
+            lignesOn.forEach(function (l) { l.hidden = off; });
             document.body.classList.toggle('pg-notif-off', off && etat !== 'impossible');
             lignesOff.forEach(function (l) {
                 l.hidden = !off || etat === 'impossible';
@@ -64,7 +75,7 @@
             } else if (etat === 'iphone') {
                 montrerCarte('Sur iPhone, installez d\'abord Dispromalt : touchez Partager, puis « Sur l\'écran d\'accueil ». Ouvrez-la depuis cette icône et activez les notifications.', null);
             } else if (etat === 'inactives') {
-                montrerCarte('Une notification s\'affiche sur votre téléphone ou votre ordinateur, comme un message.', 'Activer');
+                montrerCarte('Une notification s\'affiche sur votre téléphone ou votre ordinateur, comme un message. Quand le navigateur le demande, choisissez « Autoriser ».', 'Activer');
             }
         }
 
@@ -81,15 +92,11 @@
             }
         }
 
-        function activer() {
-            if (window.DispromaltPush) return window.DispromaltPush.activer();
-            // Espace membre : il a son propre interrupteur dans la cloche
-            const interrupteur = document.getElementById('pushToggleBtn');
-            if (interrupteur && !interrupteur.disabled) interrupteur.click();
-        }
-
-        document.querySelectorAll('[data-pg-activer]').forEach(function (b) {
-            b.addEventListener('click', function (e) { e.stopPropagation(); activer(); });
+        boutonsActiver.forEach(function (b) {
+            b.addEventListener('click', function (e) { e.stopPropagation(); window.DispromaltPush.activer(); });
+        });
+        document.querySelectorAll('[data-pg-desactiver]').forEach(function (b) {
+            b.addEventListener('click', function (e) { e.stopPropagation(); window.DispromaltPush.desactiver(); });
         });
         if (carte) {
             carte.querySelector('[data-pg-plus-tard]').addEventListener('click', function () {
@@ -98,6 +105,13 @@
             });
         }
         document.addEventListener('dispromalt:push', function (e) {
+            occuper(e.detail.etat === 'en-cours');
+            if (e.detail.etat === 'en-cours') return;
+            if (e.detail.etat === 'attente') {
+                localStorage.removeItem(CLE_REPORT);
+                montrerCarte('Le navigateur attend votre réponse : choisissez « Autoriser » en haut de la page, ou touchez la cloche ou le cadenas près de l\'adresse.', 'Réessayer');
+                return;
+            }
             if (e.detail.etat === 'erreur') {
                 localStorage.removeItem(CLE_REPORT);
                 montrerCarte('L\'activation n\'a pas abouti : ' + e.detail.message + '. Réessayez dans un instant.', 'Réessayer');

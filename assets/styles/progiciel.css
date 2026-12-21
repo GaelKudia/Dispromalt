@@ -254,7 +254,7 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { font-family: var(--pg-pol
 
 /* ── Impression : ni cadre ni menu ─────────────────────────────────────── */
 @media print {
-    .pg-menu, .pg-barre, .pg-voile { display: none !important; }
+    .pg-menu, .pg-barre, .pg-voile, .pg-invitation, .modal, .modal-backdrop { display: none !important; }
     .pg-cadre { margin-left: 0 !important; }
     .pg-contenu { padding: 0; max-width: none; }
     body { background: #FFFFFF; }
@@ -464,7 +464,8 @@ body[class*="pg-module-"] .pg-barre { border-top: 3px solid var(--pg-module); }
     border-radius: 8px; background: #FDF0E3; color: #7A3E07; font-size: .8125rem;
 }
 .pg-notif-reglage span { flex: 1; }
-.pg-notif-reglage[data-pg-installer] { background: var(--pg-surface-2); color: var(--pg-texte); }
+.pg-notif-reglage[hidden] { display: none; }
+.pg-notif-reglage[data-pg-notif-on], .pg-notif-reglage[data-pg-installer] { background: var(--pg-surface-2); color: var(--pg-texte); }
 
 @media (prefers-reduced-motion: reduce) {
     .pg-invitation { transition: none; transform: none; }

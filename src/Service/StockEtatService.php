@@ -115,10 +115,13 @@ class StockEtatService
     /**
      * Fiche de stock d'une période.
      *
+     * $avecSansVariante : ajoute une ligne (attribut null) par article ayant des mouvements saisis sans
+     * variante, pour que les totaux de la fiche soient ceux du journal.
+     *
      * @param ArticleAttribut[] $attributs
-     * @return array<int, array{article: \App\Entity\Article, attribut: ArticleAttribut, stockInitial: int, entrees: int, sorties: int, ajustements: int, stockFinal: int, soldeJournal: int, ecartJournal: int}>
+     * @return array<int, array{article: \App\Entity\Article, attribut: ?ArticleAttribut, physique: int, stockInitial: int, entrees: int, sorties: int, ajustements: int, stockFinal: int, soldeJournal: int, ecartJournal: int}>
      */
-    public function ficheStock(array $attributs, \DateTimeInterface $debut, \DateTimeInterface $fin): array
+    public function ficheStock(array $attributs, \DateTimeInterface $debut, \DateTimeInterface $fin, bool $avecSansVariante = false): array
     {
         $attributs = array_values(array_filter($attributs, fn ($a) => $a instanceof ArticleAttribut && $a->getId()));
         if ($attributs === []) {
@@ -147,6 +150,7 @@ class StockEtatService
             $fiche[] = [
                 'article'      => $attr->getArticle(),
                 'attribut'     => $attr,
+                'physique'     => $physique,
                 'stockInitial' => $stockInitial,
                 'entrees'      => $mvt['entrees'],
                 'sorties'      => $mvt['sorties'],
@@ -156,7 +160,47 @@ class StockEtatService
                 'ecartJournal' => $physique - $soldeJournal,
             ];
         }
-        return $fiche;
+
+        return $avecSansVariante ? array_merge($fiche, $this->lignesSansVariante($attributs, $debut, $fin)) : $fiche;
+    }
+
+    /**
+     * @param ArticleAttribut[] $attributs variantes affichées : seuls leurs articles sont examinés
+     * @return array<int, array<string, mixed>>
+     */
+    private function lignesSansVariante(array $attributs, \DateTimeInterface $debut, \DateTimeInterface $fin): array
+    {
+        $articles = [];
+        foreach ($attributs as $a) {
+            $articles[(int) $a->getArticle()->getId()] = $a->getArticle();
+        }
+
+        $ouverture = $this->dateOuverture();
+        $avant     = $this->sommes($ouverture, $debut, null, null, $articles);
+        $periode   = $fin >= $debut ? $this->sommes($debut, null, $fin, null, $articles) : [];
+        $total     = $this->sommes($ouverture, null, null, null, $articles);
+        $zero      = ['entrees' => 0, 'sorties' => 0, 'ajustements' => 0];
+
+        $lignes = [];
+        foreach (array_intersect_key($articles, $total) as $id => $article) {
+            $mvt          = $periode[$id] ?? $zero;
+            $stockInitial = $this->net($avant[$id] ?? $zero);
+            $solde        = $this->net($total[$id]);
+            if (!isset($periode[$id]) && $stockInitial === 0 && $solde === 0) {
+                continue;
+            }
+            $lignes[] = $mvt + [
+                'article'      => $article,
+                'attribut'     => null,
+                'physique'     => 0, // tout le stock de l'article est porté par ses variantes
+                'stockInitial' => $stockInitial,
+                'stockFinal'   => $stockInitial + $this->net($mvt),
+                'soldeJournal' => $solde,
+                'ecartJournal' => -$solde,
+            ];
+        }
+
+        return $lignes;
     }
 
     /**
@@ -288,29 +332,32 @@ class StockEtatService
      * $depuis : >= ; $avant : < ; $jusqua : <=
      *
      * @param ArticleAttribut[]|null $attributs
+     * @param array<int, \App\Entity\Article>|null $sansVariante si fourni : mouvements sans variante de ces articles, par article
      * @return array<int, array{entrees: int, sorties: int, ajustements: int}>
      */
     private function sommes(
         ?\DateTimeInterface $depuis,
         ?\DateTimeInterface $avant,
         ?\DateTimeInterface $jusqua,
-        ?array $attributs
+        ?array $attributs,
+        ?array $sansVariante = null
     ): array {
+        $cle = $sansVariante === null ? 'm.attribut' : 'm.article';
         $qb = $this->em->createQueryBuilder()
             ->select(
-                'IDENTITY(m.attribut) AS attrId',
+                'IDENTITY(' . $cle . ') AS attrId',
                 'SUM(CASE WHEN m.type = :e THEN m.quantite ELSE 0 END) AS sumE',
                 'SUM(CASE WHEN m.type = :s THEN m.quantite ELSE 0 END) AS sumS',
                 'SUM(CASE WHEN m.type = :a THEN m.quantiteApres - m.quantiteAvant ELSE 0 END) AS sumA'
             )
             ->from(MouvementStock::class, 'm')
-            ->where('m.attribut IS NOT NULL')
+            ->where($sansVariante === null ? 'm.attribut IS NOT NULL' : 'm.attribut IS NULL')
             ->andWhere('m.type != :o')
             ->setParameter('e', MouvementStock::TYPE_ENTREE)
             ->setParameter('s', MouvementStock::TYPE_SORTIE)
             ->setParameter('a', MouvementStock::TYPE_AJUSTEMENT)
             ->setParameter('o', MouvementStock::TYPE_OUVERTURE)
-            ->groupBy('m.attribut');
+            ->groupBy($cle);
 
         if ($depuis !== null) {
             $qb->andWhere('m.dateMouvement >= :depuis')->setParameter('depuis', $depuis);
@@ -320,6 +367,9 @@ class StockEtatService
         }
         if ($jusqua !== null) {
             $qb->andWhere('m.dateMouvement <= :jusqua')->setParameter('jusqua', $jusqua);
+        }
+        if ($sansVariante !== null) {
+            $qb->andWhere('m.article IN (:articles)')->setParameter('articles', array_keys($sansVariante));
         }
         if ($attributs !== null) {
             $qb->andWhere('m.attribut IN (:attrs)')->setParameter('attrs', $attributs);

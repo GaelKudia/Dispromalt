@@ -172,7 +172,7 @@ class StockRapportController extends AbstractController
         if ($f['article']) {
             $qb->andWhere('a.nom LIKE :art')->setParameter('art', '%' . addcslashes($f['article'], '%_') . '%');
         }
-        $fiche = $this->etat->ficheStock($qb->getQuery()->getResult(), $f['debut'], $f['fin']);
+        $fiche = $this->etat->ficheStock($qb->getQuery()->getResult(), $f['debut'], $f['fin'], true);
 
         $totauxFiche = ['stockInitial' => 0, 'entrees' => 0, 'sorties' => 0, 'ajustements' => 0, 'stockFinal' => 0, 'ecarts' => 0];
         foreach ($fiche as $l) {
@@ -305,9 +305,9 @@ class StockRapportController extends AbstractController
             $lignes = [];
             foreach ($d['fiche'] as $l) {
                 $lignes[] = [
-                    $l['article']->getCategory()?->getNom() ?? '—', $l['article']->getNom(), $l['attribut']->getValeur(),
+                    $l['article']->getCategory()?->getNom() ?? '—', $l['article']->getNom(), $l['attribut']?->getValeur() ?? 'Sans variante précisée',
                     $l['stockInitial'], $l['entrees'], $l['sorties'], $l['ajustements'], $l['stockFinal'],
-                    (int) ($l['attribut']->getQuantite() ?? 0), $l['ecartJournal'],
+                    $l['physique'], $l['ecartJournal'],
                 ];
             }
             $feuilles[] = [

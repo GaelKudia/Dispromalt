@@ -24,23 +24,6 @@
         return navigator.serviceWorker.register('/service-worker.js');
     }
 
-    // Met à jour le bouton de manière sécurisée (sans innerHTML)
-    function updateButton(btn, iconClass, textContent) {
-        // 1. On vide le bouton proprement
-        btn.textContent = '';
-        
-        // 2. On crée l'icône
-        const icon = document.createElement('i');
-        icon.className = iconClass;
-        
-        // 3. On crée le texte
-        const text = document.createTextNode(' ' + textContent);
-        
-        // 4. On assemble le tout
-        btn.appendChild(icon);
-        btn.appendChild(text);
-    }
-
     async function fetchPublicKey() {
         const resp = await fetch('/api/push/public-key', {
             credentials: 'same-origin',
@@ -56,10 +39,11 @@
         return publicKey;
     }
 
-    async function subscriptionMatchesServerKey(subscription) {
+    // Faux si l'abonnement a été créé avec une autre clé VAPID que celle du serveur.
+    function memeCle(subscription, publicKey) {
         const current = subscription.options && subscription.options.applicationServerKey;
         if (!current) return true; // navigateur qui n'expose pas la clé : on ne peut pas comparer
-        const expected = urlBase64ToUint8Array(await fetchPublicKey());
+        const expected = urlBase64ToUint8Array(publicKey);
         const actual = new Uint8Array(current);
         return actual.length === expected.length && actual.every((v, i) => v === expected[i]);
     }
@@ -81,97 +65,110 @@
         }
     }
 
-    // Fonction principale déclenchée au clic sur le bouton
-    // silent = true : réabonnement automatique (pas d'alerte en cas de succès)
-    // État annoncé à la page (carte d'invitation, point sur la cloche)
+    // État annoncé à la page (carte d'invitation, lignes de la cloche) :
+    // en-cours, attente, actives, inactives, bloquees, desactivees, erreur
     function annoncer(etat, message) {
         document.dispatchEvent(new CustomEvent('dispromalt:push', { detail: { etat, message } }));
     }
 
-    async function subscribeUser(btn, silent = false) {
+    // Au-delà, on rend la main à l'utilisateur au lieu de le laisser devant un bouton muet.
+    const DELAI_MS = 20000;
+    let tentative = 0; // seule la dernière tentative peut annoncer un échec
+
+    async function abonner() {
+        const registration = await registerServiceWorker();
+        await navigator.serviceWorker.ready;
+        const publicKey = await fetchPublicKey();
+
+        let subscription = await registration.pushManager.getSubscription();
+        // Un abonnement lié à une ancienne clé empêche d'en créer un nouveau.
+        if (subscription && !memeCle(subscription, publicKey)) {
+            await subscription.unsubscribe();
+            subscription = null;
+        }
+        if (!subscription) {
+            subscription = await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(publicKey),
+            });
+        }
+        await sendSubscription(subscription);
+    }
+
+    // silent = true : réabonnement automatique (aucun message en cas d'échec)
+    async function subscribeUser(silent = false) {
+        const numero = ++tentative;
+        let minuteur = null;
         try {
-            // 1. Demander la permission
+            if (!silent) annoncer('en-cours');
+
+            // La fenêtre du navigateur peut rester sans réponse, ou être masquée par lui.
+            if (Notification.permission === 'default') {
+                minuteur = window.setTimeout(() => {
+                    if (numero === tentative) annoncer('attente');
+                }, DELAI_MS);
+            }
             const permission = await Notification.requestPermission();
+            window.clearTimeout(minuteur);
             if (permission !== 'granted') {
                 annoncer(permission === 'denied' ? 'bloquees' : 'inactives');
                 return;
             }
 
-            // 2. Enregistrer le Service Worker
-            const registration = await registerServiceWorker();
-            await navigator.serviceWorker.ready;
-
-            // 3. Vérifier si déjà abonné
-            let subscription = await registration.pushManager.getSubscription();
-
-            // 4. Récupérer la clé publique VAPID depuis l'API Symfony
-            const publicKey = await fetchPublicKey();
-
-            // 5. S'abonner si pas déjà fait
-            if (!subscription) {
-                subscription = await registration.pushManager.subscribe({
-                    userVisibleOnly: true,
-                    applicationServerKey: urlBase64ToUint8Array(publicKey),
-                });
-            }
-
-            // 6. Envoyer l'abonnement au serveur Symfony
-            await sendSubscription(subscription);
-
-            // 7. Succès : le bouton disparaît, la page est prévenue
-            if (btn) btn.style.display = 'none';
-            annoncer('actives');
-
+            // Un succès tardif, après le délai, est quand même annoncé.
+            const abonnement = abonner().then(() => annoncer('actives'));
+            await Promise.race([abonnement, new Promise((_, rejeter) => {
+                minuteur = window.setTimeout(
+                    () => rejeter(new Error('le service de notifications ne répond pas')), DELAI_MS);
+            })]);
         } catch (err) {
             console.error('Erreur push :', err);
-            if (silent) return;
-            annoncer('erreur', err.message);
+            if (!silent && numero === tentative) annoncer('erreur', err.message);
+        } finally {
+            window.clearTimeout(minuteur);
         }
     }
 
-    // Au chargement de la page, on vérifie l'état actuel
-    document.addEventListener('DOMContentLoaded', async () => {
-        const btn = document.getElementById('enable-notifications');
-        if (!btn) return;
-        // La carte d'invitation et le menu de la cloche passent par ici
-        window.DispromaltPush = { activer: () => subscribeUser(btn) };
-
-        // Vérifier le support navigateur
-        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-            btn.disabled = true;
-            // ✅ CORRECTION SÉCURITÉ XSS ICI (utilisation de notre fonction sécurisée)
-            updateButton(btn, 'fas fa-ban', 'Non supporté');
-            btn.title = 'Votre navigateur ne supporte pas les notifications push';
-            return;
-        }
-
-        // Vérifier si le navigateur est déjà abonné, et si cet abonnement est encore valable
+    async function unsubscribeUser() {
         try {
             const registration = await navigator.serviceWorker.getRegistration('/');
+            const subscription = registration && await registration.pushManager.getSubscription();
+            if (subscription) {
+                await fetch('/api/push/unsubscribe', {
+                    method: 'DELETE',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({ endpoint: subscription.endpoint }),
+                }).catch((e) => console.warn('Désabonnement côté serveur :', e));
+                await subscription.unsubscribe();
+            }
+            annoncer('desactivees');
+        } catch (err) {
+            console.error('Erreur push :', err);
+            annoncer('actives');
+        }
+    }
 
-            if (registration && Notification.permission === 'granted') {
-                const sub = await registration.pushManager.getSubscription();
-                if (sub) {
-                    if (await subscriptionMatchesServerKey(sub)) {
-                        // Abonnement valable : on le (ré)associe à l'utilisateur connecté
-                        // (poste partagé, base réinitialisée…) puis on cache le bouton.
-                        await sendSubscription(sub);
-                        btn.style.display = 'none';
-                        annoncer('actives');
-                        return;
-                    }
-                    // La clé VAPID du serveur a changé : l'ancien abonnement ne peut plus
-                    // recevoir de messages. On le supprime puis on se réabonne en silence.
-                    await sub.unsubscribe();
-                    await subscribeUser(btn, true);
-                    return;
-                }
+    // La carte d'invitation et le menu de la cloche passent par ici
+    window.DispromaltPush = { activer: () => subscribeUser(), desactiver: unsubscribeUser };
+
+    // Au chargement : l'abonnement de cet appareil est-il encore valable ?
+    document.addEventListener('DOMContentLoaded', async () => {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+        try {
+            const registration = await navigator.serviceWorker.getRegistration('/');
+            if (!registration || Notification.permission !== 'granted') return;
+            const sub = await registration.pushManager.getSubscription();
+            if (!sub) return;
+            if (memeCle(sub, await fetchPublicKey())) {
+                // (Ré)associe l'abonnement à l'utilisateur connecté (poste partagé, base réinitialisée…)
+                await sendSubscription(sub);
+                annoncer('actives');
+            } else {
+                await subscribeUser(true);
             }
         } catch (e) {
             console.warn('Erreur lors de la vérification de l\'abonnement :', e);
         }
-
-        // Si on arrive ici, l'utilisateur n'est pas encore abonné, on attache l'événement clic
-        btn.addEventListener('click', () => subscribeUser(btn));
     });
 })();

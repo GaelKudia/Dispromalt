@@ -12,6 +12,7 @@ use App\Entity\User;
 use App\Entity\Service;
 
 use App\Entity\MouvementCaisse;
+use App\Exception\SoldeInsuffisantException;
 use App\Repository\MouvementCaisseRepository;
 use App\Form\MouvementCaisseType;
 
@@ -1025,8 +1026,6 @@ class DashboardController extends AbstractController
                 return $this->redirectToRoute('app_dashboard');
             }
 
-            $soldeUSD   = $mouvementRepo->getSolde(MouvementCaisse::DEVISE_USD);
-            $soldeCDF   = $mouvementRepo->getSolde(MouvementCaisse::DEVISE_CDF);
             $mouvements = $mouvementRepo->findAllOrdered();
 
             // ── Devis ───────────────────────────────────────────────
@@ -1068,6 +1067,13 @@ class DashboardController extends AbstractController
                 if ($statut === Devis::STATUT_ATTENTE_DECAISSEMENT) $devisPretsADecaisser[] = $d;
                 if ($statut === Devis::STATUT_ATTENTE_CAISSE)       $devisEnAttenteCaisse[] = $d;
             }
+            // Ce que la comptabilité doit traiter passe en tête, les plus anciens d'abord :
+            // rangé par numéro, un vieux devis à aiguiller se perdait en bas de la liste.
+            $devisA_Aiguiller     = array_reverse($devisA_Aiguiller);
+            $devisPretsADecaisser = array_reverse($devisPretsADecaisser);
+            $aTraiter   = array_merge($devisA_Aiguiller, $devisPretsADecaisser);
+            $devisListe = array_merge($aTraiter, array_filter($devisListe, static fn (Devis $d) => !in_array($d, $aTraiter, true)));
+
             foreach ($devisHistorique as $d) {
                 if ($d->getStatut() === Devis::STATUT_DECAISSE && $d->getDecaissePar() === $currentUser) {
                     $mesDecaissements[] = $d;
@@ -1078,11 +1084,7 @@ class DashboardController extends AbstractController
                 ->leftJoin('d.user', 'u')->addSelect('u')
                 ->leftJoin('d.decaissePar', 'dp')->addSelect('dp')
                 ->where('d.statut = :statut')
-                ->andWhere('dp.roles LIKE :roleCompta OR dp.roles LIKE :roleChef OR dp.roles LIKE :roleAdjoint')
                 ->setParameter('statut', Devis::STATUT_DECAISSE)
-                ->setParameter('roleCompta',  '%ROLE_COMPTA%')
-                ->setParameter('roleChef',    '%ROLE_CHEF_COMPTA%')
-                ->setParameter('roleAdjoint', '%ROLE_ADJOINT_CHEF_COMPTA%')
                 ->orderBy('d.dateDecaissement', 'DESC')
                 ->getQuery()
                 ->getResult();
@@ -1128,7 +1130,7 @@ class DashboardController extends AbstractController
             $finFicheDT   = new \DateTime($ficheFin   . ' 23:59:59');
 
             // Fiche calculée depuis le stock initial (inventaire d'ouverture) : S.I + E − S ± Aj = S.F
-            $ficheStock = $stockEtat->ficheStock($attributs, $debutFicheDT, $finFicheDT);
+            $ficheStock = $stockEtat->ficheStock($attributs, $debutFicheDT, $finFicheDT, true);
 
             return $this->render('dashboard/compta.html.twig', [
                 'demandes' => $demandeRepository->createQueryBuilder('d')
@@ -1145,7 +1147,8 @@ class DashboardController extends AbstractController
                 'totalTousDecaissementsCDF' => $totalTousDecaissementsCDF,
                 'devisA_Aiguiller'          => $devisA_Aiguiller,
                 'devisPretsADecaisser'      => $devisPretsADecaisser,
-                'devisEnAttenteCaisse'      => $devisEnAttenteCaisse,
+                'bonsCaisse'                => $devisRepository->bonsDeCaisse(),
+                'nbBonsCaisseAttente'       => count($devisEnAttenteCaisse),
                 'totalDevisUSD'             => $totalDevisUSD,
                 'totalDevisCDF'             => $totalDevisCDF,
                 'userRole'                  => $roleLabel,
@@ -1163,8 +1166,6 @@ class DashboardController extends AbstractController
                 'nbAlertesStock'            => $nbAlertesStock,
                 'formEntree'                => $formEntree->createView(),
                 'mouvements'                => $mouvements,
-                'soldeUSD'                  => $soldeUSD,
-                'soldeCDF'                  => $soldeCDF,
                 'estSiteDistant'            => $estSiteDistant,
                 'devisEnRetard'             => $devisEnRetard,
                 'nbDevisEnRetard'           => $nbDevisEnRetard,
@@ -1193,7 +1194,7 @@ class DashboardController extends AbstractController
             $finFicheDT   = new \DateTime($ficheFin   . ' 23:59:59');
 
             // Fiche calculée depuis le stock initial (inventaire d'ouverture) : S.I + E − S ± Aj = S.F
-            $ficheStock = $stockEtat->ficheStock($attributs, $debutFicheDT, $finFicheDT);
+            $ficheStock = $stockEtat->ficheStock($attributs, $debutFicheDT, $finFicheDT, true);
 
             return $this->render('dashboard/stock.html.twig', [
                 'demandes'            => $demandes,
@@ -1223,29 +1224,19 @@ class DashboardController extends AbstractController
         if ($this->isGranted('ROLE_DG')) {
             $mouvementsCaisse = $em->getRepository(MouvementCaisse::class)->createQueryBuilder('m')
                 ->leftJoin('m.effectuePar', 'u')->addSelect('u')
-                ->where('u.roles LIKE :caissier')
-                ->setParameter('caissier', '%ROLE_CAISSIER%')
                 ->orderBy('m.dateMouvement', 'DESC')
+                ->addOrderBy('m.id', 'DESC')
                 ->setMaxResults(50)
                 ->getQuery()->getResult();
 
             $mouvementsCaisseData = [];
-            $totalEntreesCaisseUSD = 0;
-            $totalSortiesCaisseUSD = 0;
-            $totalEntreesCaisseCDF = 0;
-            $totalSortiesCaisseCDF = 0;
+            // Totaux de toute la caisse, et non des seuls 50 derniers mouvements affichés
+            $totauxUSD = $mouvementRepo->getTotaux(MouvementCaisse::DEVISE_USD);
+            $totauxCDF = $mouvementRepo->getTotaux(MouvementCaisse::DEVISE_CDF);
 
             foreach ($mouvementsCaisse as $m) {
                 $isEntree = $m->getType() === MouvementCaisse::TYPE_ENTREE;
                 $montant  = (float) $m->getMontant();
-
-                if ($m->getDevise() === MouvementCaisse::DEVISE_USD) {
-                    if ($isEntree) $totalEntreesCaisseUSD += $montant;
-                    else           $totalSortiesCaisseUSD += $montant;
-                } else {
-                    if ($isEntree) $totalEntreesCaisseCDF += $montant;
-                    else           $totalSortiesCaisseCDF += $montant;
-                }
 
                 $mouvementsCaisseData[] = [
                     'date'        => $m->getDateMouvement(),
@@ -1346,9 +1337,6 @@ class DashboardController extends AbstractController
                 $categoriesQuantites[] = $data['quantite'];
             }
 
-            $soldeCaisseUSD = $mouvementRepo->getSolde(MouvementCaisse::DEVISE_USD);
-            $soldeCaisseCDF = $mouvementRepo->getSolde(MouvementCaisse::DEVISE_CDF);
-
             $estVraimentPDG = method_exists($currentUser, 'isPDG') && $currentUser->isPDG() === true;
 
             $vars = [
@@ -1363,8 +1351,8 @@ class DashboardController extends AbstractController
                 'date_fin'             => $dateFinFiltre,
                 'articlesEnAlerte'     => $articlesEnAlerte,
                 'nbAlertesStock'       => $nbAlertesStock,
-                'soldeCaisseUSD'       => $soldeCaisseUSD,
-                'soldeCaisseCDF'       => $soldeCaisseCDF,
+                'soldeCaisseUSD'       => $totauxUSD['entrees'] - $totauxUSD['sorties'],
+                'soldeCaisseCDF'       => $totauxCDF['entrees'] - $totauxCDF['sorties'],
                 'articlesDG'           => $articlesDG,
                 'totalQuantiteStock'   => $totalQuantiteStock,
                 'articlesParCategorie' => $articlesParCategorie,
@@ -1372,15 +1360,13 @@ class DashboardController extends AbstractController
                 'categoriesLabels'     => $categoriesLabels,
                 'categoriesQuantites'  => $categoriesQuantites,
                 'estSiteDistant'       => $estSiteDistant,
-                'soldeUSD'             => $soldeCaisseUSD,
-                'soldeCDF'             => $soldeCaisseCDF,
                 'totalDevisUSD'        => $totalDevisUSD_DG,
                 'totalDevisCDF'        => $totalDevisCDF_DG,
                 'mouvementsCaisseData' => $mouvementsCaisseData,
-                'totalEntreesCaisseUSD' => $totalEntreesCaisseUSD,
-                'totalSortiesCaisseUSD' => $totalSortiesCaisseUSD,
-                'totalEntreesCaisseCDF' => $totalEntreesCaisseCDF,
-                'totalSortiesCaisseCDF' => $totalSortiesCaisseCDF,
+                'totalEntreesCaisseUSD' => $totauxUSD['entrees'],
+                'totalSortiesCaisseUSD' => $totauxUSD['sorties'],
+                'totalEntreesCaisseCDF' => $totauxCDF['entrees'],
+                'totalSortiesCaisseCDF' => $totauxCDF['sorties'],
                 'devisEnRetard'        => $devisEnRetard,
                 'nbDevisEnRetard'      => $nbDevisEnRetard,
                 'visiteursDuJour'      => $em->getRepository(Visite::class)->compterRecus(FiltreVisiteurs::aujourdhui()),
@@ -1597,76 +1583,9 @@ class DashboardController extends AbstractController
         return $this->redirectToRoute('app_dashboard');
     }
 
-    #[Route('/rapport/pdf', name: 'app_rapport_pdf')]
-    public function rapportPdf(Request $request, DemandeRepository $demandeRepository): Response
-    {
-        $dateDebut = $request->query->get('date_debut', (new \DateTime('today'))->format('Y-m-d'));
-        $dateFin   = $request->query->get('date_fin',   (new \DateTime('today'))->format('Y-m-d'));
-
-        $rapportGlobal = $demandeRepository->createQueryBuilder('d')
-            ->where('d.createdAt BETWEEN :start AND :end')
-            ->setParameter('start', new \DateTime($dateDebut . ' 00:00:00'))
-            ->setParameter('end',   new \DateTime($dateFin   . ' 23:59:59'))
-            ->orderBy('d.createdAt', 'DESC')
-            ->getQuery()->getResult();
-
-        $html = $this->renderView('dashboard/rapport_pdf.html.twig', [
-            'rapportGlobal' => $rapportGlobal,
-            'date_debut'    => $dateDebut,
-            'date_fin'      => $dateFin,
-        ]);
-
-        $dompdf = new \Dompdf\Dompdf(['isRemoteEnabled' => true, 'defaultFont' => 'Helvetica']);
-        $dompdf->loadHtml($html);
-        $dompdf->setPaper('A4', 'landscape');
-        $dompdf->render();
-
-        return new Response($dompdf->output(), 200, [
-            'Content-Type'        => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="rapport_' . $dateDebut . '_' . $dateFin . '.pdf"',
-        ]);
-    }
-
-    #[Route('/rapport/excel', name: 'app_rapport_excel')]
-    public function rapportExcel(Request $request, DemandeRepository $demandeRepository): Response
-    {
-        $dateDebut = $request->query->get('date_debut', (new \DateTime('today'))->format('Y-m-d'));
-        $dateFin   = $request->query->get('date_fin',   (new \DateTime('today'))->format('Y-m-d'));
-
-        $rapportGlobal = $demandeRepository->createQueryBuilder('d')
-            ->where('d.createdAt BETWEEN :start AND :end')
-            ->setParameter('start', new \DateTime($dateDebut . ' 00:00:00'))
-            ->setParameter('end',   new \DateTime($dateFin   . ' 23:59:59'))
-            ->orderBy('d.createdAt', 'DESC')
-            ->getQuery()->getResult();
-
-        $handle = fopen('php://temp', 'r+');
-        fwrite($handle, "\xEF\xBB\xBF");
-        fputcsv($handle, ['ID', 'Date', 'Département', 'Matériel', 'Quantité', 'Statut', 'Destination'], ';');
-        foreach ($rapportGlobal as $d) {
-            fputcsv($handle, [
-                $d->getId(),
-                $d->getCreatedAt() ? $d->getCreatedAt()->format('d/m/Y H:i') : '',
-                $d->getDepartement(),
-                $d->getMateriel(),
-                $d->getQuantite() ?? 1,
-                $d->getStatut(),
-                $d->getDestination() ?? '—',
-            ], ';');
-        }
-        rewind($handle);
-        $csvContent = stream_get_contents($handle);
-        fclose($handle);
-
-        return new Response($csvContent, 200, [
-            'Content-Type'        => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="rapport_' . $dateDebut . '_' . $dateFin . '.csv"',
-        ]);
-    }
-
     #[Route('/dashboard/compta/devis/aiguiller/{id}', name: 'app_devis_aiguiller', methods: ['POST'])]
     #[IsGranted('ROLE_COMPTA')]
-    public function aiguillerDevis(Request $request, Devis $devis, EntityManagerInterface $em, MouvementCaisseRepository $mouvementRepo): Response
+    public function aiguillerDevis(Request $request, Devis $devis, EntityManagerInterface $em): Response
     {
         if ($devis->getStatut() !== Devis::STATUT_ATTENTE_COMPTA) {
             $this->addFlash('danger', '❌ Ce devis n\'est pas prêt à être aiguillé.');
@@ -1685,32 +1604,10 @@ class DashboardController extends AbstractController
                 $this->addFlash('success', '📤 Bon de demande transmis à la Caisse.');
                 break;
             case 'decaisser_direct':
-                $devise  = $devis->getDevise();
-                $montant = (float) $devis->getMontant();
-
-                // Décaissement autorisé sans contrainte de solde (les sources d'entrée ne bloquent plus).
-
-                $mouvement = new MouvementCaisse();
-                $mouvement->setType(MouvementCaisse::TYPE_SORTIE);
-                $mouvement->setMontant((string) $montant);
-                $mouvement->setDevise($devise);
-                $mouvement->setProvenance('Décaissement direct compta — devis #' . $devis->getId());
-                $mouvement->setCategorie('DEVIS');
-                $mouvement->setDevis($devis);
-                $mouvement->setEffectuePar($this->getUser());
-                $mouvement->setDateMouvement(new \DateTime());
-                $em->persist($mouvement);
-
-                $devis->setStatut(Devis::STATUT_DECAISSE);
-                $devis->setDecaissePar($this->getUser());
-                $devis->setDateDecaissementPar(new \DateTime());
-                $devis->setDateDecaissement(new \DateTime());
-
-                $delai = 30;
-                if (preg_match('/\[DELAI:(\d+)\]/', (string) $devis->getDescription(), $m)) {
-                    $delai = max(1, (int) $m[1]);
+                if (!$this->enregistrerDecaissement($devis, Devis::STATUT_ATTENTE_COMPTA, 'Décaissement direct compta', $em)) {
+                    $this->addFlash('danger', '❌ Ce devis n\'est pas prêt à être aiguillé.');
+                    return $this->redirectToRoute('app_dashboard');
                 }
-                $devis->setDateLimite((new \DateTime())->modify('+' . $delai . ' days'));
 
                 $devis->setPassageDG(false);
                 $this->addFlash('success', '✅ Décaissement direct effectué — devis #' . $devis->getId() . '.');
@@ -2186,7 +2083,13 @@ class DashboardController extends AbstractController
         EntityManagerInterface $em,
         MouvementCaisseRepository $mouvementRepo
     ): Response {
-        if (!$this->enregistrerDecaissement($devis, Devis::STATUT_ATTENTE_CAISSE, 'Décaissement caisse', $em)) {
+        try {
+            $paye = $this->enregistrerDecaissement($devis, Devis::STATUT_ATTENTE_CAISSE, 'Décaissement caisse', $em, $mouvementRepo);
+        } catch (SoldeInsuffisantException $e) {
+            $this->addFlash('danger', '❌ ' . $e->getMessage() . ' Le devis #' . $devis->getId() . ' reste en attente.');
+            return $this->redirectToRoute('app_dashboard');
+        }
+        if (!$paye) {
             $this->addFlash('danger', '❌ Ce devis n\'est pas prêt pour le décaissement Caisse.');
             return $this->redirectToRoute('app_dashboard');
         }
@@ -2491,8 +2394,12 @@ class DashboardController extends AbstractController
      * Le devis est verrouillé le temps de l'opération et son statut relu sous verrou.
      * Retourne false si le devis n'est pas (ou plus) à l'étape attendue.
      */
-    private function enregistrerDecaissement(Devis $devis, string $statutAttendu, string $provenance, EntityManagerInterface $em): bool
+    private function enregistrerDecaissement(Devis $devis, string $statutAttendu, string $provenance, EntityManagerInterface $em, ?MouvementCaisseRepository $controleSolde = null): bool
     {
+        // Un seul décaissement à la fois : sans cela, deux paiements simultanés pourraient
+        // chacun trouver le solde suffisant et vider la caisse deux fois.
+        $connexion = $em->getConnection();
+        $connexion->executeQuery("SELECT GET_LOCK('dispromalt_caisse', 10)")->fetchOne();
         $em->beginTransaction();
         try {
             $em->refresh($devis, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
@@ -2504,7 +2411,10 @@ class DashboardController extends AbstractController
             $devise  = $devis->getDevise();
             $montant = (float) $devis->getMontant();
 
-            // Décaissement autorisé sans contrainte de solde (les sources d'entrée ne bloquent plus).
+            // Seule la caisse est bloquée par le solde : la comptabilité décaisse sans dépendre de personne.
+            if ($controleSolde !== null && !$controleSolde->peutDecaisser($devise, $montant)) {
+                throw new SoldeInsuffisantException($controleSolde->getSolde($devise), $montant, $devise);
+            }
 
             $mouvement = new MouvementCaisse();
             $mouvement->setType(MouvementCaisse::TYPE_SORTIE);
@@ -2534,6 +2444,8 @@ class DashboardController extends AbstractController
         } catch (\Throwable $e) {
             $em->rollback();
             throw $e;
+        } finally {
+            $connexion->executeQuery("SELECT RELEASE_LOCK('dispromalt_caisse')")->fetchOne();
         }
 
         return true;
