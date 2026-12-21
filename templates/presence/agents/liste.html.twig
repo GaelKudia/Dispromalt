@@ -1,0 +1,84 @@
+{% extends 'presence/_layout.html.twig' %}
+{% import 'presence/_macros.html.twig' as m %}
+{% block title %}Agents{% endblock %}
+
+{% block contenu %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold m-0">Agents <span class="text-muted fs-6">({{ agents|length }})</span></h1>
+    <div class="d-flex gap-2">
+        <a href="{{ path('app_presence_agents_import') }}" class="btn btn-outline-success btn-sm"><i class="fas fa-file-excel me-1"></i> Importer un fichier Excel</a>
+        <a href="{{ path('app_presence_agent_nouveau') }}" class="btn btn-primary btn-sm"><i class="fas fa-plus me-1"></i> Nouvel agent</a>
+    </div>
+</div>
+
+<form method="get" class="carte p-3 mb-3 row g-2 align-items-end">
+    <div class="col-12 col-md-5">
+        <label class="form-label small fw-bold text-secondary">Rechercher</label>
+        <input type="search" name="q" value="{{ recherche }}" class="form-control" placeholder="Nom, matricule ou fonction">
+    </div>
+    <div class="col-6 col-md-3">
+        <label class="form-label small fw-bold text-secondary">Mode de pointage</label>
+        <select name="mode" class="form-select">
+            <option value="">Tous</option>
+            <option value="SMARTPHONE" {{ mode == 'SMARTPHONE' ? 'selected' }}>Smartphone</option>
+            <option value="GUERITE" {{ mode == 'GUERITE' ? 'selected' }}>Guérite</option>
+            <option value="MANUEL" {{ mode == 'MANUEL' ? 'selected' }}>Manuel (site distant)</option>
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <label class="form-label small fw-bold text-secondary">Statut</label>
+        <select name="statut" class="form-select">
+            <option value="actifs" {{ statut == 'actifs' ? 'selected' }}>Actifs</option>
+            <option value="inactifs" {{ statut == 'inactifs' ? 'selected' }}>Désactivés</option>
+            <option value="tous" {{ statut == 'tous' ? 'selected' }}>Tous</option>
+        </select>
+    </div>
+    <div class="col-12 col-md-2 d-grid">
+        <button class="btn btn-dark"><i class="fas fa-filter me-1"></i> Filtrer</button>
+    </div>
+</form>
+
+<div class="carte overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+            <tr><th>Nom</th><th>Matricule</th><th>Fonction</th><th>Département</th><th class="text-end">Salaire</th><th>Pointage</th><th>Téléphone</th><th class="text-end">Actions</th></tr>
+            </thead>
+            <tbody>
+            {% for a in agents %}
+                <tr class="{{ a.actif ? '' : 'text-muted' }}">
+                    <td class="fw-semibold">{{ a.nom }}{% if not a.actif %} <span class="badge text-bg-light border">désactivé</span>{% endif %}</td>
+                    <td>{{ a.matricule }}</td>
+                    <td>{{ a.fonction ?? '—' }}</td>
+                    <td>{{ a.service ? a.service.nom : '—' }}</td>
+                    <td class="text-end text-nowrap">{{ a.salaireMensuel is not null ? a.salaireMensuel|number_format(2, ',', ' ') ~ ' $' : '—' }}</td>
+                    <td>{{ m.badge_mode(a.modePointage) }}</td>
+                    <td>
+                        {% if a.modePointage == 'SMARTPHONE' %}
+                            {% if telephones[a.id] is defined %}
+                                <span class="text-success small"><i class="fas fa-circle-check me-1"></i>activé le {{ telephones[a.id].activeLe|date('d/m/Y') }}</span>
+                            {% else %}
+                                <span class="text-danger small"><i class="fas fa-circle-xmark me-1"></i>à activer par l'admin</span>
+                            {% endif %}
+                        {% else %}<span class="text-muted small">—</span>{% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ path('app_presence_agent_modifier', {id: a.id}) }}" class="btn btn-outline-primary btn-sm"><i class="fas fa-pen"></i></a>
+                        <form method="post" action="{{ path('app_presence_agent_basculer', {id: a.id}) }}" class="d-inline"
+                              onsubmit="return confirm('{{ a.actif ? 'Désactiver' : 'Réactiver' }} {{ a.nom|e('js') }} ?');">
+                            <input type="hidden" name="_token" value="{{ csrf_token('basculer_agent_' ~ a.id) }}">
+                            <button class="btn btn-sm {{ a.actif ? 'btn-outline-danger' : 'btn-outline-success' }}" title="{{ a.actif ? 'Désactiver' : 'Réactiver' }}">
+                                <i class="fas {{ a.actif ? 'fa-user-slash' : 'fa-user-check' }}"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-4">Aucun agent. Ajoutez-en un, ou importez la liste depuis Excel.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="small text-muted mt-2"><i class="fas fa-circle-info me-1"></i>Un agent qui quitte la société est désactivé, pas supprimé : son historique de présence sert à la paie.</p>
+{% endblock %}

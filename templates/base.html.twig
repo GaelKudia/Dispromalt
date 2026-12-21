@@ -161,6 +161,7 @@
             </header>
 
             <main class="pg-contenu">
+                {% block messages_flash %}
                 {% for type, messages in app.flashes %}
                     {% for message in messages %}
                         <div class="alert alert-{{ type == 'error' ? 'danger' : type }} alert-dismissible fade show" role="alert">
@@ -169,6 +170,7 @@
                         </div>
                     {% endfor %}
                 {% endfor %}
+                {% endblock %}
                 {% block main_content %}{% block body %}{% endblock %}{% endblock %}
             </main>
         </div>

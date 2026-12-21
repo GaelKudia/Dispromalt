@@ -1,0 +1,15 @@
+{% extends 'presence/telephone/_layout.html.twig' %}
+{% block title %}Mon téléphone{% endblock %}
+
+{% block contenu %}
+    {% if appareil %}
+        <i class="fas fa-mobile-screen text-success icone"></i>
+        <p class="mt-3 mb-1">Ce téléphone pointe pour :</p>
+        <p class="fs-4 fw-bold text-primary">{{ appareil.agent.nom }}</p>
+        <p class="small text-muted mb-0">Activé le {{ appareil.activeLe|date('d/m/Y') }}.</p>
+    {% else %}
+        <i class="fas fa-mobile-screen text-secondary icone"></i>
+        <p class="fw-bold mt-3">Ce téléphone n'est pas activé pour le pointage.</p>
+        <p class="small text-muted mb-0">Demandez l'activation à l'administrateur.</p>
+    {% endif %}
+{% endblock %}

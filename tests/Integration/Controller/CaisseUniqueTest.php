@@ -6,7 +6,9 @@ use App\Entity\Devis;
 use App\Entity\MouvementCaisse;
 use App\Entity\PushSubscription;
 use App\Entity\User;
+use App\Repository\MouvementCaisseRepository;
 use App\Tests\Integration\OutilsBaseDeDonnees;
+use Doctrine\DBAL\DriverManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -71,7 +73,7 @@ class CaisseUniqueTest extends WebTestCase
     private function creerEntree(string $nom, string $montant): void
     {
         $this->em()->persist((new MouvementCaisse())->setType(MouvementCaisse::TYPE_ENTREE)->setMontant($montant)
-            ->setDevise(MouvementCaisse::DEVISE_USD)->setProvenance('Vente ' . $nom)
+            ->setDevise(MouvementCaisse::DEVISE_USD)->setProvenance('Vente ' . $nom)->setHorsCaisse($nom === 'compta')
             ->setEffectuePar($this->em()->getRepository(User::class)->findOneBy(['email' => $nom . '@test.local']))
             ->setDateMouvement(new \DateTime()));
         $this->em()->flush();
@@ -119,23 +121,29 @@ class CaisseUniqueTest extends WebTestCase
         $this->client->request('POST', "/dashboard/devis/decaisser-compta/$id");
 
         $caisse = $this->texte($this->page('caisse', '/caisse/mouvements')->filter('body'));
-        self::assertStringContainsString('1 250,00 $', $caisse);
-        self::assertStringContainsString('Vente compta', $caisse);
-        self::assertStringContainsString('1 250,00 $', $this->texte($this->page('caisse', '/caisse/entree')->filter('.soldes-grid')));
+        self::assertStringContainsString('1 000,00 $', $caisse);
+        self::assertStringNotContainsString('Vente compta', $caisse);
+        self::assertStringNotContainsString('Décaissement compta', $caisse);
+        self::assertStringContainsString('1 000,00 $', $this->texte($this->page('caisse', '/caisse/entree')->filter('.soldes-grid')));
 
         $dg = $this->page('dg');
-        self::assertStringContainsString('1 250,00 $', $this->texte($dg->filter('#synthese-pane')));
+        self::assertStringContainsString('1 000,00 $', $this->texte($dg->filter('#synthese-pane')));
         $tresorerie = $this->texte($dg->filter('#caisse-pane'));
-        self::assertStringContainsString('1 250,00 $', $tresorerie);
-        self::assertStringContainsString('1 500,00 $ Entrées USD', $tresorerie);
-        self::assertStringContainsString('250,00 $ Sorties USD', $tresorerie);
+        self::assertStringContainsString('1 000,00 $', $tresorerie);
+        self::assertStringContainsString('1 000,00 $ Entrées USD', $tresorerie);
+        self::assertStringContainsString('0,00 $ Sorties USD', $tresorerie);
+        self::assertStringNotContainsString('Décaissement compta', $tresorerie);
 
         $admin = $this->page('admin', '/admin');
-        self::assertStringContainsString('1 250,00 $', $this->texte($admin->filter('#pane-360')));
+        self::assertStringContainsString('1 000,00 $', $this->texte($admin->filter('#pane-360')));
+
+        self::assertStringContainsString('↑ Entrées : 1 000,00 $ • ↓ Sorties : 0,00 $', $this->texte($admin->filter('body')));
 
         foreach ([$dg, $admin] as $page) {
             $texte = $this->texte($page->filter('body'));
             self::assertStringNotContainsString('Solde Comptabilité', $texte);
+            self::assertStringNotContainsString('hors caisse', $texte);
+            self::assertStringNotContainsString("Décaissement compta — devis #$id", $texte);
             self::assertStringNotContainsString('Compta + Caisse', $texte);
             self::assertStringNotContainsString('Argent géré par la Comptabilité', $texte);
         }
@@ -175,6 +183,65 @@ class CaisseUniqueTest extends WebTestCase
             self::assertSame(1, $this->em()->getRepository(MouvementCaisse::class)->count(['devis' => $id]));
         }
         self::assertFalse($this->relire(Devis::class, $direct)->isPassageDG());
+    }
+
+    public function testAucunPaiementPendantUnAutreDecaissement(): void
+    {
+        $this->creerEntree('caisse', '500');
+        $envois = [
+            ['caisse', '/dashboard/devis/decaisser-caisse/', Devis::STATUT_ATTENTE_CAISSE, []],
+            ['compta', '/dashboard/compta/devis/aiguiller/', Devis::STATUT_ATTENTE_COMPTA, ['choix_procedure' => 'decaisser_direct']],
+            ['compta', '/dashboard/devis/decaisser-compta/', Devis::STATUT_ATTENTE_DECAISSEMENT, []],
+        ];
+
+        // Une autre connexion tient le verrou de la caisse, comme un décaissement en cours
+        $autre = DriverManager::getConnection($this->em()->getConnection()->getParams());
+        self::assertSame(1, (int) $autre->fetchOne("SELECT GET_LOCK('dispromalt_caisse', 0)"));
+        try {
+            foreach ($envois as $i => [$nom, $url, $statut, $donnees]) {
+                $envois[$i][] = $id = $this->creerDevis('Encre ' . $i, 100, $statut);
+                $this->connecter($nom);
+                $this->client->request('POST', $url . $id, $donnees);
+                self::assertStringContainsString('Un autre décaissement est en cours',
+                    $this->texte($this->client->followRedirect()->filter('body')));
+                self::assertSame($statut, $this->relire(Devis::class, $id)->getStatut());
+                self::assertSame(0, $this->em()->getRepository(MouvementCaisse::class)->count(['devis' => $id]));
+            }
+        } finally {
+            $autre->fetchOne("SELECT RELEASE_LOCK('dispromalt_caisse')");
+            $autre->close();
+        }
+
+        // Verrou libéré : les mêmes envois passent
+        foreach ($envois as [$nom, $url, , $donnees, $id]) {
+            $this->connecter($nom);
+            $this->client->request('POST', $url . $id, $donnees);
+            self::assertSame(Devis::STATUT_DECAISSE, $this->relire(Devis::class, $id)->getStatut());
+        }
+    }
+
+    public function testLArgentDeLaComptabiliteNeChangePasLeSoldeDeLaCaisse(): void
+    {
+        $solde = fn (): float => static::getContainer()->get(MouvementCaisseRepository::class)->getSolde('USD');
+        $this->creerEntree('caisse', '1000');
+        $direct = $this->creerDevis('Machine', 1500, Devis::STATUT_ATTENTE_COMPTA);
+        $retour = $this->creerDevis('Papier', 1500, Devis::STATUT_ATTENTE_DECAISSEMENT);
+        $caisse = $this->creerDevis('Encre', 1000, Devis::STATUT_ATTENTE_CAISSE);
+
+        $this->connecter('compta');
+        $this->client->request('POST', "/dashboard/compta/devis/aiguiller/$direct", ['choix_procedure' => 'decaisser_direct']);
+        $this->client->request('POST', "/dashboard/devis/decaisser-compta/$retour");
+        self::assertSame(1000.0, $solde());
+
+        // La caisse a toujours son argent : elle peut payer, et son paiement, lui, est compté
+        $this->connecter('caisse');
+        $this->client->request('POST', "/dashboard/devis/decaisser-caisse/$caisse");
+        self::assertSame(0.0, $solde());
+
+        foreach ([$direct => true, $retour => true, $caisse => false] as $id => $horsCaisse) {
+            self::assertSame(Devis::STATUT_DECAISSE, $this->relire(Devis::class, $id)->getStatut());
+            self::assertSame($horsCaisse, $this->em()->getRepository(MouvementCaisse::class)->findOneBy(['devis' => $id])->isHorsCaisse());
+        }
     }
 
     public function testLeRapportDeCaisseSImprime(): void

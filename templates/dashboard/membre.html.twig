@@ -1529,8 +1529,8 @@
                 {# ONGLET MEMBRE : MES DEVIS #}
                 {% if not isChefService|default(false) %}
                 <div class="tab-pane fade" id="pane-mes-devis" role="tabpanel">
-                    <div class="row justify-content-center">
-                        <div class="col-lg-10">
+                    <div class="row">
+                        <div class="col-12">
 
                             <div class="form-card mb-4" style="background: rgba(250,210,90,0.08);">
                                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
@@ -1755,8 +1755,8 @@
 
                 {# ONGLET : NOUVEAU BON #}
                 <div class="tab-pane fade" id="pane-new-bon" role="tabpanel">
-                    <div class="row justify-content-center">
-                        <div class="col-lg-8">
+                    <div class="row">
+                        <div class="col-12">
                             <div class="form-card">
                                 <div class="form-card-header">
                                     <div class="form-card-icon form-card-icon-green"><i class="fas fa-file-invoice"></i></div>
@@ -1786,8 +1786,8 @@
                 {# ONGLET : RÉSERVER UNE VISITE #}
                 {% if not is_granted('ROLE_DG') and not is_granted('ROLE_GUERITE') and formVisite is defined and formVisite is not null %}
                 <div class="tab-pane fade" id="pane-visite" role="tabpanel">
-                    <div class="row justify-content-center">
-                        <div class="col-lg-8">
+                    <div class="row">
+                        <div class="col-12">
                             <div class="form-card">
                                 <div class="form-card-header">
                                     <div class="form-card-icon form-card-icon-purple"><i class="fas fa-calendar-alt"></i></div>

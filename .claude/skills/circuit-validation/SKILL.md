@@ -42,6 +42,10 @@ encore pour les anciennes.
 
 ## Règles à respecter
 
+- Le chef est trouvé par le **service** du compte. Un compte sans service ne peut envoyer ni devis
+  ni demande (`WorkflowNotifier::REFUS_SANS_SERVICE`), sauf le devis d'un chef de service.
+- Deux services ne peuvent pas porter le même nom : l'agent et son chef se retrouveraient séparés.
+- Chez le chef de service, les devis à valider les plus récents sont en premier.
 - Chaque route de validation vérifie le statut précédent ET le rôle.
 - La comptabilité ne voit ni ne traite un dossier avant les validations qui la précèdent.
 - Un dossier en attente reste visible quelle que soit sa date (`DevisRepository::enAttente`).
@@ -54,9 +58,10 @@ encore pour les anciennes.
 ## Argent : une seule caisse
 
 - Un seul solde, celui de la caisse (`MouvementCaisseRepository::getSolde`), jamais de solde par rôle ou par personne.
+- L'argent de la **comptabilité** (ses entrées et ses décaissements) ne vient pas de la caisse : mouvement marqué `horsCaisse`, jamais compté dans le solde ni affiché dans les mouvements de caisse. Aucune page ne parle de « solde » ou d'« argent » de la comptabilité.
 - La **caisse** ne peut pas payer plus que son solde dans la devise du devis ; le devis reste en attente.
 - La **comptabilité** décaisse sans dépendre de personne : le solde ne la bloque pas.
-- Tout décaissement passe par `DashboardController::enregistrerDecaissement()` (verrou, une seule sortie d'argent).
+- Tout décaissement passe par `DashboardController::enregistrerDecaissement()` (verrou, une seule sortie d'argent) ; sans le verrou, rien n'est payé (`CaisseOccupeeException`).
 
 ## Avant de livrer
 

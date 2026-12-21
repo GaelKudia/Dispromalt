@@ -1,0 +1,53 @@
+{% extends 'presence/_layout.html.twig' %}
+{% import 'presence/_macros.html.twig' as m %}
+{% block title %}Retenues{% endblock %}
+
+{% block contenu %}
+{% include 'presence/_periode.html.twig' %}
+{% set r = bilan.regles %}
+{% set T = bilan.total %}
+{% set concernes = bilan.lignes|filter(l => l.retenueCentimes > 0) %}
+
+<div class="row g-2 mb-3">
+    <div class="col-md-3"><div class="kpi"><b class="text-danger">{{ m.usd(T.retenueCentimes) }}</b><span>Total retenu sur la période</span></div></div>
+    <div class="col-md-3"><div class="kpi"><b>{{ m.usd(T.retenueAbsencesCentimes) }}</b><span>Absences : {{ T.A }} × {{ m.usd(r.absenceCentimes) }}</span></div></div>
+    <div class="col-md-3"><div class="kpi"><b>{{ m.usd(T.retenueRetardsCentimes) }}</b><span>Retards : {{ T.R }} retard(s)</span></div></div>
+    <div class="col-md-3"><div class="kpi"><b>{{ bilan.lignes|length - concernes|length }}</b><span>Agents sans retenue</span></div></div>
+</div>
+<div class="carte p-3 mb-3 small text-muted">
+    Règle : {{ m.usd(r.absenceCentimes) }} par absence + {{ m.usd(r.trancheCentimes) }} par tranche de {{ r.retardsParTranche }} retards. Excusé, congé et malade : aucune retenue.
+</div>
+
+<h2 class="h6 fw-bold">Par département</h2>
+<div class="carte overflow-auto mb-3">
+    <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Département</th><th>Agents</th><th>Absences</th><th>Retards</th><th class="text-end">Retenue</th></tr></thead>
+        <tbody>
+        {% for nom, d in bilan.parService %}
+            <tr><td>{{ nom }}</td><td>{{ d.agents }}</td><td>{{ d.A }}</td><td>{{ d.R }}</td><td class="text-end fw-semibold">{{ m.usd(d.retenueCentimes) }}</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot class="fw-bold"><tr><td>TOTAL</td><td>{{ bilan.lignes|length }}</td><td>{{ T.A }}</td><td>{{ T.R }}</td><td class="text-end">{{ m.usd(T.retenueCentimes) }}</td></tr></tfoot>
+    </table>
+</div>
+
+<h2 class="h6 fw-bold">Agents concernés ({{ concernes|length }})</h2>
+<div class="carte overflow-auto">
+    <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Agent</th><th>Département</th><th>A</th><th class="text-end">Retenue absences</th><th>R</th><th>Tranches de {{ r.retardsParTranche }}</th><th class="text-end">Retenue retards</th><th class="text-end">Total retenu</th></tr></thead>
+        <tbody>
+        {% for l in concernes %}
+            <tr>
+                <td class="fw-semibold">{{ l.agent.nom }}</td><td class="small">{{ l.agent.service ? l.agent.service.nom : '' }}</td>
+                <td>{{ l.totaux.A }}</td><td class="text-end">{{ m.usd(l.retenueAbsencesCentimes) }}</td>
+                <td>{{ l.totaux.R }}</td><td>{{ l.tranchesRetard }}</td><td class="text-end">{{ m.usd(l.retenueRetardsCentimes) }}</td>
+                <td class="text-end fw-bold">{{ m.usd(l.retenueCentimes) }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="8" class="text-center text-muted py-4">Aucune retenue sur cette période.</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot class="fw-bold"><tr><td>TOTAL</td><td></td><td>{{ T.A }}</td><td class="text-end">{{ m.usd(T.retenueAbsencesCentimes) }}</td><td>{{ T.R }}</td><td></td><td class="text-end">{{ m.usd(T.retenueRetardsCentimes) }}</td><td class="text-end">{{ m.usd(T.retenueCentimes) }}</td></tr></tfoot>
+    </table>
+</div>
+{% endblock %}

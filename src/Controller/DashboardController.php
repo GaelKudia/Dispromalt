@@ -12,6 +12,7 @@ use App\Entity\User;
 use App\Entity\Service;
 
 use App\Entity\MouvementCaisse;
+use App\Exception\CaisseOccupeeException;
 use App\Exception\SoldeInsuffisantException;
 use App\Repository\MouvementCaisseRepository;
 use App\Form\MouvementCaisseType;
@@ -86,6 +87,11 @@ class DashboardController extends AbstractController
 
         if ($this->isGranted('ROLE_ADMIN')) {
             return $this->redirectToRoute('app_admin_dashboard');
+        }
+
+        // Compte de la borne de pointage : il n'a qu'un écran, le QR.
+        if ($this->isGranted('ROLE_BORNE')) {
+            return $this->redirectToRoute('app_borne');
         }
 
         $roleLabel = 'Utilisateur';
@@ -540,6 +546,11 @@ class DashboardController extends AbstractController
             $formDemande->handleRequest($request);
 
             if ($formDemande->isSubmitted() && $formDemande->isValid()) {
+                if ($currentUser->getService() === null) {
+                    $this->addFlash('danger', WorkflowNotifier::REFUS_SANS_SERVICE);
+                    return $this->redirectToRoute('app_dashboard');
+                }
+
                 $nomMaterielSaisi = $formDemande->get('materiel')->getData();
                 $attribut = $formDemande->get('attribut')->getData();
                 $quantiteDemandee = $demande->getQuantite() ?? 1;
@@ -634,7 +645,8 @@ class DashboardController extends AbstractController
             $totalDevisCDF = 0;
 
             if ($serviceChef) {
-                $devisAValider = $devisRepository->enAttente(Devis::STATUT_ATTENTE_CHEF, $serviceChef);
+                // Les plus récents en premier
+                $devisAValider = array_reverse($devisRepository->enAttente(Devis::STATUT_ATTENTE_CHEF, $serviceChef));
 
                 $devisServiceListe = $devisRepository->avecSuivis($devisRepository->createQueryBuilder('dev')
                     ->leftJoin('dev.user', 'u')
@@ -678,6 +690,11 @@ class DashboardController extends AbstractController
                 $formDemande->handleRequest($request);
 
                 if ($formDemande->isSubmitted() && $formDemande->isValid()) {
+                    if ($currentUser->getService() === null) {
+                        $this->addFlash('danger', WorkflowNotifier::REFUS_SANS_SERVICE);
+                        return $this->redirectToRoute('app_dashboard');
+                    }
+
                     $nomMaterielSaisi = $formDemande->get('materiel')->getData();
                     $attribut = $formDemande->get('attribut')->getData();
                     $quantiteDemandee = $demande->getQuantite() ?? 1;
@@ -1009,6 +1026,7 @@ class DashboardController extends AbstractController
             // ── Formulaire d'entrée de fonds ────────────────────────
             $mouvement = new MouvementCaisse();
             $mouvement->setType(MouvementCaisse::TYPE_ENTREE);
+            $mouvement->setHorsCaisse(true);
             $mouvement->setEffectuePar($currentUser);
 
             $formEntree = $this->createForm(MouvementCaisseType::class, $mouvement);
@@ -1224,6 +1242,7 @@ class DashboardController extends AbstractController
         if ($this->isGranted('ROLE_DG')) {
             $mouvementsCaisse = $em->getRepository(MouvementCaisse::class)->createQueryBuilder('m')
                 ->leftJoin('m.effectuePar', 'u')->addSelect('u')
+                ->where('m.horsCaisse = false')
                 ->orderBy('m.dateMouvement', 'DESC')
                 ->addOrderBy('m.id', 'DESC')
                 ->setMaxResults(50)
@@ -1604,7 +1623,13 @@ class DashboardController extends AbstractController
                 $this->addFlash('success', '📤 Bon de demande transmis à la Caisse.');
                 break;
             case 'decaisser_direct':
-                if (!$this->enregistrerDecaissement($devis, Devis::STATUT_ATTENTE_COMPTA, 'Décaissement direct compta', $em)) {
+                try {
+                    $paye = $this->enregistrerDecaissement($devis, Devis::STATUT_ATTENTE_COMPTA, 'Décaissement direct compta', $em);
+                } catch (CaisseOccupeeException $e) {
+                    $this->addFlash('danger', '❌ ' . $e->getMessage());
+                    return $this->redirectToRoute('app_dashboard');
+                }
+                if (!$paye) {
                     $this->addFlash('danger', '❌ Ce devis n\'est pas prêt à être aiguillé.');
                     return $this->redirectToRoute('app_dashboard');
                 }
@@ -2064,7 +2089,13 @@ class DashboardController extends AbstractController
         EntityManagerInterface $em,
         MouvementCaisseRepository $mouvementRepo
     ): Response {
-        if (!$this->enregistrerDecaissement($devis, Devis::STATUT_ATTENTE_DECAISSEMENT, 'Décaissement compta', $em)) {
+        try {
+            $paye = $this->enregistrerDecaissement($devis, Devis::STATUT_ATTENTE_DECAISSEMENT, 'Décaissement compta', $em);
+        } catch (CaisseOccupeeException $e) {
+            $this->addFlash('danger', '❌ ' . $e->getMessage());
+            return $this->redirectToRoute('app_dashboard');
+        }
+        if (!$paye) {
             $this->addFlash('danger', '❌ Ce devis n\'est pas prêt pour le décaissement.');
             return $this->redirectToRoute('app_dashboard');
         }
@@ -2085,7 +2116,7 @@ class DashboardController extends AbstractController
     ): Response {
         try {
             $paye = $this->enregistrerDecaissement($devis, Devis::STATUT_ATTENTE_CAISSE, 'Décaissement caisse', $em, $mouvementRepo);
-        } catch (SoldeInsuffisantException $e) {
+        } catch (SoldeInsuffisantException|CaisseOccupeeException $e) {
             $this->addFlash('danger', '❌ ' . $e->getMessage() . ' Le devis #' . $devis->getId() . ' reste en attente.');
             return $this->redirectToRoute('app_dashboard');
         }
@@ -2393,13 +2424,21 @@ class DashboardController extends AbstractController
      * Décaisse un devis : une seule sortie d'argent, même en cas de double clic ou de deux décaissements simultanés.
      * Le devis est verrouillé le temps de l'opération et son statut relu sous verrou.
      * Retourne false si le devis n'est pas (ou plus) à l'étape attendue.
+     *
+     * @throws CaisseOccupeeException    un autre décaissement est en cours, rien n'est payé
+     * @throws SoldeInsuffisantException la caisse n'a pas assez d'argent
+     *
+     * @param ?MouvementCaisseRepository $controleSolde fourni quand la caisse paie ; null : la comptabilité paie, hors caisse
      */
     private function enregistrerDecaissement(Devis $devis, string $statutAttendu, string $provenance, EntityManagerInterface $em, ?MouvementCaisseRepository $controleSolde = null): bool
     {
         // Un seul décaissement à la fois : sans cela, deux paiements simultanés pourraient
         // chacun trouver le solde suffisant et vider la caisse deux fois.
         $connexion = $em->getConnection();
-        $connexion->executeQuery("SELECT GET_LOCK('dispromalt_caisse', 10)")->fetchOne();
+        // Verrou non obtenu à temps (0) ou en erreur (NULL) : on ne paie pas.
+        if ((int) $connexion->executeQuery("SELECT GET_LOCK('dispromalt_caisse', 5)")->fetchOne() !== 1) {
+            throw new CaisseOccupeeException();
+        }
         $em->beginTransaction();
         try {
             $em->refresh($devis, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
@@ -2411,7 +2450,7 @@ class DashboardController extends AbstractController
             $devise  = $devis->getDevise();
             $montant = (float) $devis->getMontant();
 
-            // Seule la caisse est bloquée par le solde : la comptabilité décaisse sans dépendre de personne.
+            // Seule la caisse est bloquée par son solde : la comptabilité paie avec son propre argent.
             if ($controleSolde !== null && !$controleSolde->peutDecaisser($devise, $montant)) {
                 throw new SoldeInsuffisantException($controleSolde->getSolde($devise), $montant, $devise);
             }
@@ -2420,6 +2459,7 @@ class DashboardController extends AbstractController
             $mouvement->setType(MouvementCaisse::TYPE_SORTIE);
             $mouvement->setMontant((string) $montant);
             $mouvement->setDevise($devise);
+            $mouvement->setHorsCaisse($controleSolde === null);
             $mouvement->setProvenance($provenance . ' — devis #' . $devis->getId());
             $mouvement->setCategorie('DEVIS');
             $mouvement->setDevis($devis);

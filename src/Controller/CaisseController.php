@@ -171,7 +171,7 @@ class CaisseController extends AbstractController
     }
 
     // ═══════════════════════════════════════════════════════════
-    // ✅ MOUVEMENTS DE LA CAISSE (une seule caisse, tous les auteurs)
+    // ✅ MOUVEMENTS DE LA CAISSE (tous les caissiers, sans l'argent de la comptabilité)
     // URL : /caisse/mouvements
     // ═══════════════════════════════════════════════════════════
     #[Route('/mouvements', name: 'app_caisse_mouvements', methods: ['GET'])]
@@ -187,6 +187,7 @@ class CaisseController extends AbstractController
 
         $qb = $repo->createQueryBuilder('m')
             ->leftJoin('m.effectuePar', 'u')->addSelect('u')
+            ->where('m.horsCaisse = false')
             ->orderBy('m.dateMouvement', 'DESC')
             ->addOrderBy('m.id', 'DESC');
 
@@ -230,6 +231,7 @@ class CaisseController extends AbstractController
         $qb = $mouvementRepo->createQueryBuilder('m')
             ->leftJoin('m.effectuePar', 'u')->addSelect('u')
             ->where('m.type = :type')
+            ->andWhere('m.horsCaisse = false')
             ->andWhere('m.dateMouvement BETWEEN :debut AND :fin')
             ->setParameter('type', MouvementCaisse::TYPE_ENTREE)
             ->setParameter('debut', new \DateTime($dateDebut . ' 00:00:00'))
@@ -280,6 +282,7 @@ class CaisseController extends AbstractController
 
         $qb = $repo->createQueryBuilder('m')
             ->leftJoin('m.effectuePar', 'u')->addSelect('u')
+            ->where('m.horsCaisse = false')
             ->orderBy('m.dateMouvement', 'ASC')->addOrderBy('m.id', 'ASC');
         if ($periode->du) {
             $qb->andWhere('m.dateMouvement >= :du')->setParameter('du', $periode->du->format('Y-m-d'));
