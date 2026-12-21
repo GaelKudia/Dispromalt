@@ -1,0 +1,16 @@
+{# Suivi des erreurs JavaScript (Sentry), à inclure en tête du <head>.
+   Sans SENTRY_FRONTEND_DSN, rien n'est chargé. Réglages : public/js/sentry.js. #}
+{% if sentry_navigateur.dsn %}
+    {% guard function sentry_trace_meta %}
+        {{ sentry_trace_meta() }}
+        {{ sentry_baggage_meta() }}
+    {% endguard %}
+    <script src="https://browser.sentry-cdn.com/11.28.0/bundle.tracing.replay.logs.metrics.min.js"
+            integrity="sha384-CGyFvU5qV/XH1DzbVcgqqisGPYVojMrqP/d28yy4NPZwWHUzgotLtr0AiSqdAT4n"
+            crossorigin="anonymous"></script>
+    <script src="{{ asset('js/sentry.js') }}"
+            data-dsn="{{ sentry_navigateur.dsn }}"
+            data-release="{{ sentry_navigateur.release }}"
+            data-environnement="{{ app.environment }}"
+            data-taux-traces="{{ app.environment == 'prod' ? '0.1' : '1' }}"></script>
+{% endif %}

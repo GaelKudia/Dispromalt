@@ -1,0 +1,57 @@
+# Suivi des erreurs (Sentry). Sans SENTRY_DSN, rien n'est envoyé.
+# Le dépôt est public : les DSN vont dans .env.local en local et dans les variables Coolify en production.
+when@prod: &sentry
+    parameters:
+        app.taux_traces_sentry: 0.1
+
+    sentry:
+        dsn: '%env(default::SENTRY_DSN)%'
+        options:
+            environment: '%kernel.environment%'
+            release: '%app.version_deployee%'
+            traces_sample_rate: '%app.taux_traces_sentry%'
+            # Dernier filtre avant l'envoi : e-mails, codes d'activation, valeurs SQL.
+            before_send: 'sentry.avant_erreur'
+            before_send_transaction: 'sentry.avant_erreur'
+            before_send_log: 'sentry.avant_journal'
+            # Refus d'accès et pages introuvables : ce ne sont pas des pannes.
+            ignore_exceptions:
+                - 'Symfony\Component\HttpKernel\Exception\NotFoundHttpException'
+                - 'Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException'
+                - 'Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException'
+                - 'Symfony\Component\Security\Core\Exception\AccessDeniedException'
+            # Par défaut, le SDK 6 envoie identités, formulaires et paramètres SQL : tout est coupé ici.
+            data_collection:
+                user_info: false
+                cookies: { mode: 'off' }
+                http_headers:
+                    request: { mode: allowList, terms: ['user-agent', 'content-type'] }
+                    response: { mode: 'off' }
+                http_bodies: []
+                url_query_params: { mode: 'off' }
+                database_query_data: false
+                queues: false
+                stack_frame_variables: false
+
+    services:
+        sentry.avant_erreur:
+            class: Closure
+            factory: ['@App\Service\FiltreSentry', 'pourEvenement']
+        sentry.avant_journal:
+            class: Closure
+            factory: ['@App\Service\FiltreSentry', 'pourJournal']
+        Sentry\Monolog\LogsHandler:
+            arguments:
+                - !php/const Monolog\Logger::WARNING
+
+    monolog:
+        handlers:
+            sentry_logs:
+                type: service
+                id: Sentry\Monolog\LogsHandler
+                channels: ['!event', '!deprecation']
+
+when@dev:
+    <<: *sentry
+    parameters:
+        app.taux_traces_sentry: 1.0
