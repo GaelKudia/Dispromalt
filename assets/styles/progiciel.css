@@ -136,7 +136,7 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { font-family: var(--pg-pol
 .pg-utilisateur { display: flex; align-items: center; gap: 10px; padding-left: 8px; font-size: .875rem; }
 .pg-initiales { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--pg-bleu-pale); color: var(--pg-bleu); font-size: .8125rem; font-weight: 600; text-transform: uppercase; }
 .pg-utilisateur span.pg-nom { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pg-contenu { flex: 1; width: 100%; max-width: 1440px; padding: 24px 32px 40px; }
+.pg-contenu { flex: 1; width: 100%; padding: 24px 32px 40px; }
 
 @media (max-width: 992px) {
     .pg-menu { transform: translateX(-100%); width: min(85vw, 300px); box-shadow: var(--bs-box-shadow-lg); }
@@ -256,7 +256,7 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { font-family: var(--pg-pol
 @media print {
     .pg-menu, .pg-barre, .pg-voile, .pg-invitation, .modal, .modal-backdrop { display: none !important; }
     .pg-cadre { margin-left: 0 !important; }
-    .pg-contenu { padding: 0; max-width: none; }
+    .pg-contenu { padding: 0; }
     body { background: #FFFFFF; }
 }
 
@@ -277,7 +277,7 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { font-family: var(--pg-pol
 .pg-contenu .modal-header .btn-close-white { filter: none; }
 .pg-contenu .modal-header .text-white, .pg-contenu .modal-header .text-white-50 { color: var(--pg-texte-2) !important; }
 .pg-contenu .modal-header .modal-title.text-white, .pg-contenu .modal-header h5.text-white { color: var(--pg-texte) !important; }
-.pg-contenu > .container-fluid, .pg-contenu > .full-container, .pg-contenu > .container, .pg-contenu > .main-container { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+.pg-contenu > .container-fluid, .pg-contenu > .full-container, .pg-contenu > .main-wrapper, .pg-contenu > .container, .pg-contenu > .main-container { padding: 0 !important; max-width: none !important; margin: 0 !important; }
 .pg-contenu .page-title { font-size: 1.625rem !important; font-weight: 600 !important; line-height: 1.2; color: var(--pg-texte) !important; margin: 0; }
 .pg-contenu .page-subtitle { font-size: .875rem !important; color: var(--pg-texte-2) !important; margin: 4px 0 0; }
 .pg-contenu .pg-entete h1 { font-size: 1.625rem; font-weight: 600; color: var(--pg-texte); }
