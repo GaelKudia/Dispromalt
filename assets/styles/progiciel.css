@@ -470,3 +470,18 @@ body[class*="pg-module-"] .pg-barre { border-top: 3px solid var(--pg-module); }
 @media (prefers-reduced-motion: reduce) {
     .pg-invitation { transition: none; transform: none; }
 }
+
+/* ── Présences ─────────────────────────────────────────────────────────── */
+.presence .carte, .presence .kpi { background: var(--pg-surface); border: 1px solid var(--pg-filet); border-radius: var(--pg-rayon-zone); }
+.presence .carte.border-start { border-width: 1px 1px 1px 4px !important; }
+.presence .kpi { padding: 10px 12px; height: 100%; }
+.presence .kpi b { display: block; font-size: 1.35rem; font-weight: 600; }
+.presence .kpi span { color: var(--pg-texte-2); font-size: .8rem; }
+.presence-onglets .nav-link { color: var(--pg-texte-2); font-weight: 500; border-radius: var(--pg-rayon); }
+.presence-onglets .nav-link:hover { background: var(--pg-bleu-pale); color: var(--pg-bleu); }
+.presence-onglets .nav-link.active { background: var(--pg-bleu); color: #FFFFFF; }
+.presence .pastille { display: inline-block; padding: 2px 9px; border-radius: var(--pg-rayon); font-weight: 700; }
+/* Couleurs des statuts reprises de la maquette validée */
+.presence .st-P { background: #d1fadf; color: #05603a; } .presence .st-R { background: #fee4e2; color: #b42318; }
+.presence .st-A { background: #dbeafe; color: #1849a9; } .presence .st-E { background: #fef0c7; color: #93370d; }
+.presence .st-C { background: #ede0fb; color: #6b21a8; } .presence .st-M { background: #ffe8d1; color: #9a3412; }

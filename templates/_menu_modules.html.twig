@@ -168,3 +168,21 @@
 {% else %}
     {{ _self.page('app_dashboard', r, 'Tableau de bord', 'fa-solid fa-gauge-high') }}
 {% endif %}
+
+{% if is_granted('ROLE_GESTION_PRESENCE') or is_granted('ROLE_COORDON') or is_granted('ROLE_GUERITE') %}
+    <span class="pg-menu-groupe">Présences</span>
+    {% if is_granted('ROLE_GESTION_PRESENCE') or is_granted('ROLE_COORDON') %}
+        <a class="pg-lien {{ r starts with 'app_presence' ? 'active' }}" href="{{ path('app_presence_grille') }}">
+            <i class="fa-solid fa-user-clock" aria-hidden="true"></i> Présences des agents
+        </a>
+    {% endif %}
+    {% if is_granted('ROLE_ADMIN') %}
+        <a class="pg-lien {{ r starts with 'app_admin_presence' ? 'active' }}" href="{{ path('app_admin_presences') }}">
+            <i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Téléphones
+        </a>
+    {% endif %}
+    {% if is_granted('ROLE_GUERITE') %}
+        {{ _self.page('app_guerite_pointage', r, 'Pointage des agents', 'fa-solid fa-user-check') }}
+        {{ _self.page('app_borne', r, 'Écran QR', 'fa-solid fa-qrcode') }}
+    {% endif %}
+{% endif %}

@@ -11,6 +11,8 @@ security:
         ROLE_ACCUEIL:              ROLE_USER
         ROLE_RECEPTION:            ROLE_USER
         ROLE_DG:                   ROLE_USER
+        ROLE_GESTION_PRESENCE:     ROLE_USER   # comptable désigné par l'admin : grille, calendrier, bilans
+        ROLE_BORNE:                ROLE_USER   # compte de l'écran de guérite : affiche le QR de pointage
         ROLE_ADMIN:
             - ROLE_DG
             - ROLE_COORDON
@@ -21,6 +23,7 @@ security:
             - ROLE_GUERITE
             - ROLE_ACCUEIL
             - ROLE_RECEPTION
+            - ROLE_GESTION_PRESENCE
             - ROLE_ALLOWED_TO_SWITCH
 
     password_hashers:
@@ -72,6 +75,16 @@ security:
         - { path: '^/api/push/subscribe',   roles: IS_AUTHENTICATED_FULLY }
         - { path: '^/api/push/unsubscribe', roles: IS_AUTHENTICATED_FULLY }   # ✅ AJOUT
         - { path: '^/api/push/status',      roles: IS_AUTHENTICATED_FULLY }   # ✅ AJOUT
+
+        # ─────────────────────────────────────────────────────────────
+        # 📌 PRÉSENCES
+        #    - /pointage : pages du téléphone de l'agent, sans compte
+        #      (l'agent est reconnu par le jeton de son cookie)
+        #    - /presences : comptable désigné (ROLE_GESTION_PRESENCE) ; le coordonnateur
+        #      y lit les présences (sans montants) et valide les périodes
+        # ─────────────────────────────────────────────────────────────
+        - { path: '^/pointage',  roles: PUBLIC_ACCESS }
+        - { path: '^/presences', roles: [ROLE_GESTION_PRESENCE, ROLE_COORDON] }   # coordonnateur : lecture et validation
 
         # ─────────────────────────────────────────────────────────────
         # 📌 DASHBOARD

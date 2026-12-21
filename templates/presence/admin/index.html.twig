@@ -1,0 +1,86 @@
+{% extends 'presence/_layout.html.twig' %}
+{% block title %}Téléphones et gestionnaires{% endblock %}
+
+{% block contenu %}
+<div class="row g-3">
+    <div class="col-xl-4">
+        <div class="carte p-3">
+            <h2 class="h6 fw-bold"><i class="fas fa-user-tie text-primary me-1"></i> Comptable(s) gestionnaire(s) des présences</h2>
+            <p class="small text-muted">Gère les fiches agents, le calendrier et la grille de pointage.</p>
+            <ul class="list-group list-group-flush mb-3">
+                {% for u in gestionnaires %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span class="small fw-semibold">{{ u.email }}</span>
+                        <form method="post" action="{{ path('app_admin_presence_retirer', {id: u.id}) }}" onsubmit="return confirm('Retirer la gestion des présences à {{ u.email|e('js') }} ?');">
+                            <input type="hidden" name="_token" value="{{ csrf_token('retirer_gestionnaire_' ~ u.id) }}">
+                            <button class="btn btn-outline-danger btn-sm">Retirer</button>
+                        </form>
+                    </li>
+                {% else %}
+                    <li class="list-group-item px-0 small text-danger">Aucun comptable désigné pour l'instant.</li>
+                {% endfor %}
+            </ul>
+            <form method="post" action="{{ path('app_admin_presence_designer') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('designer_gestionnaire') }}">
+                <label class="form-label small fw-bold">Désigner un comptable</label>
+                <div class="input-group">
+                    <select name="user_id" class="form-select" required>
+                        <option value="" selected disabled>Choisir…</option>
+                        {% for u in eligibles %}<option value="{{ u.id }}">{{ u.email }}</option>{% endfor %}
+                    </select>
+                    <button class="btn btn-primary">Désigner</button>
+                </div>
+                {% if eligibles is empty %}<div class="form-text">Aucun autre compte comptable actif.</div>{% endif %}
+            </form>
+        </div>
+    </div>
+
+    <div class="col-xl-8">
+        <div class="carte overflow-hidden">
+            <div class="p-3 pb-2">
+                <h2 class="h6 fw-bold mb-1"><i class="fas fa-mobile-screen text-primary me-1"></i> Téléphones des agents (mode smartphone)</h2>
+                <p class="small text-muted mb-0">
+                    Cliquez « Activer » avec l'agent devant vous : un QR s'affiche, l'agent le scanne avec l'appareil photo de son téléphone puis confirme.
+                    Le code est valable 10 minutes et une seule fois. Réactiver remplace l'ancien téléphone.
+                </p>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Agent</th><th>Matricule</th><th>Téléphone</th><th class="text-end">Actions</th></tr></thead>
+                    <tbody>
+                    {% for a in agents %}
+                        {% set tel = telephones[a.id] ?? null %}
+                        <tr>
+                            <td class="fw-semibold">{{ a.nom }}</td>
+                            <td>{{ a.matricule }}</td>
+                            <td class="small">
+                                {% if tel %}
+                                    <span class="text-success"><i class="fas fa-circle-check me-1"></i>activé le {{ tel.activeLe|date('d/m/Y H:i') }}</span>
+                                    {% if tel.dernierUsage %}<br><span class="text-muted">dernier pointage {{ tel.dernierUsage|date('d/m/Y H:i') }}</span>{% endif %}
+                                {% else %}
+                                    <span class="text-danger"><i class="fas fa-circle-xmark me-1"></i>non activé</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <form method="post" action="{{ path('app_admin_presence_activer', {id: a.id}) }}" class="d-inline">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('activer_telephone_' ~ a.id) }}">
+                                    <button class="btn btn-sm {{ tel ? 'btn-outline-primary' : 'btn-primary' }}"><i class="fas fa-qrcode me-1"></i>{{ tel ? 'Réactiver' : 'Activer' }}</button>
+                                </form>
+                                {% if tel %}
+                                    <form method="post" action="{{ path('app_admin_presence_revoquer', {id: a.id}) }}" class="d-inline" onsubmit="return confirm('Désactiver le téléphone de {{ a.nom|e('js') }} ? Il ne pourra plus pointer.');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('revoquer_telephone_' ~ a.id) }}">
+                                        <button class="btn btn-outline-danger btn-sm"><i class="fas fa-ban"></i></button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-4">Aucun agent actif en mode smartphone. Le comptable gestionnaire crée les fiches agents.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

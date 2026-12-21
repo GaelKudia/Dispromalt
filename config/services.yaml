@@ -4,6 +4,21 @@
 # Files in the packages/ subdirectory configure your dependencies.
 
 parameters:
+    # ── Gestion des présences ────────────────────────────────────
+    # Fuseau de la société : la règle horaire n'utilise jamais l'heure du téléphone
+    # ni le fuseau du serveur (l'image Docker de production est en UTC par défaut).
+    presence.fuseau: 'Africa/Kinshasa'
+    # Ouverture du QR ; avant 07:46 = Présent, de 07:46 à 08:00 inclus = Retard,
+    # après 08:00 le pointage est fermé.
+    presence.heure_ouverture: '06:00'
+    presence.heure_debut_retard: '07:46'
+    presence.heure_fermeture: '08:00'
+    # Retenues (règles de la maquette validée), montants en centimes de USD :
+    # 3 USD par absence + 2,5 USD par tranche complète de 3 retards.
+    # Excusé, congé et malade : aucune retenue.
+    presence.retenue_absence_centimes: 300
+    presence.retards_par_tranche: 3
+    presence.retenue_tranche_retards_centimes: 250
 
 services:
     # default configuration for services in *this* file
