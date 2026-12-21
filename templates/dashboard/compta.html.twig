@@ -1340,7 +1340,7 @@
                     <div class="section-heading">
                         <div>
                             <h5><i class="fas fa-money-bill-transfer"></i>Historique des décaissements</h5>
-                            <small>Argent sorti de la caisse pour un devis, par la caisse ou la comptabilité — toutes périodes confondues</small>
+                            <small>Tous les devis payés — toutes périodes confondues</small>
                         </div>
                         <a href="{{ path('app_rapport_excel', {type: 'decaissements', periode: 'toutes'}) }}"
                            class="btn-pro btn-pro-ghost btn-pro-sm no-print">
@@ -1354,7 +1354,7 @@
                                 <div class="stat-icon"><i class="fas fa-receipt"></i></div>
                                 <div class="stat-label">Décaissements</div>
                                 <div class="stat-value">{{ nbDecaissementsTotal|default(0) }}</div>
-                                <div class="stat-hint">Caisse et comptabilité</div>
+                                <div class="stat-hint">Toutes périodes</div>
                             </div>
                         </div>
                         <div class="col-6 col-lg-4">
@@ -1469,7 +1469,7 @@
                                             <div class="empty-pro">
                                                 <i class="fas fa-receipt"></i>
                                                 <div class="title">Aucun décaissement enregistré</div>
-                                                <div class="sub">Les décaissements de la caisse et de la comptabilité apparaîtront ici</div>
+                                                <div class="sub">Les devis payés apparaîtront ici</div>
                                             </div>
                                         </td>
                                     </tr>
@@ -2027,8 +2027,8 @@
                     </div>
 
                     {% if formVisite is not null %}
-                        <div class="row justify-content-center">
-                            <div class="col-lg-8">
+                        <div class="row">
+                            <div class="col-12">
                                 {{ form_start(formVisite, {'attr': {'class': 'needs-validation', 'novalidate': 'novalidate'}}) }}
                                     <div class="row g-3">
                                         <div class="col-md-6">

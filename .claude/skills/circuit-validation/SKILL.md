@@ -54,9 +54,10 @@ encore pour les anciennes.
 ## Argent : une seule caisse
 
 - Un seul solde, celui de la caisse (`MouvementCaisseRepository::getSolde`), jamais de solde par rôle ou par personne.
+- L'argent de la **comptabilité** (ses entrées et ses décaissements) ne vient pas de la caisse : mouvement marqué `horsCaisse`, jamais compté dans le solde ni affiché dans les mouvements de caisse. Aucune page ne parle de « solde » ou d'« argent » de la comptabilité.
 - La **caisse** ne peut pas payer plus que son solde dans la devise du devis ; le devis reste en attente.
 - La **comptabilité** décaisse sans dépendre de personne : le solde ne la bloque pas.
-- Tout décaissement passe par `DashboardController::enregistrerDecaissement()` (verrou, une seule sortie d'argent).
+- Tout décaissement passe par `DashboardController::enregistrerDecaissement()` (verrou, une seule sortie d'argent) ; sans le verrou, rien n'est payé (`CaisseOccupeeException`).
 
 ## Avant de livrer
 

@@ -589,7 +589,7 @@
                                             <i class="fas fa-cash-register me-1"></i>Solde de la caisse (USD)
                                         </h6>
                                         <div class="fw-bold text-success" style="font-size: 1.35rem;">{{ soldeCaisseUSD|default(0)|number_format(2, ',', ' ') }} $</div>
-                                        <div class="small text-muted">{{ mouvementsCaisse|default([])|length }} mouvement(s) au total</div>
+                                        <div class="small text-muted">{{ mouvementsCaisse|default([])|length }} mouvement(s) de caisse</div>
                                     </div>
                                     <i class="fas fa-cash-register fa-2x text-success opacity-25"></i>
                                 </div>
@@ -603,7 +603,7 @@
                                             <i class="fas fa-cash-register me-1"></i>Solde de la caisse (CDF)
                                         </h6>
                                         <div class="fw-bold text-primary" style="font-size: 1.35rem;">{{ soldeCaisseCDF|default(0)|number_format(0, ',', ' ') }} FC</div>
-                                        <div class="small text-muted">{{ mouvementsCaisse|default([])|length }} mouvement(s) au total</div>
+                                        <div class="small text-muted">{{ mouvementsCaisse|default([])|length }} mouvement(s) de caisse</div>
                                     </div>
                                     <i class="fas fa-cash-register fa-2x text-primary opacity-25"></i>
                                 </div>

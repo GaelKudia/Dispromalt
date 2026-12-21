@@ -14,7 +14,7 @@ class MouvementCaisseRepository extends ServiceEntityRepository
         parent::__construct($registry, MouvementCaisse::class);
     }
 
-    /** Solde de la caisse unique, quel que soit l'auteur des mouvements. */
+    /** Solde de la caisse, le même pour tous ; l'argent de la comptabilité (hors caisse) n'y entre pas. */
     public function getSolde(string $devise): float
     {
         $totaux = $this->getTotaux($devise);
@@ -23,7 +23,7 @@ class MouvementCaisseRepository extends ServiceEntityRepository
     }
 
     /**
-     * Entrées et sorties de toute la caisse (il n'y en a qu'une), dans une devise.
+     * Entrées et sorties de la caisse dans une devise, sans l'argent de la comptabilité (hors caisse).
      * $depuis et $jusqua compris, $avant exclu ; sans date : depuis toujours.
      *
      * @return array{entrees: float, sorties: float}
@@ -40,6 +40,7 @@ class MouvementCaisseRepository extends ServiceEntityRepository
                 COALESCE(SUM(CASE WHEN m.type = :s THEN m.montant ELSE 0 END), 0) AS sorties
             ')
             ->where('m.devise = :devise')
+            ->andWhere('m.horsCaisse = false')
             ->setParameter('e', MouvementCaisse::TYPE_ENTREE)
             ->setParameter('s', MouvementCaisse::TYPE_SORTIE)
             ->setParameter('devise', $devise);
@@ -60,11 +61,13 @@ class MouvementCaisseRepository extends ServiceEntityRepository
         return round($this->getSolde($devise), 2) >= round($montant, 2);
     }
 
+    /** Tous les mouvements de la caisse, les plus récents d'abord (sans les mouvements hors caisse). */
     public function findAllOrdered(): array
     {
         return $this->createQueryBuilder('m')
             ->leftJoin('m.devis', 'd')->addSelect('d')
             ->leftJoin('m.effectuePar', 'u')->addSelect('u')
+            ->where('m.horsCaisse = false')
             ->orderBy('m.dateMouvement', 'DESC')
             ->addOrderBy('m.id', 'DESC')
             ->getQuery()

@@ -50,6 +50,10 @@ class MouvementCaisse
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?User $effectuePar = null;
 
+    /** Argent de la comptabilité : enregistré, mais ni compté ni affiché avec la caisse. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $horsCaisse = false;
+
     #[ORM\Column(type: 'date')]
     private ?\DateTimeInterface $dateMouvement = null;
 
@@ -89,6 +93,9 @@ class MouvementCaisse
 
     public function getEffectuePar(): ?User { return $this->effectuePar; }
     public function setEffectuePar(?User $u): static { $this->effectuePar = $u; return $this; }
+
+    public function isHorsCaisse(): bool { return $this->horsCaisse; }
+    public function setHorsCaisse(bool $h): static { $this->horsCaisse = $h; return $this; }
 
     public function getDateMouvement(): ?\DateTimeInterface { return $this->dateMouvement; }
 
