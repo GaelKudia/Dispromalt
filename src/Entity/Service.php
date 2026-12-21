@@ -6,8 +6,12 @@ use App\Repository\ServiceRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ServiceRepository::class)]
+// Contrôle dans le formulaire, pas en base : un doublon déjà présent ferait échouer la migration.
+#[UniqueEntity(fields: ['nom'], message: 'Un service porte déjà ce nom.')]
 class Service
 {
     #[ORM\Id]
@@ -16,6 +20,7 @@ class Service
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank(message: 'Indiquez le nom du service.')]
     private ?string $nom = null;
 
     /**
@@ -39,7 +44,7 @@ class Service
         return $this->nom;
     }
 
-    public function setNom(string $nom): static
+    public function setNom(?string $nom): static
     {
         $this->nom = $nom;
 

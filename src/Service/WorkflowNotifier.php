@@ -22,6 +22,8 @@ class WorkflowNotifier
 {
     private const URL = '/dashboard';
 
+    public const REFUS_SANS_SERVICE = '❌ Envoi impossible : votre compte n\'est rattaché à aucun service, donc à aucun chef de service. Demandez à l\'administrateur de vous rattacher à votre service.';
+
     public const AVERTISSEMENT_SANS_CHEF = '⚠️ Aucun chef de service actif n\'est enregistré pour votre service : personne ne peut encore valider. Prévenez l\'administrateur.';
 
     public function __construct(

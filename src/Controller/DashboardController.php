@@ -546,6 +546,11 @@ class DashboardController extends AbstractController
             $formDemande->handleRequest($request);
 
             if ($formDemande->isSubmitted() && $formDemande->isValid()) {
+                if ($currentUser->getService() === null) {
+                    $this->addFlash('danger', WorkflowNotifier::REFUS_SANS_SERVICE);
+                    return $this->redirectToRoute('app_dashboard');
+                }
+
                 $nomMaterielSaisi = $formDemande->get('materiel')->getData();
                 $attribut = $formDemande->get('attribut')->getData();
                 $quantiteDemandee = $demande->getQuantite() ?? 1;
@@ -640,7 +645,8 @@ class DashboardController extends AbstractController
             $totalDevisCDF = 0;
 
             if ($serviceChef) {
-                $devisAValider = $devisRepository->enAttente(Devis::STATUT_ATTENTE_CHEF, $serviceChef);
+                // Les plus récents en premier
+                $devisAValider = array_reverse($devisRepository->enAttente(Devis::STATUT_ATTENTE_CHEF, $serviceChef));
 
                 $devisServiceListe = $devisRepository->avecSuivis($devisRepository->createQueryBuilder('dev')
                     ->leftJoin('dev.user', 'u')
@@ -684,6 +690,11 @@ class DashboardController extends AbstractController
                 $formDemande->handleRequest($request);
 
                 if ($formDemande->isSubmitted() && $formDemande->isValid()) {
+                    if ($currentUser->getService() === null) {
+                        $this->addFlash('danger', WorkflowNotifier::REFUS_SANS_SERVICE);
+                        return $this->redirectToRoute('app_dashboard');
+                    }
+
                     $nomMaterielSaisi = $formDemande->get('materiel')->getData();
                     $attribut = $formDemande->get('attribut')->getData();
                     $quantiteDemandee = $demande->getQuantite() ?? 1;
