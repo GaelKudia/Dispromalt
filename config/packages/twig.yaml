@@ -1,5 +1,10 @@
 twig:
     file_name_pattern: '*.twig'
+    globals:
+        # Lu par templates/_sentry.html.twig
+        sentry_navigateur:
+            dsn: '%env(default::SENTRY_FRONTEND_DSN)%'
+            release: '%app.version_deployee%'
 
 when@test:
     twig:

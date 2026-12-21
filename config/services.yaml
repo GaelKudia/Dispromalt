@@ -20,6 +20,10 @@ parameters:
     presence.retards_par_tranche: 3
     presence.retenue_tranche_retards_centimes: 250
 
+    # Version affichée dans Sentry : le commit fourni par Coolify, sinon SENTRY_RELEASE.
+    app.version_paquet: '%env(default::SENTRY_RELEASE)%'
+    app.version_deployee: '%env(default:app.version_paquet:SOURCE_COMMIT)%'
+
 services:
     # default configuration for services in *this* file
     _defaults:

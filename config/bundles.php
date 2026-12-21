@@ -15,4 +15,5 @@ return [
     Symfony\Bundle\WebProfilerBundle\WebProfilerBundle::class => ['dev' => true, 'test' => true],
     Symfony\Bundle\MakerBundle\MakerBundle::class => ['dev' => true, 'test' => true],
     WebPush\Bundle\WebPushBundle::class => ['all' => true],
+    Sentry\SentryBundle\SentryBundle::class => ['dev' => true, 'prod' => true],
 ];

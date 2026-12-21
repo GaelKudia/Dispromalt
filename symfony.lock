@@ -50,6 +50,9 @@
             "bin/phpunit"
         ]
     },
+    "sentry/sentry-symfony": {
+        "version": "6.0.0"
+    },
     "spomky-labs/pwa-bundle": {
         "version": "1.5",
         "recipe": {
