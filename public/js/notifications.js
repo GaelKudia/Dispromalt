@@ -43,6 +43,7 @@
         }
         let lastSeenId = lireVu();
         let loading = false;
+        let sessionExpiree = false;   // vrai après un 401 : on arrête les relances automatiques
 
         // ─────────────────────────────────────────────────────────
         // SON — petit carillon généré par le navigateur (aucun fichier)
@@ -239,17 +240,36 @@
         // ─────────────────────────────────────────────────────────
         // API
         // ─────────────────────────────────────────────────────────
+        // X-Requested-With : sans session, le serveur répond 401 au lieu de rediriger vers la page
+        // de connexion, et ne retient pas l'adresse de l'API comme page à ouvrir après connexion.
+        const ENTETES = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+
+        function afficherSessionExpiree() {
+            sessionExpiree = true;
+            all('[data-notif-list]').forEach(function (list) {
+                list.replaceChildren();
+                addText(list, 'p', 'central-notif-error', 'Votre session a expiré.');
+                const lien = addText(list, 'a', 'btn btn-sm btn-link', 'Se reconnecter');
+                lien.href = window.location.pathname + window.location.search;
+            });
+        }
+
         async function loadNotifications() {
             if (loading) return;
             loading = true;
             try {
                 const response = await fetch('/api/notifications', {
                     credentials: 'same-origin',
-                    headers: { Accept: 'application/json' }
+                    headers: ENTETES
                 });
+                if (response.status === 401) {
+                    afficherSessionExpiree();
+                    return;
+                }
                 if (!response.ok) throw new Error('HTTP ' + response.status);
 
                 const data = await response.json();
+                sessionExpiree = false;
                 const notifications = data.notifications || [];
                 setBadges(data.unread);
                 all('[data-notif-list]').forEach(function (list) { renderList(list, notifications); });
@@ -283,7 +303,7 @@
             const response = await fetch(url, {
                 method: 'POST',
                 credentials: 'same-origin',
-                headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json' }
+                headers: { ...ENTETES, 'X-CSRF-TOKEN': csrf }
             });
             if (!response.ok) throw new Error('HTTP ' + response.status);
         }
@@ -359,6 +379,9 @@
         });
 
         loadNotifications();
-        window.setInterval(loadNotifications, POLL_MS);
+        window.setInterval(function () {
+            // Session expirée : on ne réessaie qu'au retour sur l'onglet ou à l'ouverture de la cloche.
+            if (!sessionExpiree) loadNotifications();
+        }, POLL_MS);
     });
 })();

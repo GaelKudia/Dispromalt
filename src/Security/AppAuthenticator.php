@@ -2,11 +2,13 @@
 
 namespace App\Security;
 
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Http\Authenticator\AbstractLoginFormAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\CsrfTokenBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\RememberMeBadge;
@@ -58,6 +60,19 @@ class AppAuthenticator extends AbstractLoginFormAuthenticator
 
         // Sinon, direction le Dashboard
         return new RedirectResponse($this->urlGenerator->generate('app_dashboard'));
+    }
+
+    /**
+     * Session expirée : une page est renvoyée vers la connexion ; un appel fait par un script
+     * (en-tête X-Requested-With) reçoit un 401, car il ne saurait pas lire la page de connexion.
+     */
+    public function start(Request $request, ?AuthenticationException $authException = null): Response
+    {
+        if ($request->isXmlHttpRequest()) {
+            return new JsonResponse(['error' => 'Session expirée.'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        return parent::start($request, $authException);
     }
 
     protected function getLoginUrl(Request $request): string
