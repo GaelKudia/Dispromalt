@@ -19,6 +19,7 @@
     'use strict';
 
     const POLL_MS = 15000;
+    const RELANCES_SAUTEES = 4;   // session expirée : un essai sur 4, soit un par minute
     const SOUND_KEY = 'dispromalt-notif-sound';
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -43,7 +44,8 @@
         }
         let lastSeenId = lireVu();
         let loading = false;
-        let sessionExpiree = false;   // vrai après un 401 : on arrête les relances automatiques
+        let sessionExpiree = false;   // vrai après un 401 : on espace les relances automatiques
+        let relances = 0;
 
         // ─────────────────────────────────────────────────────────
         // SON — petit carillon généré par le navigateur (aucun fichier)
@@ -246,6 +248,11 @@
 
         function afficherSessionExpiree() {
             sessionExpiree = true;
+            // Le dernier compteur connu n'est plus à jour : « ! » le signale sans ouvrir la cloche.
+            all('[data-notif-badge]').forEach(function (badge) {
+                badge.textContent = '!';
+                badge.hidden = false;
+            });
             all('[data-notif-list]').forEach(function (list) {
                 list.replaceChildren();
                 addText(list, 'p', 'central-notif-error', 'Votre session a expiré.');
@@ -380,8 +387,9 @@
 
         loadNotifications();
         window.setInterval(function () {
-            // Session expirée : on ne réessaie qu'au retour sur l'onglet ou à l'ouverture de la cloche.
-            if (!sessionExpiree) loadNotifications();
+            // Session expirée : on continue plus lentement, l'utilisateur a pu se reconnecter dans une autre fenêtre.
+            relances++;
+            if (!sessionExpiree || relances % RELANCES_SAUTEES === 0) loadNotifications();
         }, POLL_MS);
     });
 })();
