@@ -19,6 +19,7 @@
     'use strict';
 
     const POLL_MS = 15000;
+    const RELANCES_SAUTEES = 4;   // session expirée : un essai sur 4, soit un par minute
     const SOUND_KEY = 'dispromalt-notif-sound';
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -43,6 +44,8 @@
         }
         let lastSeenId = lireVu();
         let loading = false;
+        let sessionExpiree = false;   // vrai après un 401 : on espace les relances automatiques
+        let relances = 0;
 
         // ─────────────────────────────────────────────────────────
         // SON — petit carillon généré par le navigateur (aucun fichier)
@@ -239,17 +242,41 @@
         // ─────────────────────────────────────────────────────────
         // API
         // ─────────────────────────────────────────────────────────
+        // X-Requested-With : sans session, le serveur répond 401 au lieu de rediriger vers la page
+        // de connexion, et ne retient pas l'adresse de l'API comme page à ouvrir après connexion.
+        const ENTETES = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+
+        function afficherSessionExpiree() {
+            sessionExpiree = true;
+            // Le dernier compteur connu n'est plus à jour : « ! » le signale sans ouvrir la cloche.
+            all('[data-notif-badge]').forEach(function (badge) {
+                badge.textContent = '!';
+                badge.hidden = false;
+            });
+            all('[data-notif-list]').forEach(function (list) {
+                list.replaceChildren();
+                addText(list, 'p', 'central-notif-error', 'Votre session a expiré.');
+                const lien = addText(list, 'a', 'btn btn-sm btn-link', 'Se reconnecter');
+                lien.href = window.location.pathname + window.location.search;
+            });
+        }
+
         async function loadNotifications() {
             if (loading) return;
             loading = true;
             try {
                 const response = await fetch('/api/notifications', {
                     credentials: 'same-origin',
-                    headers: { Accept: 'application/json' }
+                    headers: ENTETES
                 });
+                if (response.status === 401) {
+                    afficherSessionExpiree();
+                    return;
+                }
                 if (!response.ok) throw new Error('HTTP ' + response.status);
 
                 const data = await response.json();
+                sessionExpiree = false;
                 const notifications = data.notifications || [];
                 setBadges(data.unread);
                 all('[data-notif-list]').forEach(function (list) { renderList(list, notifications); });
@@ -283,7 +310,7 @@
             const response = await fetch(url, {
                 method: 'POST',
                 credentials: 'same-origin',
-                headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json' }
+                headers: { ...ENTETES, 'X-CSRF-TOKEN': csrf }
             });
             if (!response.ok) throw new Error('HTTP ' + response.status);
         }
@@ -359,6 +386,10 @@
         });
 
         loadNotifications();
-        window.setInterval(loadNotifications, POLL_MS);
+        window.setInterval(function () {
+            // Session expirée : on continue plus lentement, l'utilisateur a pu se reconnecter dans une autre fenêtre.
+            relances++;
+            if (!sessionExpiree || relances % RELANCES_SAUTEES === 0) loadNotifications();
+        }, POLL_MS);
     });
 })();
