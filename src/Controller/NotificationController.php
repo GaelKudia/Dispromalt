@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Repository\NotificationRepository;
 use App\Service\NotificationJeton;
+use App\Twig\AssetVersionExtension;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -25,6 +26,7 @@ class NotificationController extends AbstractController
         private readonly EntityManagerInterface $entityManager,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
         private readonly NotificationJeton $jeton,
+        private readonly AssetVersionExtension $assets,
     ) {
     }
 
@@ -72,6 +74,8 @@ class NotificationController extends AbstractController
         return $this->json([
             'notifications' => $items,
             'unread' => $this->repository->countUnreadForUser($user),
+            // Une page restée ouverte après une mise en ligne se recharge seule (voir notifications.js).
+            'version' => $this->assets->version('js/notifications.js'),
         ]);
     }
 
