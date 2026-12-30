@@ -84,6 +84,9 @@ security:
         #      y lit les présences (sans montants) et valide les périodes
         # ─────────────────────────────────────────────────────────────
         - { path: '^/pointage',  roles: PUBLIC_ACCESS }
+
+        # BAT : page du client, ouverte par le lien secret que lui envoie le commercial
+        - { path: '^/bat/client/', roles: PUBLIC_ACCESS }
         - { path: '^/presences', roles: [ROLE_GESTION_PRESENCE, ROLE_COORDON] }   # coordonnateur : lecture et validation
 
         # ─────────────────────────────────────────────────────────────

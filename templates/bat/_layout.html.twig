@@ -1,0 +1,18 @@
+{# Écrans des fiches BAT, dans le cadre commun. #}
+{% extends 'base.html.twig' %}
+
+{% block fil %}BAT <span class="pg-sep">/</span> <strong>{{ block('title') }}</strong>{% endblock %}
+
+{# Texte échappé, contrairement au cadre commun : ces messages citent des noms saisis. #}
+{% block messages_flash %}
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ type == 'error' ? 'danger' : type }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+            </div>
+        {% endfor %}
+    {% endfor %}
+{% endblock %}
+
+{% block main_content %}<div class="bat">{% block contenu %}{% endblock %}</div>{% endblock %}

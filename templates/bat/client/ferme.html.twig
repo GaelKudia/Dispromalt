@@ -1,0 +1,12 @@
+{% extends 'bat/client/_cadre.html.twig' %}
+{% block contenu %}
+    {% if merci %}
+        <div class="alerte succes" role="status">{{ merci }}</div>
+        <p class="muted">Vous pouvez fermer cette page.</p>
+    {% else %}
+        <div class="carte">
+            <h1>Ce lien n'est plus actif</h1>
+            <p class="muted">Il a expiré, a déjà servi, ou une nouvelle version du BAT a été préparée. Demandez un nouveau lien à votre commercial Dispromalt.</p>
+        </div>
+    {% endif %}
+{% endblock %}

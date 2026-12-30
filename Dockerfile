@@ -78,7 +78,11 @@ WORKDIR /app
 
 COPY --from=builder --chown=www-data:www-data /app /app
 
-RUN mkdir -p var/cache var/log var/share /data /config \
+# Envoi des visuels BAT (20 Mo) : PHP limite sinon les fichiers à 2 Mo
+RUN printf 'upload_max_filesize=20M\npost_max_size=25M\n' > "$PHP_INI_DIR/conf.d/zz-envois.ini"
+
+# var/bat : visuels BAT, à monter en volume permanent dans Coolify
+RUN mkdir -p var/cache var/log var/share var/bat /data /config \
     && chown -R www-data:www-data var /data /config \
     && chmod -R 775 var
 

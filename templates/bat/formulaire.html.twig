@@ -1,0 +1,39 @@
+{% extends 'bat/_layout.html.twig' %}
+{% block title %}{{ bat ? 'Modifier la fiche ' ~ bat.numero : 'Nouvelle fiche BAT' }}{% endblock %}
+
+{% macro champ(f, largeur, classe = 'form-control') %}
+    <div class="{{ largeur }}">
+        {{ form_label(f, null, {label_attr: {class: 'form-label fw-semibold'}}) }}
+        {{ form_widget(f, {attr: {class: classe ~ (f.vars.valid ? '' : ' is-invalid')}}) }}
+        {% for e in f.vars.errors %}<div class="text-danger small mt-1">{{ e.message }}</div>{% endfor %}
+    </div>
+{% endmacro %}
+
+{% block contenu %}
+<div class="bat-zone p-4">
+    <h1 class="h5 fw-bold mb-1">{{ block('title') }}</h1>
+    <p class="text-muted">Une fiche par visuel. Le numéro est donné automatiquement.</p>
+    {{ form_start(form) }}
+        {{ form_errors(form) }}
+        <div class="row g-3">
+            {{ _self.champ(form.client, 'col-md-6') }}
+            {{ _self.champ(form.contactClient, 'col-md-6') }}
+            {{ _self.champ(form.numeroFacture, 'col-md-4') }}
+            {{ _self.champ(form.bonCommande, 'col-md-4') }}
+            {{ _self.champ(form.campagne, 'col-md-4') }}
+            {{ _self.champ(form.taille, 'col-md-4') }}
+            {{ _self.champ(form.quantite, 'col-md-4') }}
+            {{ _self.champ(form.dateLivraison, 'col-md-4') }}
+            {{ _self.champ(form.media, 'col-md-6', 'form-select') }}
+            {{ _self.champ(form.mediaAutre, 'col-md-6') }}
+            {{ _self.champ(form.soudure, 'col-md-6', 'form-select') }}
+            {{ _self.champ(form.finissage, 'col-md-6', 'form-select') }}
+            {{ _self.champ(form.instructions, 'col-12') }}
+        </div>
+        <div class="d-flex justify-content-between mt-4">
+            <a href="{{ bat ? path('app_bat_fiche', {id: bat.id}) : path('app_bat_liste') }}" class="btn btn-outline-secondary">Retour</a>
+            <button class="btn btn-primary">{{ bat ? 'Enregistrer' : 'Envoyer à l\'infographie' }}</button>
+        </div>
+    {{ form_end(form) }}
+</div>
+{% endblock %}
