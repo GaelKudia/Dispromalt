@@ -1,0 +1,272 @@
+{# Fiche BAT au format du modèle papier « FICHE DE SUIVI » (A4 paysage). Page autonome : rien du cadre de l'application. #}
+{% macro case(coche) %}<span class="case">{{ coche ? '✕' }}</span>{% endmacro %}
+{% macro qui(suivi) %}{% if suivi %}<span class="nom">{{ suivi.par }}</span> <span class="le">{{ suivi.le|date('d/m/Y H:i') }}</span>{% endif %}{% endmacro %}
+{% import _self as f %}
+{% set bon = bat.bonPourImpression %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Fiche de suivi N° {{ bat.numero }} — {{ bat.client }}</title>
+    <style>
+        @page { size: A4 landscape; margin: 7mm; }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #111; background: #e9ecef; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+        .outils { display: flex; gap: .5rem; justify-content: center; align-items: center; flex-wrap: wrap; padding: .75rem; font-size: 14px; }
+        .outils button, .outils a { font: inherit; padding: .5rem 1rem; border-radius: 6px; border: 1px solid #1f3c88; text-decoration: none; cursor: pointer; }
+        .outils button { background: #1f3c88; color: #fff; }
+        .outils a { background: #fff; color: #1f3c88; }
+        .outils .note { width: 100%; text-align: center; color: #555; font-size: 13px; }
+
+        .feuille { position: relative; width: 282mm; height: 194mm; margin: 0 auto 1.5rem; padding: 4mm 5mm; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.15); display: flex; flex-direction: column; overflow: hidden; }
+
+        /* En-tête */
+        .entete { display: flex; align-items: center; height: 17mm; position: relative; }
+        .logo { display: flex; align-items: center; gap: 1.5mm; width: 62mm; }
+        .logo img { height: 15mm; width: auto; }
+        .logo span { font-family: Georgia, 'Times New Roman', serif; font-weight: bold; font-size: 7.4mm; color: #1f3c88; letter-spacing: -.2mm; text-shadow: .25mm .25mm 0 #e0b23a; }
+        .titre { margin-left: 22mm; border: .6mm solid #111; border-radius: 6mm; padding: .6mm 9mm; font-weight: bold; font-size: 9.5mm; letter-spacing: .3mm; line-height: 1.1; }
+        .numero { margin-left: 4mm; font-weight: bold; font-size: 7.5mm; }
+        .tampon { position: absolute; right: 1mm; top: .8mm; transform: rotate(-4deg); border: .7mm solid #1d4fb8; outline: .3mm solid #1d4fb8; outline-offset: .6mm; color: #1d4fb8; padding: .6mm 3mm; text-align: center; font-weight: bold; line-height: 1.05; }
+        .tampon strong { display: block; font-size: 4.6mm; letter-spacing: .3mm; }
+        .tampon small { font-size: 2.4mm; font-weight: normal; }
+
+        .ligne-agent { display: flex; gap: 4mm; font-size: 3.6mm; margin: 1mm 0 .8mm; }
+        .ligne-agent .champ { flex: 1; display: flex; gap: 1.5mm; white-space: nowrap; }
+        .pointilles { flex: 1; border-bottom: .3mm dotted #333; font-weight: bold; font-style: italic; overflow: hidden; text-overflow: ellipsis; padding-left: 1mm; }
+
+        /* Tableau de la commande */
+        table.commande { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .commande th, .commande td { border: .3mm solid #222; text-align: center; }
+        .commande th { font-size: 4.3mm; padding: .6mm .5mm; }
+        .commande td { font-size: 3.3mm; height: 9mm; padding: .4mm 1mm; font-weight: bold; overflow-wrap: anywhere; }
+        .commande td.client { color: #c1121f; }
+        .finissage { display: flex; align-items: stretch; height: 100%; text-align: left; }
+        .finissage .cases { border-right: .3mm solid #222; font-size: 2.2mm; font-weight: normal; display: flex; flex-direction: column; justify-content: center; gap: .4mm; padding-right: 1mm; }
+        .finissage .cases div { display: flex; align-items: center; justify-content: space-between; gap: 1mm; }
+        .finissage .soudure { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 2.6mm; line-height: 1.1; text-align: center; }
+        .finissage .soudure.oui { color: #c1121f; font-size: 3mm; }
+        td.cellule-finissage { padding: 0 0 0 .5mm; }
+
+        .visas-info { display: flex; align-items: center; gap: 2.5mm; border: .3mm solid #222; border-top: 0; padding: 1mm 1.5mm; font-size: 3.4mm; }
+        .boite { border: .3mm solid #222; height: 7mm; padding: 0 1.5mm; display: flex; align-items: center; gap: 1.5mm; font-size: 2.8mm; overflow: hidden; white-space: nowrap; }
+        .boite .nom { font-weight: bold; overflow: hidden; text-overflow: ellipsis; }
+        .boite .le { color: #333; }
+        .visas-info .b1 { width: 66mm; } .visas-info .b2 { width: 42mm; } .visas-info .b3 { flex: 1; }
+
+        .campagne { display: flex; align-items: center; gap: 2mm; margin-top: 1.2mm; font-size: 4.6mm; padding-bottom: 1.2mm; border-bottom: .3mm solid #222; }
+        .campagne .fleche { color: #e01e1e; font-size: 5mm; line-height: 1; }
+        .campagne .boite { width: 75mm; font-size: 3.4mm; font-weight: bold; }
+        .campagne .boite.atelier { width: 40mm; }
+        .alerte-soudure { margin-left: auto; border: .6mm solid #c1121f; color: #c1121f; font-weight: bold; font-size: 4.2mm; padding: .5mm 3mm; letter-spacing: .3mm; }
+
+        /* Visuel */
+        .visuel { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2mm 0 1.5mm; }
+        .visuel .vide { color: #888; font-size: 4mm; border: .4mm dashed #bbb; padding: 10mm 20mm; }
+        .planche { flex: 1; min-height: 0; width: 100%; display: grid; gap: 2mm; }
+        .planche.n1 { grid-template-columns: 1fr; }
+        .planche.n2 { grid-template-columns: repeat(2, 1fr); }
+        .planche.n3 { grid-template-columns: repeat(3, 1fr); }
+        .planche.n4 { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+        .planche.n5, .planche.n6 { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+        .planche figure { margin: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; }
+        .planche img { flex: 1 1 auto; min-height: 0; max-width: 100%; object-fit: contain; }
+        .planche figcaption { font-size: 2.5mm; line-height: 1.2; text-align: center; margin-top: .6mm; }
+        .planche figcaption strong { color: #c1121f; }
+        .couleurs { display: flex; flex-wrap: wrap; justify-content: center; gap: 1mm 3.5mm; margin-top: 1mm; font-size: 2.4mm; }
+        .couleurs span { display: inline-flex; align-items: center; gap: 1mm; }
+        .couleurs i { display: inline-block; width: 4.5mm; height: 4.5mm; border: .2mm solid #222; }
+        .legende { font-size: 2.6mm; color: #444; margin-top: 1mm; text-align: center; }
+
+        /* Médias et travail */
+        .medias { border: .3mm solid #222; }
+        .medias .tete { font-weight: bold; font-size: 4.2mm; padding: .3mm 2mm; border-bottom: .3mm solid #222; }
+        .medias .rang { display: flex; align-items: center; font-size: 4.1mm; }
+        .medias .rang > div { display: flex; align-items: center; gap: 1.2mm; padding: .9mm 2mm; border-right: .3mm solid #222; white-space: nowrap; }
+        .medias .rang > div:last-child { border-right: 0; flex: 1; }
+        .medias .rang + .rang { border-top: .3mm solid #222; }
+        .medias .autre-media .boite { flex: 1; height: 6mm; font-size: 3.2mm; font-weight: bold; }
+        .medias .travail { gap: 3.5mm !important; }
+        .medias .infographe { font-size: 4mm; }
+        .case { display: inline-flex; align-items: center; justify-content: center; width: 6mm; height: 5.5mm; border: .3mm solid #222; font-size: 3.8mm; font-weight: bold; line-height: 1; }
+        .finissage .case { width: 3mm; height: 3mm; font-size: 2.4mm; }
+
+        /* Visas du bas */
+        .signatures { display: grid; grid-template-columns: 25fr 26.5fr 24.5fr 22fr; gap: 1.5mm; margin-top: 1.2mm; height: 26mm; }
+        .signatures > div { border: .3mm solid #222; padding: 1mm 1.5mm; font-size: 2.9mm; display: flex; flex-direction: column; overflow: hidden; }
+        .signatures h2 { font-size: 3mm; margin: 0 0 .8mm; display: flex; justify-content: space-between; gap: 2mm; font-weight: bold; white-space: nowrap; }
+        .signatures .nom { font-weight: bold; overflow-wrap: anywhere; }
+        .signatures .le { color: #333; }
+        .signatures img { max-height: 13mm; max-width: 100%; object-fit: contain; align-self: flex-start; }
+        .signatures .mention { font-size: 2.5mm; color: #444; }
+
+        .filigrane { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 5; }
+        .filigrane span { transform: rotate(-18deg); font-size: 20mm; font-weight: bold; color: rgba(220, 20, 40, .5); border: 1.5mm solid rgba(220, 20, 40, .5); background: rgba(255, 255, 255, .45); padding: 2mm 8mm; white-space: nowrap; text-align: center; line-height: 1.05; }
+        .filigrane small { display: block; font-size: 7mm; }
+
+        @media screen and (max-width: 1150px) { .feuille { zoom: .6; } }
+        @media print {
+            body { background: #fff; }
+            .outils { display: none; }
+            .feuille { margin: 0; box-shadow: none; zoom: 1; }
+        }
+    </style>
+</head>
+<body>
+<div class="outils">
+    <button type="button" id="imprimer">Imprimer ou enregistrer en PDF</button>
+    <a href="{{ path('app_bat_fiche', {id: bat.id}) }}">Retour à la fiche</a>
+    <p class="note">Dans la fenêtre d'impression, choisissez l'orientation « Paysage » et activez « Graphiques d'arrière-plan » si les couleurs n'apparaissent pas.</p>
+</div>
+
+<main class="feuille">
+    {% if bat.statut == 'ANNULE' %}
+        <div class="filigrane" aria-hidden="true"><span>ANNULÉ</span></div>
+    {% elseif not bon %}
+        <div class="filigrane" aria-hidden="true"><span>PROJET<small>non validé : ne pas imprimer</small></span></div>
+    {% endif %}
+
+    <header class="entete">
+        <div class="logo"><img src="{{ asset('images/logo.png') }}" alt=""><span>Dispromalt</span></div>
+        <h1 class="titre">FICHE DE SUIVI</h1>
+        <div class="numero">N° {{ bat.numero }}</div>
+        {% if bon %}
+            <div class="tampon"><strong>BON POUR</strong><strong>IMPRESSION</strong>
+                {% if visas.comptabilite %}<small>{{ visas.comptabilite.le|date('d/m/Y H:i') }}</small>{% endif %}
+            </div>
+        {% endif %}
+    </header>
+
+    <div class="ligne-agent">
+        <div class="champ">Agent Commercial : <span class="pointilles">{{ bat.commercialNom }}</span></div>
+        <div class="champ">Contact client : <span class="pointilles">{{ bat.contactClient }}</span></div>
+    </div>
+
+    <table class="commande">
+        <colgroup><col style="width:7.8%"><col style="width:10.6%"><col style="width:17.5%"><col style="width:15.3%"><col style="width:9%"><col style="width:9.7%"><col style="width:14.4%"><col style="width:15.7%"></colgroup>
+        <thead><tr><th>Date</th><th>N° Facture</th><th>Bon de Commande</th><th>Client/Société</th><th>Taille</th><th>Quantité</th><th>Délai de livraison</th><th>Finissage</th></tr></thead>
+        <tbody><tr>
+            <td>{{ bat.createdAt|date('d/m/y') }}</td>
+            <td>{{ bat.numeroFacture }}</td>
+            <td>{{ bat.bonCommande }}</td>
+            <td class="client">{{ bat.client }}</td>
+            <td>{{ bat.taille }}</td>
+            <td>{{ bat.quantite }}</td>
+            <td>{{ bat.dateLivraison ? bat.dateLivraison|date('d/m/Y') }}</td>
+            <td class="cellule-finissage">
+                <div class="finissage">
+                    <div class="cases">
+                        <div>DECO-PUB {{ f.case(bat.finissage == 'DECO_PUB') }}</div>
+                        <div>A LIVRER {{ f.case(bat.finissage == 'A_LIVRER') }}</div>
+                    </div>
+                    {% if bat.soudure %}
+                        <div class="soudure oui">BÂCHE À<br>SOUDER</div>
+                    {% elseif bat.soudure is same as(false) %}
+                        <div class="soudure">Sans<br>soudure</div>
+                    {% endif %}
+                </div>
+            </td>
+        </tr></tbody>
+    </table>
+
+    <div class="visas-info">
+        VISA INFOGRAPHIE: <div class="boite b1">{{ f.qui(visas.infographie) }}</div>
+        DATE &amp; HEURE DEBUT: <div class="boite b2">{{ bat.infographieDebut ? bat.infographieDebut|date('d/m/Y H:i') }}</div>
+        DATE &amp; HEURE FIN: <div class="boite b3">{{ bat.infographieFin ? bat.infographieFin|date('d/m/Y H:i') }}</div>
+    </div>
+
+    <div class="campagne">
+        Campagne <span class="fleche" aria-hidden="true">➤</span> <div class="boite">{{ bat.campagne }}</div>
+        {% if bat.atelier %}Impression <div class="boite atelier">{{ bat.atelier.nom }}</div>{% endif %}
+        {% if bat.soudure %}<div class="alerte-soudure">BÂCHE À SOUDER</div>{% endif %}
+    </div>
+
+    <section class="visuel">
+        {% if visuel and visuel.images %}
+            {% set images = visuel.images %}
+            <div class="planche n{{ images|length }}">
+                {% for image in images %}
+                    <figure>
+                        <img src="{{ path('app_bat_image_fichier', {id: image.id}) }}" alt="Visuel {{ loop.index }} de la fiche {{ bat.numero }}, version {{ visuel.version }}">
+                        {% if images|length > 1 or image.support or image.taille or image.emplacement or image.quantite %}
+                            <figcaption>
+                                {% if images|length > 1 %}<strong>{{ loop.index }}.</strong>{% endif %}
+                                {{ [image.support, image.taille ?? bat.taille, image.emplacement]|filter(t => t)|join(' · ') }}
+                                · Qté {{ image.quantite ?? bat.quantite }}
+                            </figcaption>
+                        {% endif %}
+                    </figure>
+                {% endfor %}
+            </div>
+            {% if visuel.couleurs %}
+                <div class="couleurs">
+                    {% for c in visuel.couleurs %}
+                        <span><i style="background: {{ c.hex }}"></i><b>{{ c.pantone ?? c.hex }}</b> {{ c.cmjn }}</span>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            <div class="legende">
+                Version {{ visuel.version }}{{ visuel.accorde ? ', acceptée par le client' : ', pas encore acceptée par le client' }}
+                {% if bat.instructions %} — Consignes : {{ bat.instructions }}{% endif %}
+            </div>
+        {% else %}
+            <div class="vide">Aucune version n'est encore envoyée.</div>
+        {% endif %}
+    </section>
+
+    <section class="medias">
+        <div class="tete">MEDIAS</div>
+        <div class="rang">
+            {% for code, libelle in {VINYL: 'Vinyl', BLACK_WHITE: 'Black & white', BACK_LIGHT: 'Back light', MESH: 'Mesh', FRONTLIT: 'Frontlit', ONE_WAY: 'One way vision'} %}
+                <div>{{ libelle }} {{ f.case(bat.media == code) }}</div>
+            {% endfor %}
+            <div class="autre-media">Autres <span class="boite">{{ bat.media == 'AUTRE' ? bat.mediaAutre }}</span></div>
+        </div>
+        <div class="rang">
+            <div class="travail">Travail effectué:
+                {% for code, libelle in {BAT: 'BAT', RETOUCHE: 'RETOUCHE', CONCEPTION: 'CONCEPTION', AUTRE: 'AUTRES'} %}
+                    <span>{{ libelle }} {{ f.case(bat.travail == code) }}</span>
+                {% endfor %}
+            </div>
+            <div class="infographe">INFOGRAPHIE par <span class="pointilles">{{ bat.infographeNom }}</span></div>
+        </div>
+    </section>
+
+    <section class="signatures">
+        <div>
+            <h2><span>POUR ACCORD CLIENT</span><span>DATE : {{ visuel and visuel.accorde ? visuel.accordLe|date('d/m/Y') }}</span></h2>
+            {% if visuel and visuel.accorde %}
+                <span class="nom">{{ visuel.accordNom }}</span>
+                {% if visuel.accordMode == 'PAPIER' %}
+                    <span class="mention">Signé sur la fiche papier, photo jointe dans l'application</span>
+                {% else %}
+                    <img src="{{ path('app_bat_fichier', {id: visuel.id}) }}" alt="Signature de {{ visuel.accordNom }}">
+                    {% if visuel.accordMode == 'LIEN' %}<span class="mention">Signé en ligne le {{ visuel.accordLe|date('d/m/Y à H:i') }}</span>{% endif %}
+                {% endif %}
+            {% endif %}
+        </div>
+        <div>
+            <h2>POUR CERTIFICATION PAR DISPROMALT</h2>
+            {% if visas.certification %}<span class="nom">{{ visas.certification.par }}</span><span class="le">Certifié le {{ visas.certification.le|date('d/m/Y à H:i') }}</span>{% endif %}
+        </div>
+        <div>
+            <h2>VISA COMPTABILITÉ</h2>
+            {% if visas.comptabilite %}<span class="nom">{{ visas.comptabilite.par }}</span><span class="le">Visé le {{ visas.comptabilite.le|date('d/m/Y à H:i') }}</span>{% endif %}
+        </div>
+        <div>
+            <h2>ACCORD LIVRAISON</h2>
+            {% if visas.impression %}<span class="mention">Imprimé par {{ visas.impression.par }} le {{ visas.impression.le|date('d/m/Y H:i') }}</span>{% endif %}
+            {% if visas.livraison %}<span class="nom">{{ visas.livraison.par }}</span><span class="le">Livré le {{ visas.livraison.le|date('d/m/Y à H:i') }}</span>{% endif %}
+        </div>
+    </section>
+</main>
+
+<script>
+    document.getElementById('imprimer').addEventListener('click', function () { window.print(); });
+</script>
+</body>
+</html>

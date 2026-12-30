@@ -32,13 +32,17 @@ class AssetVersionExtension extends AbstractExtension
 
     public function versionedAsset(string $path): string
     {
-        $url  = $this->packages->getUrl($path);
+        $url     = $this->packages->getUrl($path);
+        $version = $this->version($path);
+
+        return $version === null ? $url : $url . (str_contains($url, '?') ? '&' : '?') . 'v=' . $version;
+    }
+
+    /** Version actuelle d'un fichier de public/ ; null s'il n'existe pas. */
+    public function version(string $path): ?string
+    {
         $file = $this->publicDir . '/' . ltrim($path, '/');
 
-        if (!is_file($file)) {
-            return $url;
-        }
-
-        return $url . (str_contains($url, '?') ? '&' : '?') . 'v=' . filemtime($file);
+        return is_file($file) ? (string) filemtime($file) : null;
     }
 }

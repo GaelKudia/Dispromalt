@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\Bat;
+use App\Entity\BatVisuel;
 use App\Entity\BonSortie;
 use App\Entity\Demande;
 use App\Entity\Devis;
+use App\Entity\Service;
 use App\Entity\User;
 use App\Entity\Visite;
 use App\Repository\UserRepository;
@@ -37,7 +40,8 @@ class WorkflowNotifier
         return $entity instanceof Demande
             || $entity instanceof Devis
             || $entity instanceof BonSortie
-            || $entity instanceof Visite;
+            || $entity instanceof Visite
+            || $entity instanceof Bat;
     }
 
     public function onStatusChanged(object $entity, ?string $statut, ?User $actor, ?string $ancien = null): void
@@ -51,6 +55,7 @@ class WorkflowNotifier
             $entity instanceof Devis     => $this->devis($entity, $statut, $actor, $ancien),
             $entity instanceof BonSortie => $this->bon($entity, $statut, $actor),
             $entity instanceof Visite    => $this->visite($entity, $statut, $actor),
+            $entity instanceof Bat       => $this->bat($entity, $statut, $actor, $ancien),
             default                      => null,
         };
     }
@@ -224,6 +229,176 @@ class WorkflowNotifier
                 sprintf('%s — %s.', $v->getNomVisiteur() ?? 'Visiteur', $v->getMotif() ?? 'motif non précisé'),
                 'info', self::URL, true, $actor);
         }
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // FICHES BAT (voir App\Service\Bat\CircuitBat)
+    // ─────────────────────────────────────────────────────────────
+    private function bat(Bat $b, string $statut, ?User $actor, ?string $ancien): void
+    {
+        $fiche   = $this->libelleBat($b);
+        $details = sprintf('%s, %s, quantité %d%s', $b->getTaille(), $b->getMediaLibelle(), $b->getQuantite(), $b->isSoudure() ? ', BÂCHE À SOUDER' : '');
+
+        switch ($statut) {
+            case Bat::STATUT_A_TRAITER:
+                $this->versBat($b, $this->membresBat(Service::BAT_INFOGRAPHIE), '🎨 Nouvelle fiche BAT', $fiche . ' : visuel à préparer.', 'info', $actor);
+                break;
+
+            case Bat::STATUT_EN_COURS:
+                if ($ancien === Bat::STATUT_A_TRAITER) {
+                    break; // simple prise en charge
+                }
+                if ($b->getSuivis()->last()?->getAction() === Bat::TRACE_REPRISE) {
+                    $this->batRepris($b, $ancien, $actor);
+                    break;
+                }
+                $this->versBat($b, [...$this->infographeDe($b), ...$this->commercialDe($b)],
+                    $actor === null && $ancien === Bat::STATUT_ATTENTE_CLIENT ? '↩️ Le client demande une modification' : '↩️ BAT à corriger',
+                    $fiche . ' — ' . $b->getMotifRejet(), 'danger', $actor);
+                break;
+
+            case Bat::STATUT_ATTENTE_CHEF:
+                $this->versBat($b, $this->membresBat(Service::BAT_INFOGRAPHIE, true), '🎨 BAT à contrôler', $fiche . ' : visuel déposé.', 'info', $actor);
+                break;
+
+            case Bat::STATUT_ATTENTE_CLIENT:
+                $this->versBat($b, $this->commercialDe($b), '✍️ BAT à faire valider par le client', $fiche . ' : le visuel est prêt.', 'warning', $actor);
+                break;
+
+            case Bat::STATUT_ATTENTE_COORDON:
+                $this->notifications->notifyRoles(['ROLE_COORDON'], '🧾 BAT à certifier',
+                    $fiche . ' — accepté par le client.', 'info', self::urlBat($b), true, $actor);
+                if ($b->getVisuel()?->getAccordMode() === BatVisuel::ACCORD_LIEN) {
+                    $this->versBat($b, $this->commercialDe($b), '✅ Le client a validé le BAT en ligne',
+                        sprintf('%s — signé par %s. La fiche part au coordonnateur.', $fiche, $b->getVisuel()->getAccordNom()), 'success', $actor);
+                }
+                break;
+
+            case Bat::STATUT_ATTENTE_COMPTA:
+                $this->notifications->notifyRoles(['ROLE_COMPTA'], '🧾 BAT à viser',
+                    sprintf('%s — facture %s, certifié par le coordonnateur.', $fiche, $b->getNumeroFacture()), 'info', self::urlBat($b), true, $actor);
+                break;
+
+            case Bat::STATUT_ATTENTE_IMPRESSION:
+                $this->versBat($b, $this->membresAtelier($b), '🖨️ Bon pour impression', $fiche . ' — ' . $details . $this->chezAtelier($b) . '.', 'warning', $actor);
+                break;
+
+            case Bat::STATUT_ATTENTE_LIVRAISON:
+                $this->versBat($b, [...$this->membresBat(Service::BAT_DECO_PUB), ...$this->commercialDe($b)], '🚚 Imprimé, à livrer',
+                    $fiche . ' — ' . $details . '.', 'info', $actor);
+                break;
+
+            case Bat::STATUT_LIVRE:
+                $this->versBat($b, $this->commercialDe($b), '✅ BAT livré', $fiche . ' a été livré par Déco-Pub.', 'success', $actor);
+                break;
+
+            case Bat::STATUT_ANNULE:
+                $this->versBat($b, [...$this->infographeDe($b), ...$this->commercialDe($b)], '❌ BAT annulé', $fiche . ' — ' . $b->getMotifRejet(), 'danger', $actor);
+                break;
+        }
+    }
+
+    /** Le coordonnateur a confié la fiche à un autre atelier : s'il est déjà temps d'imprimer, le nouvel atelier est prévenu. */
+    public function batAtelierChange(Bat $b, User $actor): void
+    {
+        if ($b->getStatut() === Bat::STATUT_ATTENTE_IMPRESSION) {
+            $this->versBat($b, $this->membresAtelier($b), '🖨️ Bon pour impression', $this->libelleBat($b) . ' — confié' . $this->chezAtelier($b) . ' par le coordonnateur.', 'warning', $actor);
+        }
+    }
+
+    /**
+     * L'atelier choisi et son service principal (Digital 1 et le Numérique), ou tout le service
+     * d'impression si la fiche n'a pas d'atelier.
+     *
+     * @return User[]
+     */
+    private function membresAtelier(Bat $b): array
+    {
+        $atelier = $b->getAtelier();
+        if ($atelier === null) {
+            return $this->membresBat(Service::BAT_IMPRESSION);
+        }
+
+        $membres = [];
+        foreach ([$atelier, $atelier->getParent()] as $service) {
+            foreach ($service?->getUsers() ?? [] as $user) {
+                if ($user->isActif()) {
+                    $membres[$user->getId()] = $user;
+                }
+            }
+        }
+
+        return array_values($membres);
+    }
+
+    private function chezAtelier(Bat $b): string
+    {
+        return $b->getAtelier() !== null ? ' à ' . $b->getAtelier()->getNom() : '';
+    }
+
+    /** L'infographie a repris sa version : ceux qui l'attendaient sont prévenus. */
+    private function batRepris(Bat $b, ?string $ancien, ?User $actor): void
+    {
+        $message = $this->libelleBat($b) . ' — repris par l\'infographie pour modification : ' . $b->getMotifRejet();
+        if (in_array($ancien, [Bat::STATUT_ATTENTE_CLIENT, Bat::STATUT_ATTENTE_COORDON], true)) {
+            $this->versBat($b, $this->commercialDe($b), '✏️ BAT repris par l\'infographie', $message . '. Le client devra signer la nouvelle version.', 'warning', $actor);
+        }
+        if ($ancien === Bat::STATUT_ATTENTE_COORDON) {
+            $this->notifications->notifyRoles(['ROLE_COORDON'], '✏️ BAT repris par l\'infographie', $message . '. Rien à certifier pour l\'instant.', 'info', self::urlBat($b), true, $actor);
+        }
+    }
+
+    /** Problème de paiement signalé par la comptabilité : la fiche ne change pas d'étape. */
+    public function batSignale(Bat $b, string $motif, User $actor): void
+    {
+        $this->versBat($b, $this->commercialDe($b), '⚠️ BAT bloqué à la comptabilité', $this->libelleBat($b) . ' — ' . $motif, 'warning', $actor);
+    }
+
+    /**
+     * Comptes actifs du ou des services chargés d'une étape du circuit BAT.
+     *
+     * @return User[]
+     */
+    public function membresBat(string $fonction, bool $chefsSeulement = false): array
+    {
+        $qb = $this->userRepository->createQueryBuilder('u')
+            ->join('u.service', 's')
+            ->where('u.actif = true')
+            ->andWhere('s.fonctionBat = :fonction')
+            ->setParameter('fonction', $fonction);
+        if ($chefsSeulement) {
+            $qb->andWhere('u.isChefService = true');
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    /** @param User[] $users */
+    private function versBat(Bat $b, array $users, string $title, string $message, string $type, ?User $actor): void
+    {
+        $this->notifications->notifyUsers($users, $title, $message, $type, self::urlBat($b), true, $actor);
+    }
+
+    /** Le commercial de la fiche, ou tout le service si son compte n'est plus actif. @return User[] */
+    private function commercialDe(Bat $b): array
+    {
+        return $b->getCommercial()?->isActif() ? [$b->getCommercial()] : $this->membresBat(Service::BAT_COMMERCIAL);
+    }
+
+    /** @return User[] */
+    private function infographeDe(Bat $b): array
+    {
+        return $b->getInfographe()?->isActif() ? [$b->getInfographe()] : $this->membresBat(Service::BAT_INFOGRAPHIE);
+    }
+
+    private function libelleBat(Bat $b): string
+    {
+        return sprintf('BAT %s (%s)', $b->getNumero(), $b->getClient());
+    }
+
+    private static function urlBat(Bat $b): string
+    {
+        return self::URL . '/bat/' . $b->getId();
     }
 
     // ─────────────────────────────────────────────────────────────

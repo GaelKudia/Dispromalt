@@ -1,0 +1,35 @@
+{% extends 'bat/_layout.html.twig' %}
+{% block title %}Services du circuit BAT{% endblock %}
+
+{% block contenu %}
+<div class="bat-zone p-4">
+    <h1 class="h5 fw-bold mb-1">Services du circuit BAT</h1>
+    <p class="text-muted">Indiquez quel service fait chaque étape. Le coordonnateur et la comptabilité sont reconnus par leur rôle.
+        Un sous-service (ex. Digital 1 dans Numérique) est un atelier : le coordonnateur lui confie l'impression, et le service principal voit tout ce qu'il fait.</p>
+    <form method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token('bat_services') }}">
+        {% for s in services %}
+            <div class="row g-2 align-items-center mb-2">
+                <label class="col-md-3 fw-semibold" for="service-{{ s.id }}">{{ s.nom }} <small class="text-muted fw-normal">n° {{ s.id }}</small></label>
+                <div class="col-md-5">
+                    <select class="form-select" id="service-{{ s.id }}" name="fonction[{{ s.id }}]">
+                        <option value="">Pas concerné</option>
+                        {% for cle, libelle in fonctions %}<option value="{{ cle }}" {{ s.fonctionBat == cle ? 'selected' }}>{{ libelle }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <select class="form-select" name="parent[{{ s.id }}]" aria-label="Sous-service de">
+                        <option value="">Service principal</option>
+                        {% for p in services|filter(p => p.id != s.id) %}<option value="{{ p.id }}" {{ s.parent and s.parent.id == p.id ? 'selected' }}>Sous-service de {{ p.nom }} (n° {{ p.id }})</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+        {% endfor %}
+        {% set prises = services|map(s => s.fonctionBat) %}
+        {% for cle, libelle in fonctions %}
+            {% if cle not in prises %}<div class="alert alert-warning mt-2 mb-0">Aucun service pour l'étape « {{ libelle }} ». Créez-le dans l'administration s'il n'existe pas, puis choisissez-le ici.</div>{% endif %}
+        {% endfor %}
+        <button class="btn btn-primary mt-3">Enregistrer</button>
+    </form>
+</div>
+{% endblock %}

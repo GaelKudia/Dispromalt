@@ -1,0 +1,27 @@
+{% macro statut(bat) %}
+    {% set ton = {LIVRE: 'ok', ANNULE: 'refus', ATTENTE_IMPRESSION: 'info', ATTENTE_LIVRAISON: 'info'}[bat.statut] ?? 'attente' %}
+    <span class="pg-statut {{ ton }}">{{ bat.statutLibelle }}</span>
+{% endmacro %}
+
+{# Le stade d'une fiche : étape sur 8, qui doit agir et depuis quand #}
+{% macro stade(bat) %}
+    {{ _self.statut(bat) }}
+    {% if bat.rangEtape %}
+        <small class="bat-stade">
+            <span>Étape {{ bat.rangEtape }} sur {{ constant('App\\Entity\\Bat::ETAPES')|length }}</span>
+            <span>À faire par : <strong>{{ bat.responsableEtape }}</strong></span>
+            <span>Depuis le {{ bat.etapeDepuis|date('d/m/Y à H:i') }}</span>
+        </small>
+    {% else %}
+        <small class="bat-stade"><span>Le {{ bat.etapeDepuis|date('d/m/Y à H:i') }}</span></small>
+    {% endif %}
+{% endmacro %}
+
+{% macro soudure(bat) %}
+    {% if bat.soudure %}<span class="bat-soudure"><i class="fa-solid fa-fire" aria-hidden="true"></i> À souder</span>{% endif %}
+{% endmacro %}
+
+{% macro delai(bat) %}
+    {% set retard = bat.statut not in ['LIVRE', 'ANNULE'] and bat.dateLivraison|date('Y-m-d') < 'now'|date('Y-m-d') %}
+    <span class="{{ retard ? 'text-danger fw-semibold' }}">{{ bat.dateLivraison|date('d/m/Y') }}{{ retard ? ' (en retard)' }}</span>
+{% endmacro %}

@@ -24,6 +24,16 @@ class SessionExpireeTest extends WebTestCase
         self::assertFalse($client->getRequest()->getSession()->has(self::CLE_PAGE_DEMANDEE));
     }
 
+    /** Page ouverte avant la mise à jour : son ancien script n'envoie pas X-Requested-With. */
+    public function testLAncienScriptDeLaClocheRecoitAussiUn401(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/api/notifications', server: ['HTTP_ACCEPT' => 'application/json']);
+
+        self::assertResponseStatusCodeSame(401);
+        self::assertFalse($client->getRequest()->getSession()->has(self::CLE_PAGE_DEMANDEE));
+    }
+
     public function testUnePageEstToujoursRenvoyeeVersLaConnexion(): void
     {
         $client = static::createClient();

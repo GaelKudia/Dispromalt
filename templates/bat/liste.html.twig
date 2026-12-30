@@ -1,0 +1,65 @@
+{% extends 'bat/_layout.html.twig' %}
+{% import 'bat/_macros.html.twig' as m %}
+{% block title %}Fiches BAT{% endblock %}
+
+{% block contenu %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 fw-bold m-0">Fiches BAT et impressions</h1>
+    {% if peut_creer %}
+        <a href="{{ path('app_bat_nouveau') }}" class="btn btn-primary"><i class="fas fa-plus me-1"></i> Nouvelle fiche</a>
+    {% endif %}
+</div>
+
+<ul class="nav nav-tabs mb-3">
+    {% for cle, o in onglets %}
+        <li class="nav-item">
+            <a class="nav-link {{ cle == filtre ? 'active' }}" {{ cle == filtre ? 'aria-current="page"' }} href="{{ path('app_bat_liste', {filtre: cle}) }}">{{ o.libelle }} ({{ o.nb }})</a>
+        </li>
+    {% endfor %}
+</ul>
+
+<form method="get" class="bat-zone p-3 mb-3 d-flex flex-wrap gap-3 align-items-center">
+    <input type="hidden" name="filtre" value="{{ filtre }}">
+    <input type="search" name="q" value="{{ recherche }}" class="form-control bat-recherche" placeholder="N°, client, facture, campagne ou commercial" aria-label="Rechercher une fiche">
+    <div class="form-check m-0">
+        <input class="form-check-input" type="checkbox" name="soudure" value="1" id="f-soudure" {{ soudure ? 'checked' }}>
+        <label class="form-check-label" for="f-soudure">Bâches à souder seulement</label>
+    </div>
+    <button class="btn btn-outline-secondary"><i class="fas fa-search me-1"></i> Chercher</button>
+</form>
+
+<div class="bat-zone overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>N°</th><th>Client</th><th>Taille et média</th><th class="text-end">Qté</th><th>Délai</th><th>Commercial</th><th>Étape</th><th></th></tr></thead>
+            <tbody>
+            {% for bat in bats %}
+                <tr>
+                    <td class="fw-semibold text-nowrap">{{ bat.numero }}</td>
+                    <td>{{ bat.client }}{% if bat.campagne %}<br><small class="text-muted">{{ bat.campagne }}</small>{% endif %}</td>
+                    <td>{{ bat.taille }}, {{ bat.mediaLibelle }} {{ m.soudure(bat) }}</td>
+                    <td class="text-end">{{ bat.quantite }}</td>
+                    <td class="text-nowrap">{{ m.delai(bat) }}</td>
+                    <td>{{ bat.commercialNom }}</td>
+                    <td>{{ m.stade(bat) }}</td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ path('app_bat_fiche', {id: bat.id}) }}" aria-label="Ouvrir la fiche {{ bat.numero }}">Ouvrir</a></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-4">{{ recherche or soudure ? 'Aucune fiche ne correspond à la recherche.' : 'Aucune fiche ici.' }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if pages > 1 %}
+    {% set params = {filtre: filtre, q: recherche, soudure: soudure ? 1 : null} %}
+    <nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Pages des fiches BAT">
+        <small class="text-muted">Page {{ page }} sur {{ pages }}, {{ total }} fiches</small>
+        <div class="d-flex gap-2">
+            {% if page > 1 %}<a class="btn btn-sm btn-outline-secondary" rel="prev" href="{{ path('app_bat_liste', params|merge({page: page - 1})) }}">Précédent</a>{% endif %}
+            {% if page < pages %}<a class="btn btn-sm btn-outline-secondary" rel="next" href="{{ path('app_bat_liste', params|merge({page: page + 1})) }}">Suivant</a>{% endif %}
+        </div>
+    </nav>
+{% endif %}
+{% endblock %}

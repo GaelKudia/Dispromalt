@@ -1,0 +1,59 @@
+{# Cadre des pages du client : autonome, sans rien de l'application interne. #}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>{% block title %}BAT Dispromalt{% endblock %}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; color: #172033; background: #F2F4F8; line-height: 1.45; }
+        .page { max-width: 760px; margin: 0 auto; padding: 16px; }
+        header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+        header img { height: 40px; width: auto; }
+        header .marque { font-family: Georgia, 'Times New Roman', serif; font-weight: bold; font-size: 1.4rem; color: #1f3c88; }
+        h1 { font-size: 1.3rem; margin: 0 0 4px; }
+        h2 { font-size: 1.05rem; margin: 0 0 10px; }
+        .carte { background: #fff; border: 1px solid #DDE2EA; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+        .muted { color: #5B6478; font-size: .92rem; }
+        .alerte { padding: 12px 14px; border-radius: 10px; margin-bottom: 16px; }
+        .alerte.danger { background: #FEE4E2; color: #912018; }
+        .alerte.succes { background: #D1FADF; color: #05603A; font-weight: 600; }
+        .soudure { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #C2410C; color: #fff; font-weight: 600; font-size: .85rem; }
+        dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 14px; margin: 0; }
+        dt { font-size: .8rem; color: #5B6478; } dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+        .visuels { display: grid; gap: 14px; }
+        figure { margin: 0; border: 1px solid #DDE2EA; border-radius: 10px; overflow: hidden; }
+        figure img { display: block; width: 100%; height: auto; max-height: 75vh; object-fit: contain; background: #F2F4F8; }
+        figcaption { padding: 8px 12px; font-size: .9rem; display: flex; flex-direction: column; gap: 2px; }
+        .couleurs { display: flex; flex-wrap: wrap; gap: 10px 18px; list-style: none; padding: 0; margin: 14px 0 0; }
+        .couleurs li { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+        .couleurs i { width: 30px; height: 30px; border-radius: 6px; border: 1px solid #DDE2EA; }
+        .couleurs small { display: block; color: #5B6478; }
+        label { display: block; font-weight: 600; margin: 12px 0 4px; }
+        input[type=text], textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #B9C0CC; border-radius: 8px; }
+        .case { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
+        .case input { margin-top: 4px; width: 18px; height: 18px; }
+        canvas { display: block; width: 100%; aspect-ratio: 5 / 2; border: 1px dashed #7A8296; border-radius: 8px; background: #fff; touch-action: none; }
+        .boutons { display: flex; gap: 8px; margin-top: 12px; }
+        button { font: inherit; font-weight: 600; padding: 12px 16px; border-radius: 8px; border: 1px solid #1f3c88; background: #fff; color: #1f3c88; cursor: pointer; }
+        button.principal { flex: 1; background: #16803C; border-color: #16803C; color: #fff; }
+        button.modifier { border-color: #B42318; color: #B42318; }
+        button:disabled { opacity: .6; }
+        details summary { cursor: pointer; font-weight: 600; color: #B42318; }
+        .erreur { color: #B42318; font-size: .9rem; margin-top: 6px; }
+        footer { text-align: center; font-size: .8rem; color: #7A8296; padding: 8px 0 24px; }
+    </style>
+</head>
+<body>
+<main class="page">
+    <header><img src="{{ asset('images/logo.png') }}" alt=""><span class="marque">Dispromalt</span></header>
+    {% for message in app.flashes('danger') %}<div class="alerte danger" role="alert">{{ message }}</div>{% endfor %}
+    {% block contenu %}{% endblock %}
+    <footer>Dispromalt — page personnelle, ne la transférez pas.</footer>
+</main>
+{% block javascripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,425 @@
+{% extends 'bat/_layout.html.twig' %}
+{% import 'bat/_macros.html.twig' as m %}
+{% block title %}Fiche {{ bat.numero }}{% endblock %}
+
+{% macro ouvrir(bat, route) %}
+    <form method="post" action="{{ path(route, {id: bat.id}) }}" data-bat-envoi>
+        <input type="hidden" name="_token" value="{{ csrf_token('bat_' ~ bat.id) }}">
+        <input type="hidden" name="etape" value="{{ bat.statut }}">
+{% endmacro %}
+
+{# Visuels et couleurs d'une version, en lecture seule #}
+{% macro version(bat, v) %}
+    <div class="bat-images">
+        {% for image in v.images %}
+            {% set url = path('app_bat_image_fichier', {id: image.id}) %}
+            <figure class="bat-image">
+                <a href="{{ url }}" target="_blank" rel="noopener" title="Ouvrir en grand"><img src="{{ url }}" alt="Visuel {{ loop.index }} de la fiche {{ bat.numero }}, version {{ v.version }}" loading="lazy"></a>
+                <figcaption>{{ _self.legende(bat, image, loop.index) }}</figcaption>
+            </figure>
+        {% endfor %}
+    </div>
+    {{ _self.couleurs(v.couleurs) }}
+{% endmacro %}
+
+{% macro legende(bat, image, rang) %}
+    <strong>Visuel {{ rang }}</strong>
+    {% set parties = [image.support, image.taille, image.emplacement]|filter(t => t) %}
+    {% if parties %}<span>{{ parties|join(' · ') }}</span>{% endif %}
+    <span>Quantité : {{ image.quantite ?? bat.quantite }}{{ image.quantite is null ? ' (celle de la fiche)' }}</span>
+{% endmacro %}
+
+{% macro couleurs(couleurs, bat = null, retirer = false) %}
+    {% if couleurs %}
+        <ul class="bat-couleurs" aria-label="Couleurs dominantes">
+            {% for c in couleurs %}
+                <li>
+                    <span class="bat-pastille" style="background: {{ c.hex }}" aria-hidden="true"></span>
+                    <span><strong>{{ c.pantone ?? c.hex }}</strong><small>{{ c.pantone ? c.hex ~ ' · ' }}{{ c.cmjn }}</small></span>
+                    {% if retirer %}
+                        <form method="post" action="{{ path('app_bat_couleur_retirer', {id: bat.id, couleur: c.id}) }}" data-bat-envoi>
+                            <input type="hidden" name="_token" value="{{ csrf_token('bat_' ~ bat.id) }}">
+                            <button class="btn btn-sm btn-link text-danger p-0" aria-label="Retirer la couleur {{ c.pantone ?? c.hex }}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endmacro %}
+
+{# Champs décrivant un visuel, pour l'ajout comme pour la modification #}
+{% macro champsImage(bat, image, cle) %}
+    <div class="bat-champs">
+        <div><label class="form-label" for="support-{{ cle }}">Support</label><input class="form-control form-control-sm" id="support-{{ cle }}" name="support" maxlength="60" value="{{ image.support ?? '' }}" placeholder="Bâche, vinyle…"></div>
+        <div><label class="form-label" for="taille-{{ cle }}">Taille</label><input class="form-control form-control-sm" id="taille-{{ cle }}" name="taille" maxlength="60" value="{{ image.taille ?? '' }}" placeholder="{{ bat.taille }}"></div>
+        <div class="bat-champ-large"><label class="form-label" for="emplacement-{{ cle }}">Emplacement</label><input class="form-control form-control-sm" id="emplacement-{{ cle }}" name="emplacement" maxlength="180" value="{{ image.emplacement ?? '' }}" placeholder="Lieu de pose"></div>
+        <div><label class="form-label" for="quantite-{{ cle }}">Quantité</label><input class="form-control form-control-sm" type="number" min="1" max="100000" id="quantite-{{ cle }}" name="quantite" value="{{ image.quantite ?? '' }}" placeholder="{{ bat.quantite }}"></div>
+    </div>
+{% endmacro %}
+
+{% macro motif(bat, route, titre, bouton, couleur) %}
+    <details class="mt-3">
+        <summary>{{ titre }}</summary>
+        {{ _self.ouvrir(bat, route) }}
+            <label class="form-label mt-2" for="motif-{{ route }}">Motif</label>
+            <textarea class="form-control" id="motif-{{ route }}" name="motif" rows="2" maxlength="500" required></textarea>
+            <button class="btn btn-outline-{{ couleur }} mt-2">{{ bouton }}</button>
+        </form>
+    </details>
+{% endmacro %}
+
+{% block contenu %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 fw-bold m-0">Fiche de suivi N° {{ bat.numero }}</h1>
+        <div class="mt-1">{{ m.stade(bat) }} {{ m.soudure(bat) }}</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ path('app_bat_liste') }}" class="btn btn-outline-secondary">Toutes les fiches</a>
+        <a href="{{ path('app_bat_imprimer', {id: bat.id}) }}" class="btn btn-outline-dark" target="_blank" rel="noopener"><i class="fa-solid fa-print" aria-hidden="true"></i> Imprimer la fiche</a>
+        {% if peut_modifier %}<a href="{{ path('app_bat_modifier', {id: bat.id}) }}" class="btn btn-outline-primary">Modifier la fiche</a>{% endif %}
+    </div>
+</div>
+
+{% set etapes = constant('App\\Entity\\Bat::ETAPES') %}
+{% if bat.statut != 'ANNULE' %}
+    {% set rang = etapes|keys|reduce((r, cle, i) => cle == bat.statut ? i : r, etapes|length) %}
+    <ol class="bat-etapes" aria-label="Avancement de la fiche">
+        {% for cle, libelle in etapes %}
+            <li class="{{ loop.index0 < rang ? 'faite' : (loop.index0 == rang ? 'encours') }}" {{ loop.index0 == rang ? 'aria-current="step"' }}>{{ libelle }}</li>
+        {% endfor %}
+    </ol>
+{% endif %}
+
+{% if bat.motifRejet %}
+    <div class="alert alert-danger"><strong>{{ bat.statut == 'ANNULE' ? 'Motif de l\'annulation' : 'À corriger' }} :</strong> {{ bat.motifRejet }}</div>
+{% endif %}
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        {% if bat.statut == 'EN_COURS' and peut_traiter %}
+            {% set nb = brouillon ? brouillon.images|length : 0 %}
+            {% set max = constant('App\\Entity\\BatVisuel::MAX_IMAGES') %}
+            <div class="bat-zone bat-preparation p-3 mb-3" id="preparation">
+                <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+                    <h2 class="h6 fw-bold m-0">Préparation de la version {{ brouillon ? brouillon.version : bat.derniereVersion + 1 }}</h2>
+                    <small class="text-muted">{{ nb }} / {{ max }} visuels · visible de l'infographie seulement jusqu'à l'envoi</small>
+                </div>
+                {% if brouillon and brouillon.version > 1 %}
+                    <p class="small text-muted">Reprise de la version précédente : ne changez que ce qui doit l'être.</p>
+                {% endif %}
+
+                {% for image in brouillon ? brouillon.images : [] %}
+                    <div class="bat-image-edition">
+                        <a href="{{ path('app_bat_image_fichier', {id: image.id}) }}" target="_blank" rel="noopener"><img src="{{ path('app_bat_image_fichier', {id: image.id}) }}" alt="Visuel {{ loop.index }}"></a>
+                        <div class="flex-fill">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <strong>Visuel {{ loop.index }}</strong>
+                                <div class="d-flex gap-1">
+                                    {% if not loop.first %}
+                                        <form method="post" action="{{ path('app_bat_image', {id: bat.id, image: image.id, action: 'monter'}) }}" data-bat-envoi>
+                                            <input type="hidden" name="_token" value="{{ csrf_token('bat_' ~ bat.id) }}">
+                                            <button class="btn btn-sm btn-outline-secondary" title="Placer avant le visuel {{ loop.index - 1 }}"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i><span class="visually-hidden">Monter</span></button>
+                                        </form>
+                                    {% endif %}
+                                    <form method="post" action="{{ path('app_bat_image', {id: bat.id, image: image.id, action: 'retirer'}) }}" data-bat-envoi data-bat-confirmer="Retirer le visuel {{ loop.index }} de cette version ?">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('bat_' ~ bat.id) }}">
+                                        <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash" aria-hidden="true"></i> Retirer</button>
+                                    </form>
+                                </div>
+                            </div>
+                            <form method="post" action="{{ path('app_bat_image', {id: bat.id, image: image.id, action: 'decrire'}) }}" data-bat-envoi>
+                                <input type="hidden" name="_token" value="{{ csrf_token('bat_' ~ bat.id) }}">
+                                {{ _self.champsImage(bat, image, image.id) }}
+                                <button class="btn btn-sm btn-outline-primary mt-2">Enregistrer</button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+
+                {% if nb < max %}
+                    <form method="post" enctype="multipart/form-data" action="{{ path('app_bat_image_ajouter', {id: bat.id}) }}" class="bat-ajout" data-bat-envoi>
+                        <input type="hidden" name="_token" value="{{ csrf_token('bat_' ~ bat.id) }}">
+                        <label class="form-label fw-semibold" for="image">Ajouter un visuel</label>
+                        <input class="form-control mb-1" type="file" id="image" name="image" accept="image/jpeg,image/png" required>
+                        <div class="form-text mb-2">Aperçu JPG ou PNG, 20 Mo au maximum. Le fichier d'impression reste chez vous. Laissez la taille ou la quantité vide pour reprendre celles de la fiche.</div>
+                        {{ _self.champsImage(bat, null, 'nouveau') }}
+                        <button class="btn btn-outline-primary mt-2"><i class="fa-solid fa-plus" aria-hidden="true"></i> Ajouter ce visuel</button>
+                    </form>
+                {% endif %}
+
+                <h3 class="h6 fw-bold mt-3">Couleurs dominantes</h3>
+                {{ _self.couleurs(brouillon ? brouillon.couleurs : [], bat, true) }}
+                {% if not brouillon or brouillon.couleurs|length < constant('App\\Entity\\BatVisuel::MAX_COULEURS') %}
+                    <form method="post" action="{{ path('app_bat_couleur_ajouter', {id: bat.id}) }}" class="bat-couleur-ajout" data-bat-envoi>
+                        <input type="hidden" name="_token" value="{{ csrf_token('bat_' ~ bat.id) }}">
+                        <div><label class="form-label" for="hex">Couleur</label><input class="form-control form-control-color" type="color" id="hex" name="hex" value="#1F3C88" required></div>
+                        <div class="bat-champ-large"><label class="form-label" for="pantone">Pantone</label><input class="form-control form-control-sm" id="pantone" name="pantone" maxlength="60" placeholder="Ex. 286 C"></div>
+                        {% for nom, lettre in {cyan: 'C', magenta: 'M', jaune: 'J', noir: 'N'} %}
+                            <div class="bat-cmjn"><label class="form-label" for="{{ nom }}">{{ lettre }} %</label><input class="form-control form-control-sm" type="number" min="0" max="100" id="{{ nom }}" name="{{ nom }}"></div>
+                        {% endfor %}
+                        <button class="btn btn-sm btn-outline-primary">Ajouter</button>
+                    </form>
+                    <div class="form-text">CMJN vide : calculé depuis la couleur choisie, à corriger selon votre profil d'impression.</div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <div class="bat-zone p-3 mb-3">
+            {% if visuel %}
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h6 fw-bold m-0">{{ bat.statut == 'EN_COURS' ? 'Dernière version envoyée' : 'Visuels' }}, version {{ visuel.version }}</h2>
+                    <small class="text-muted">Envoyée par {{ visuel.deposePar }} le {{ visuel.deposeLe|date('d/m/Y à H:i') }}</small>
+                </div>
+                {{ _self.version(bat, visuel) }}
+                {% if visuel.accorde %}
+                    <div class="bat-accord mt-3">
+                        <div>
+                            <strong>Accord du client : {{ visuel.accordNom }}</strong><br>
+                            <small>Le {{ visuel.accordLe|date('d/m/Y à H:i') }}, recueilli par {{ visuel.accordRecueilliPar }} ({{ {PAPIER: 'fiche signée sur papier', LIEN: 'signé en ligne par le client', SIGNATURE: 'signature à l\'écran'}[visuel.accordMode] ?? '' }})</small>
+                        </div>
+                        {% set urlAccord = path('app_bat_fichier', {id: visuel.id}) %}
+                        <a href="{{ urlAccord }}" target="_blank" rel="noopener">{% if visuel.accordPdf %}Voir la fiche signée{% else %}<img src="{{ urlAccord }}" alt="Accord signé de {{ visuel.accordNom }}">{% endif %}</a>
+                    </div>
+                {% endif %}
+            {% else %}
+                <p class="text-center text-muted py-5 m-0">Aucune version n'est encore envoyée.</p>
+            {% endif %}
+        </div>
+
+        <div class="bat-zone p-3">
+            <h2 class="h6 fw-bold">Commande</h2>
+            <dl class="bat-infos">
+                <div><dt>Client</dt><dd>{{ bat.client }}</dd></div>
+                <div><dt>Contact</dt><dd>{{ bat.contactClient }}</dd></div>
+                <div><dt>N° facture</dt><dd>{{ bat.numeroFacture }}</dd></div>
+                <div><dt>Bon de commande</dt><dd>{{ bat.bonCommande ?? '—' }}</dd></div>
+                <div><dt>Campagne</dt><dd>{{ bat.campagne ?? '—' }}</dd></div>
+                <div><dt>Commercial</dt><dd>{{ bat.commercialNom }}</dd></div>
+                <div><dt>Taille</dt><dd>{{ bat.taille }}</dd></div>
+                <div><dt>Quantité</dt><dd>{{ bat.quantite }}</dd></div>
+                <div><dt>Média</dt><dd>{{ bat.mediaLibelle }}</dd></div>
+                <div><dt>Bâche à souder</dt><dd>{{ bat.soudure ? m.soudure(bat) : 'Non' }}</dd></div>
+                <div><dt>Finissage</dt><dd>{{ bat.finissageLibelle }}</dd></div>
+                <div><dt>Impression</dt><dd>{{ bat.atelier ? bat.atelier.nom : '—' }}</dd></div>
+                <div><dt>Délai de livraison</dt><dd>{{ m.delai(bat) }}</dd></div>
+                <div><dt>Infographie par</dt><dd>{{ bat.infographeNom ?? '—' }}{{ bat.travail ? ' (' ~ bat.travailLibelle ~ ')' }}</dd></div>
+                <div><dt>Début</dt><dd>{{ bat.infographieDebut ? bat.infographieDebut|date('d/m/Y H:i') : '—' }}</dd></div>
+                <div><dt>Fin</dt><dd>{{ bat.infographieFin ? bat.infographieFin|date('d/m/Y H:i') : '—' }}</dd></div>
+            </dl>
+            {% if bat.instructions %}<p class="mb-0"><strong>Instructions :</strong> {{ bat.instructions|nl2br }}</p>{% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        {% if peut_traiter or peut_annuler or peut_reprendre or peut_changer_atelier %}
+        <div class="bat-zone p-3 mb-3">
+            <h2 class="h6 fw-bold">{{ peut_traiter ? 'À vous de jouer' : 'Actions' }}</h2>
+            {% if peut_traiter %}
+                {% if bat.statut == 'A_TRAITER' %}
+                    {{ _self.ouvrir(bat, 'app_bat_prendre') }}<button class="btn btn-primary w-100">Je prends ce travail</button></form>
+
+                {% elseif bat.statut == 'EN_COURS' %}
+                    {% if brouillon and brouillon.images|length > 0 %}
+                        <form method="post" action="{{ path('app_bat_visuel', {id: bat.id}) }}" data-bat-envoi>
+                            <input type="hidden" name="_token" value="{{ csrf_token('bat_' ~ bat.id) }}">
+                            <p class="small text-muted">Version {{ brouillon.version }} : {{ brouillon.images|length }} visuel{{ brouillon.images|length > 1 ? 's' }}, {{ brouillon.couleurs|length }} couleur{{ brouillon.couleurs|length > 1 ? 's' }}.</p>
+                            <label class="form-label" for="travail">Travail effectué</label>
+                            <select class="form-select mb-3" id="travail" name="travail" required>
+                                <option value="">Choisir…</option>
+                                {% for cle, libelle in constant('App\\Entity\\Bat::TRAVAUX') %}<option value="{{ cle }}" {{ bat.travail == cle ? 'selected' }}>{{ libelle }}</option>{% endfor %}
+                            </select>
+                            <button class="btn btn-primary w-100">Envoyer la version {{ brouillon.version }}</button>
+                        </form>
+                    {% else %}
+                        <p class="small text-muted m-0">Ajoutez au moins un visuel dans la zone <a href="#preparation">Préparation</a>, puis envoyez la version.</p>
+                    {% endif %}
+
+                {% elseif bat.statut == 'ATTENTE_CLIENT' %}
+                    <div class="bat-envoi-client mb-3" id="envoi-client">
+                        <h3 class="h6 fw-bold mb-1"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Envoyer au client</h3>
+                        {% if lien_client %}
+                            {% set message = 'Bonjour, voici le BAT n° ' ~ bat.numero ~ ' (' ~ bat.client ~ ') préparé par Dispromalt. Merci de le vérifier puis de le valider, ou de demander une modification, sur cette page : ' ~ lien_client %}
+                            <p class="small text-muted mb-2">Le client voit le BAT, puis signe ou demande une modification, sans compte. Lien valable jusqu'au {{ visuel.lienExpire|date('d/m/Y à H:i') }}, pour la version {{ visuel.version }} seulement.</p>
+                            <div class="input-group input-group-sm mb-2">
+                                <input class="form-control" id="lien-client" value="{{ lien_client }}" readonly aria-label="Lien de validation du client">
+                                <button type="button" class="btn btn-outline-secondary" data-bat-copier="#lien-client">Copier</button>
+                            </div>
+                            <div data-bat-partage data-message="{{ message }}" data-sujet="BAT n° {{ bat.numero }} à valider — Dispromalt">
+                                <label class="form-label small mb-1" for="whatsapp-client">WhatsApp du client</label>
+                                <div class="input-group input-group-sm mb-2">
+                                    <input class="form-control" type="tel" id="whatsapp-client" value="{{ telephone_client }}" placeholder="243 990 000 000" inputmode="tel">
+                                    <a class="btn btn-success" href="#" target="_blank" rel="noopener" data-bat-whatsapp><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> WhatsApp</a>
+                                </div>
+                                <label class="form-label small mb-1" for="email-client">E-mail du client</label>
+                                <div class="input-group input-group-sm mb-2">
+                                    <input class="form-control" type="email" id="email-client" placeholder="client@exemple.com">
+                                    <a class="btn btn-outline-primary" href="#" data-bat-email><i class="fa-solid fa-envelope" aria-hidden="true"></i> E-mail</a>
+                                </div>
+                            </div>
+                            <details>
+                                <summary class="small">Créer un nouveau lien (l'ancien ne marchera plus)</summary>
+                                {{ _self.ouvrir(bat, 'app_bat_lien_client') }}<button class="btn btn-sm btn-outline-secondary mt-2">Nouveau lien</button></form>
+                            </details>
+                        {% else %}
+                            <p class="small text-muted mb-2">Le client valide lui-même le BAT depuis son téléphone : créez un lien, puis envoyez-le par WhatsApp ou par e-mail.</p>
+                            {{ _self.ouvrir(bat, 'app_bat_lien_client') }}<button class="btn btn-success w-100"><i class="fa-solid fa-link" aria-hidden="true"></i> Créer le lien pour le client</button></form>
+                        {% endif %}
+                    </div>
+                    <h3 class="h6 fw-bold mb-1">Ou faire signer sur place</h3>
+                    <p class="small text-muted">Montrez le visuel, la taille et la quantité au client, puis faites-le signer.</p>
+                    <form method="post" action="{{ path('app_bat_accord', {id: bat.id}) }}" data-bat-envoi data-bat-signature>
+                        <input type="hidden" name="_token" value="{{ csrf_token('bat_' ~ bat.id) }}">
+                        <input type="hidden" name="version" value="{{ visuel.version }}">
+                        <input type="hidden" name="signature">
+                        <label class="form-label" for="nom-client">Nom de la personne qui valide</label>
+                        <input class="form-control mb-2" id="nom-client" name="nom_client" maxlength="180" required>
+                        <span class="form-label d-block">Signature du client</span>
+                        <canvas class="bat-signature" width="600" height="240" aria-label="Zone de signature du client"></canvas>
+                        <div class="text-danger small" data-bat-erreur role="alert" hidden>Le client doit signer dans le cadre.</div>
+                        <div class="d-flex gap-2 mt-2">
+                            <button type="button" class="btn btn-outline-secondary" data-bat-effacer>Effacer</button>
+                            <button class="btn btn-primary flex-fill">Le client valide</button>
+                        </div>
+                    </form>
+                    <details class="mt-3">
+                        <summary>Le client a signé sur papier</summary>
+                        <form method="post" enctype="multipart/form-data" action="{{ path('app_bat_accord', {id: bat.id}) }}" data-bat-envoi>
+                            <input type="hidden" name="_token" value="{{ csrf_token('bat_' ~ bat.id) }}">
+                            <input type="hidden" name="version" value="{{ visuel.version }}">
+                            <label class="form-label mt-2" for="nom-papier">Nom du signataire</label>
+                            <input class="form-control mb-2" id="nom-papier" name="nom_client" maxlength="180" required>
+                            <label class="form-label" for="papier">Photo de la fiche signée</label>
+                            <input class="form-control mb-2" type="file" id="papier" name="papier" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+                            <button class="btn btn-outline-primary w-100">Enregistrer l'accord papier</button>
+                        </form>
+                    </details>
+
+                {% elseif peut_valider %}
+                    {{ _self.ouvrir(bat, 'app_bat_valider') }}
+                        {% if bat.statut == 'ATTENTE_COORDON' and ateliers|length > 1 %}
+                            <label class="form-label" for="atelier">Atelier d'impression</label>
+                            <select class="form-select mb-3" id="atelier" name="atelier" required>
+                                <option value="">Choisir…</option>
+                                {% for a in ateliers %}<option value="{{ a.id }}" {{ bat.atelier and bat.atelier.id == a.id ? 'selected' }}>{{ a.nom }}</option>{% endfor %}
+                            </select>
+                        {% endif %}
+                        {% if bat.statut in ['ATTENTE_IMPRESSION', 'ATTENTE_LIVRAISON'] and bat.soudure %}
+                            <div class="alert alert-warning"><strong>Bâche à souder.</strong></div>
+                        {% endif %}
+                        <button class="btn btn-primary w-100">{{ {
+                            ATTENTE_CHEF_INFOGRAPHIE: 'Valider le visuel',
+                            ATTENTE_COORDON: 'Certifier',
+                            ATTENTE_COMPTA: 'Donner le visa : bon pour impression',
+                            ATTENTE_IMPRESSION: 'Marquer comme imprimé',
+                            ATTENTE_LIVRAISON: 'Marquer comme livré',
+                        }[bat.statut] }}</button>
+                    </form>
+                {% endif %}
+
+                {% if peut_renvoyer %}
+                    {{ bat.statut == 'ATTENTE_CLIENT'
+                        ? _self.motif(bat, 'app_bat_renvoyer', 'Le client demande une modification', 'Renvoyer à l\'infographie', 'danger')
+                        : _self.motif(bat, 'app_bat_renvoyer', 'Renvoyer à l\'infographie', 'Renvoyer', 'danger') }}
+                {% endif %}
+                {% if bat.statut == 'ATTENTE_COMPTA' %}
+                    {{ _self.motif(bat, 'app_bat_signaler', 'Signaler un problème de paiement', 'Prévenir le commercial', 'warning') }}
+                {% endif %}
+            {% endif %}
+            {% if peut_changer_atelier and ateliers|length > 1 %}
+                <details class="mt-3">
+                    <summary>Changer d'atelier d'impression</summary>
+                    {{ _self.ouvrir(bat, 'app_bat_atelier') }}
+                        <label class="form-label mt-2" for="changer-atelier">Imprimer chez</label>
+                        <select class="form-select" id="changer-atelier" name="atelier" required>
+                            {% for a in ateliers %}<option value="{{ a.id }}" {{ bat.atelier and bat.atelier.id == a.id ? 'selected' }}>{{ a.nom }}</option>{% endfor %}
+                        </select>
+                        <button class="btn btn-outline-primary mt-2">Confier à cet atelier</button>
+                    </form>
+                </details>
+            {% endif %}
+            {% if peut_reprendre %}
+                <p class="small text-muted mb-0">Une correction à faire ? Reprenez la version : la fiche revient en préparation, puis repasse chez le chef infographie et chez le client{{ bat.statut == 'ATTENTE_COORDON' ? ', qui devra signer de nouveau' }}.</p>
+                {{ _self.motif(bat, 'app_bat_reprendre', 'Reprendre pour modifier', 'Reprendre la version ' ~ visuel.version, 'primary') }}
+            {% endif %}
+            {% if peut_annuler %}{{ _self.motif(bat, 'app_bat_annuler', 'Annuler cette fiche', 'Annuler définitivement', 'danger') }}{% endif %}
+        </div>
+        {% endif %}
+
+        <div class="bat-zone p-3">
+            <h2 class="h6 fw-bold">Suivi</h2>
+            <ol class="bat-suivi">
+                {% for s in bat.suivis|reverse %}
+                    <li><strong>{{ s.action }}</strong><br><small>{{ s.par ?? 'Compte supprimé' }}, le {{ s.le|date('d/m/Y à H:i') }}</small>{% if s.motif %}<br><em>{{ s.motif }}</em>{% endif %}</li>
+                {% endfor %}
+            </ol>
+            {% if bat.anciennesVersions %}
+                <h3 class="h6 fw-bold mt-3">Anciennes versions</h3>
+                {% for v in bat.anciennesVersions %}
+                    <details class="mb-2">
+                        <summary>Version {{ v.version }}, envoyée le {{ v.deposeLe|date('d/m/Y à H:i') }}</summary>
+                        <div class="mt-2">{{ _self.version(bat, v) }}</div>
+                    </details>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+(function () {
+    // Signature au doigt, au stylet ou à la souris
+    const form = document.querySelector('[data-bat-signature]');
+    if (form) {
+        const toile = form.querySelector('canvas'), ctx = toile.getContext('2d'), erreur = form.querySelector('[data-bat-erreur]');
+        let trace = false, longueur = 0, dernier = null;
+        ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#13233F';
+        const point = e => { const r = toile.getBoundingClientRect(); return [(e.clientX - r.left) * toile.width / r.width, (e.clientY - r.top) * toile.height / r.height]; };
+        toile.addEventListener('pointerdown', e => { trace = true; dernier = point(e); toile.setPointerCapture(e.pointerId); e.preventDefault(); });
+        toile.addEventListener('pointermove', e => {
+            if (!trace) return;
+            const p = point(e);
+            ctx.beginPath(); ctx.moveTo(...dernier); ctx.lineTo(...p); ctx.stroke();
+            longueur += Math.hypot(p[0] - dernier[0], p[1] - dernier[1]); dernier = p;
+        });
+        ['pointerup', 'pointercancel'].forEach(t => toile.addEventListener(t, () => { trace = false; }));
+        form.querySelector('[data-bat-effacer]').addEventListener('click', () => { ctx.clearRect(0, 0, toile.width, toile.height); longueur = 0; });
+        form.addEventListener('submit', e => {
+            erreur.hidden = longueur >= 40;
+            if (longueur < 40) { e.preventDefault(); return; }
+            form.elements.signature.value = toile.toDataURL('image/png');
+        });
+    }
+    // Envoi du lien au client : WhatsApp et e-mail s'ouvrent sur l'appareil du commercial
+    document.querySelectorAll('[data-bat-copier]').forEach(bouton => bouton.addEventListener('click', () => {
+        const champ = document.querySelector(bouton.dataset.batCopier);
+        champ.select();
+        (navigator.clipboard ? navigator.clipboard.writeText(champ.value) : Promise.reject()).catch(() => document.execCommand('copy'));
+        bouton.textContent = 'Copié';
+        setTimeout(() => { bouton.textContent = 'Copier'; }, 2000);
+    }));
+    const partage = document.querySelector('[data-bat-partage]');
+    if (partage) {
+        const message = partage.dataset.message, sujet = partage.dataset.sujet;
+        const whatsapp = partage.querySelector('[data-bat-whatsapp]'), email = partage.querySelector('[data-bat-email]');
+        const telephone = document.getElementById('whatsapp-client'), adresse = document.getElementById('email-client');
+        const majWhatsapp = () => { whatsapp.href = 'https://wa.me/' + telephone.value.replace(/\D/g, '') + '?text=' + encodeURIComponent(message); };
+        const majEmail = () => { email.href = 'mailto:' + encodeURIComponent(adresse.value.trim()).replace(/%40/g, '@') + '?subject=' + encodeURIComponent(sujet) + '&body=' + encodeURIComponent(message); };
+        telephone.addEventListener('input', majWhatsapp); adresse.addEventListener('input', majEmail);
+        majWhatsapp(); majEmail();
+    }
+    // Un seul envoi par clic
+    document.querySelectorAll('[data-bat-confirmer]').forEach(f => f.addEventListener('submit', e => {
+        if (!confirm(f.dataset.batConfirmer)) e.preventDefault();
+    }));
+    document.querySelectorAll('[data-bat-envoi]').forEach(f => f.addEventListener('submit', e => {
+        if (e.defaultPrevented) return;
+        f.querySelectorAll('button:not([type=button])').forEach(b => { b.disabled = true; });
+    }));
+    window.addEventListener('pageshow', () => document.querySelectorAll('[data-bat-envoi] button').forEach(b => { b.disabled = false; }));
+})();
+</script>
+{% endblock %}

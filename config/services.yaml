@@ -20,6 +20,9 @@ parameters:
     presence.retards_par_tranche: 3
     presence.retenue_tranche_retards_centimes: 250
 
+    # Visuels et signatures des fiches BAT. En production : volume permanent monté sur /app/var/bat.
+    app.bat_dossier: '%kernel.project_dir%/var/bat'
+
     # Version affichée dans Sentry : le commit fourni par Coolify, sinon SENTRY_RELEASE.
     app.version_paquet: '%env(default::SENTRY_RELEASE)%'
     app.version_deployee: '%env(default:app.version_paquet:SOURCE_COMMIT)%'
@@ -42,3 +45,7 @@ services:
     # ⚠️ PAS BESOIN de déclarer ArticleStockSubscriber explicitement !
     # Grâce à autoconfigure: true + l'interface Doctrine\Common\EventSubscriber,
     # Symfony l'enregistre automatiquement.
+
+when@test:
+    parameters:
+        app.bat_dossier: '%kernel.project_dir%/var/bat_test'

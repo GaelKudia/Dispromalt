@@ -64,11 +64,17 @@ class AppAuthenticator extends AbstractLoginFormAuthenticator
 
     /**
      * Session expirée : une page est renvoyée vers la connexion ; un appel fait par un script
-     * (en-tête X-Requested-With) reçoit un 401, car il ne saurait pas lire la page de connexion.
+     * (en-tête X-Requested-With, ou la cloche des pages ouvertes avant une mise à jour)
+     * reçoit un 401, car il ne saurait pas lire la page de connexion.
      */
     public function start(Request $request, ?AuthenticationException $authException = null): Response
     {
-        if ($request->isXmlHttpRequest()) {
+        if ($request->isXmlHttpRequest() || str_starts_with($request->getPathInfo(), '/api/notifications')) {
+            // Sinon l'utilisateur arriverait sur les données brutes de l'API après s'être reconnecté.
+            if ($request->hasSession() && str_contains((string) $this->getTargetPath($request->getSession(), 'main'), '/api/notifications')) {
+                $this->removeTargetPath($request->getSession(), 'main');
+            }
+
             return new JsonResponse(['error' => 'Session expirée.'], Response::HTTP_UNAUTHORIZED);
         }
 

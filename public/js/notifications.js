@@ -21,6 +21,8 @@
     const POLL_MS = 15000;
     const RELANCES_SAUTEES = 4;   // session expirée : un essai sur 4, soit un par minute
     const SOUND_KEY = 'dispromalt-notif-sound';
+    // Version de ce script (le ?v=… de son adresse), comparée à celle du serveur.
+    const VERSION = document.currentScript ? new URL(document.currentScript.src).searchParams.get('v') : null;
 
     document.addEventListener('DOMContentLoaded', function () {
         const root = document.getElementById('central-notifications');
@@ -261,6 +263,20 @@
             });
         }
 
+        // Après une mise en ligne, une page restée ouverte garde l'ancienne version : elle se recharge
+        // seule quand on ne la regarde pas, sauf si une saisie ou un formulaire refusé serait perdu.
+        let saisie = false;
+        ['input', 'change'].forEach(function (type) {
+            document.addEventListener(type, function () { saisie = true; }, true);
+        });
+
+        function mettreAJour(version) {
+            if (!VERSION || !version || version === VERSION) return;
+            if (document.visibilityState !== 'hidden' || saisie) return;
+            if (document.querySelector('.is-invalid, .modal.show, canvas.bat-signature')) return;
+            window.location.replace(window.location.pathname + window.location.search);
+        }
+
         async function loadNotifications() {
             if (loading) return;
             loading = true;
@@ -295,6 +311,7 @@
                 }
                 lastSeenId = Math.max(lastSeenId || 0, maxId);
                 noterVu(lastSeenId);
+                mettreAJour(data.version);
             } catch (error) {
                 console.error('[Notifications] Chargement impossible :', error);
                 all('[data-notif-list]').forEach(function (list) {
