@@ -6,6 +6,8 @@ namespace App\Service\Bat;
 
 use App\Exception\BatException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
@@ -102,7 +104,11 @@ class FichiersBat
 
     public function chemin(string $nom): ?string
     {
-        $chemin = $this->dossier . '/' . basename($nom);
+        // Seuls les noms créés par nouveauNom() désignent un fichier de BAT.
+        if (preg_match('/\A[a-f0-9]{32}\.[a-z]{3,4}\z/', $nom) !== 1) {
+            return null;
+        }
+        $chemin = $this->dossier . '/' . $nom;
 
         return is_file($chemin) ? $chemin : null;
     }
@@ -111,7 +117,11 @@ class FichiersBat
     {
         $chemin = $this->chemin($nom);
         if ($chemin !== null) {
-            @unlink($chemin);
+            try {
+                (new Filesystem())->remove($chemin);
+            } catch (IOException) {
+                // Un fichier resté sur le disque ne doit pas bloquer la fiche.
+            }
         }
     }
 
